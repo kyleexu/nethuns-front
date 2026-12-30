@@ -3,29 +3,24 @@ import {
   CandlestickSeries,
   ColorType,
   createChart,
-  createSeriesMarkers,
   type IChartApi,
   type ISeriesApi,
-  type ISeriesMarkersPluginApi,
-  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import type { Candle, OrderRow } from '../types'
+import type { Candle } from '../types'
 
 type Props = {
   candles: Candle[]
-  orders: OrderRow[]
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
 }
 
-export function PriceChart({ candles, orders }: Props) {
+export function PriceChart({ candles }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
-  const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
@@ -54,20 +49,17 @@ export function PriceChart({ candles, orders }: Props) {
     })
     chartRef.current = chart
     seriesRef.current = series
-    markersRef.current = createSeriesMarkers(series, [])
     return () => {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
-      markersRef.current = null
     }
   }, [])
 
   useEffect(() => {
     const chart = chartRef.current
     const series = seriesRef.current
-    const markers = markersRef.current
-    if (!chart || !series || !markers) {
+    if (!chart || !series) {
       return
     }
     series.setData(
@@ -79,17 +71,8 @@ export function PriceChart({ candles, orders }: Props) {
         close: candle.close,
       })),
     )
-    markers.setMarkers(
-      orders.map((order) => ({
-        time: toUtc(order.t),
-        position: order.side === 'BUY' ? 'belowBar' : 'aboveBar',
-        color: order.side === 'BUY' ? '#22c55e' : '#f97316',
-        shape: order.side === 'BUY' ? 'arrowUp' : 'arrowDown',
-        text: order.side === 'BUY' ? '买' : '卖',
-      })),
-    )
     chart.timeScale().fitContent()
-  }, [candles, orders])
+  }, [candles])
 
   return <div className="chart" ref={containerRef} />
 }

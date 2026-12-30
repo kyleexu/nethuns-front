@@ -6,8 +6,6 @@
   --muted: #8b98a8;
   --up: #26a69a;
   --down: #ef5350;
-  --buy: #22c55e;
-  --sell: #f97316;
   --accent: #60a5fa;
   color: var(--text);
   background: var(--bg);
@@ -113,35 +111,6 @@ h2 {
   height: 360px;
   background: #10161d;
   border-radius: 8px;
-}
-
-.chart.rsi {
-  height: 180px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line);
-}
-
-th {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.buy {
-  color: var(--buy);
-}
-
-.sell {
-  color: var(--sell);
 }
 
 .pos {
