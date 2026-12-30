@@ -1,6 +1,6 @@
 # Nethuns Front
 
-Nethuns 的 Web 前端。当前第一阶段是回测报告浏览器：读取 `nethuns` 已导出的 HTML 报告，展示收益、K 线、RSI、订单和成交。
+Nethuns 的 Web 前端。当前第一阶段是回测报告浏览器：读取 `nethuns` 已导出的 HTML 报告，展示收益摘要和 K 线。
 
 ## 环境
 
@@ -35,6 +35,6 @@ npm run dev
 ## 当前能力
 
 - `/` 列出 `alpha/export` 中的回测报告
-- `/reports/:id` 查看单份报告的摘要、K 线、RSI、订单和成交
+- `/reports/:id` 查看单份报告的摘要和 K 线
 
 后续会加回测控制台和仿真盘看板。实盘下单尚未实现，前端不做下单页。
