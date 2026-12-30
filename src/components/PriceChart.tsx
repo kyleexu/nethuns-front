@@ -15,13 +15,14 @@ import type { Candle, OrderRow } from '../types'
 type Props = {
   candles: Candle[]
   orders: OrderRow[]
+  onReady?: (chart: IChartApi) => void
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
 }
 
-export function PriceChart({ candles, orders }: Props) {
+export function PriceChart({ candles, orders, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -55,13 +56,14 @@ export function PriceChart({ candles, orders }: Props) {
     chartRef.current = chart
     seriesRef.current = series
     markersRef.current = createSeriesMarkers(series, [])
+    onReady?.(chart)
     return () => {
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
       markersRef.current = null
     }
-  }, [])
+  }, [onReady])
 
   useEffect(() => {
     const chart = chartRef.current

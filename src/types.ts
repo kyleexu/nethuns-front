@@ -59,12 +59,6 @@ export type SeriesPoint = {
   v: number
 }
 
-export type ReportParams = {
-  rsiPeriod?: number
-  rsiBuy?: number
-  rsiSell?: number
-}
-
 export type ReportSummaryStats = {
   initialBalance: number
   finalBalance: number
@@ -84,9 +78,7 @@ export type BacktestReport = {
   symbol: string
   startDate: string
   endDate: string
-  strategy?: string | null
   period?: string | null
-  params?: ReportParams | null
   summary: ReportSummaryStats
   candles: Candle[]
   orders: OrderRow[]

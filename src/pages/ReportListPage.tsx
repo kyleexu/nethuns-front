@@ -50,7 +50,7 @@ export function ReportListPage() {
         </div>
       ) : null}
       {!loading && !error && reports.length === 0 ? (
-        <div className="status">还没有导出报告。先运行 RSI 策略回测，结果会写到 alpha/export。</div>
+        <div className="status">还没有导出报告。先运行回测，结果会写到 alpha/export。</div>
       ) : null}
 
       <div className="report-list">

@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchReport } from '../api'
-import { EquityChart } from '../components/EquityChart'
-import { PriceChart } from '../components/PriceChart'
-import { RsiChart } from '../components/RsiChart'
+import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { formatDate, formatNumber, formatPct, signedClass } from '../format'
 import type { BacktestReport } from '../types'
 
@@ -12,13 +10,6 @@ function reportSubtitle(report: BacktestReport | null): string {
     return '加载报告详情'
   }
   const parts = [report.symbol, report.period].filter(Boolean)
-  const buy = report.params?.rsiBuy
-  const sell = report.params?.rsiSell
-  if (buy != null && sell != null) {
-    parts.push(`RSI ${formatNumber(buy, 0)}/${formatNumber(sell, 0)}`)
-  } else if (report.strategy) {
-    parts.push(report.strategy)
-  }
   parts.push(`${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`)
   return parts.join(' · ')
 }
@@ -57,7 +48,6 @@ export function ReportDetailPage() {
     }
   }, [id])
 
-  const rsi = report?.indicators.find((item) => item.name === 'RSI')
   const summary = report?.summary
   const equity = report?.equity ?? []
   const buyHoldEquity = report?.buyHoldEquity ?? []
@@ -107,26 +97,12 @@ export function ReportDetailPage() {
             <SummaryCard label="完整交易" value={String(summary.tradeCount ?? 0)} />
           </div>
 
-          {equity.length > 0 ? (
-            <section className="panel">
-              <h2>资金曲线</h2>
-              <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} />
-              <div className="hint">蓝线是策略资金，灰线是同期买入持有。</div>
-            </section>
-          ) : null}
-
-          <section className="panel">
-            <h2>K 线与成交</h2>
-            <PriceChart candles={report.candles} orders={report.orders} />
-            <div className="hint">滚轮缩放，拖动平移。绿色标记买入，橙色标记卖出。</div>
-          </section>
-
-          {rsi ? (
-            <section className="panel">
-              <h2>RSI</h2>
-              <RsiChart candles={report.candles} indicator={rsi} />
-            </section>
-          ) : null}
+          <LinkedReportCharts
+            candles={report.candles}
+            orders={report.orders}
+            equity={equity}
+            buyHoldEquity={buyHoldEquity}
+          />
 
           <section className="panel">
             <h2>订单</h2>

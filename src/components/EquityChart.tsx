@@ -12,6 +12,7 @@ import type { SeriesPoint } from '../types'
 type Props = {
   equity: SeriesPoint[]
   buyHoldEquity: SeriesPoint[]
+  onReady?: (chart: IChartApi) => void
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
@@ -25,7 +26,7 @@ function toLine(points: SeriesPoint[]) {
   }))
 }
 
-export function EquityChart({ equity, buyHoldEquity }: Props) {
+export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const equityRef = useRef<ISeriesApi<'Line'> | null>(null)
@@ -60,13 +61,14 @@ export function EquityChart({ equity, buyHoldEquity }: Props) {
       title: '买入持有',
     })
     chartRef.current = chart
+    onReady?.(chart)
     return () => {
       chart.remove()
       chartRef.current = null
       equityRef.current = null
       buyHoldRef.current = null
     }
-  }, [])
+  }, [onReady])
 
   useEffect(() => {
     const chart = chartRef.current
