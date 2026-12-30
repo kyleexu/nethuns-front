@@ -115,8 +115,9 @@ h2 {
   border-radius: 8px;
 }
 
-.chart.rsi {
-  height: 180px;
+.chart.rsi,
+.chart.equity {
+  height: 220px;
 }
 
 table {

@@ -40,6 +40,7 @@ export type TradeRow = {
   quantity: number
   profit: number
   profitRate: number
+  holdDays?: number
 }
 
 export type IndicatorPoint = {
@@ -52,6 +53,18 @@ export type IndicatorSeries = {
   values: IndicatorPoint[]
 }
 
+export type SeriesPoint = {
+  t: number
+  date?: string
+  v: number
+}
+
+export type ReportParams = {
+  rsiPeriod?: number
+  rsiBuy?: number
+  rsiSell?: number
+}
+
 export type ReportSummaryStats = {
   initialBalance: number
   finalBalance: number
@@ -59,6 +72,11 @@ export type ReportSummaryStats = {
   fees: number
   orderCount: number
   tradeCount: number
+  winCount?: number
+  lossCount?: number
+  winRate?: number
+  buyHoldReturnPct?: number
+  maxDrawdownPct?: number
 }
 
 export type BacktestReport = {
@@ -66,9 +84,14 @@ export type BacktestReport = {
   symbol: string
   startDate: string
   endDate: string
+  strategy?: string | null
+  period?: string | null
+  params?: ReportParams | null
   summary: ReportSummaryStats
   candles: Candle[]
   orders: OrderRow[]
   trades: TradeRow[]
   indicators: IndicatorSeries[]
+  equity?: SeriesPoint[]
+  buyHoldEquity?: SeriesPoint[]
 }

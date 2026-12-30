@@ -1,10 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchReport } from '../api'
+import { EquityChart } from '../components/EquityChart'
 import { PriceChart } from '../components/PriceChart'
 import { RsiChart } from '../components/RsiChart'
 import { formatDate, formatNumber, formatPct, signedClass } from '../format'
 import type { BacktestReport } from '../types'
+
+function reportSubtitle(report: BacktestReport | null): string {
+  if (!report) {
+    return '加载报告详情'
+  }
+  const parts = [report.symbol, report.period].filter(Boolean)
+  const buy = report.params?.rsiBuy
+  const sell = report.params?.rsiSell
+  if (buy != null && sell != null) {
+    parts.push(`RSI ${formatNumber(buy, 0)}/${formatNumber(sell, 0)}`)
+  } else if (report.strategy) {
+    parts.push(report.strategy)
+  }
+  parts.push(`${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`)
+  return parts.join(' · ')
+}
 
 export function ReportDetailPage() {
   const { id } = useParams()
@@ -42,17 +59,15 @@ export function ReportDetailPage() {
 
   const rsi = report?.indicators.find((item) => item.name === 'RSI')
   const summary = report?.summary
+  const equity = report?.equity ?? []
+  const buyHoldEquity = report?.buyHoldEquity ?? []
 
   return (
     <div className="page">
       <div className="topbar">
         <div>
           <h1>{report?.title || 'Nethuns 回测报告'}</h1>
-          <div className="sub">
-            {report
-              ? `${report.symbol} · ${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`
-              : '加载报告详情'}
-          </div>
+          <div className="sub">{reportSubtitle(report)}</div>
         </div>
         <Link to="/">返回列表</Link>
       </div>
@@ -71,10 +86,34 @@ export function ReportDetailPage() {
               value={formatPct(summary.returnPct)}
               className={signedClass(summary.returnPct)}
             />
+            {summary.buyHoldReturnPct != null ? (
+              <SummaryCard
+                label="买入持有"
+                value={formatPct(summary.buyHoldReturnPct)}
+                className={signedClass(summary.buyHoldReturnPct)}
+              />
+            ) : null}
+            {summary.maxDrawdownPct != null ? (
+              <SummaryCard label="最大回撤" value={formatPct(summary.maxDrawdownPct)} />
+            ) : null}
+            {summary.winRate != null ? (
+              <SummaryCard
+                label="胜率"
+                value={`${formatPct(summary.winRate)} · ${summary.winCount ?? 0}/${summary.tradeCount ?? 0}`}
+              />
+            ) : null}
             <SummaryCard label="手续费" value={formatNumber(summary.fees)} />
             <SummaryCard label="订单数" value={String(summary.orderCount ?? 0)} />
             <SummaryCard label="完整交易" value={String(summary.tradeCount ?? 0)} />
           </div>
+
+          {equity.length > 0 ? (
+            <section className="panel">
+              <h2>资金曲线</h2>
+              <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} />
+              <div className="hint">蓝线是策略资金，灰线是同期买入持有。</div>
+            </section>
+          ) : null}
 
           <section className="panel">
             <h2>K 线与成交</h2>
@@ -132,6 +171,7 @@ export function ReportDetailPage() {
                     <th>数量</th>
                     <th>盈亏</th>
                     <th>收益率</th>
+                    <th>持有天数</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -144,6 +184,7 @@ export function ReportDetailPage() {
                       <td>{formatNumber(trade.quantity, 4)}</td>
                       <td className={signedClass(trade.profit)}>{formatNumber(trade.profit)}</td>
                       <td className={signedClass(trade.profitRate)}>{formatPct(trade.profitRate)}</td>
+                      <td>{trade.holdDays ?? '-'}</td>
                     </tr>
                   ))}
                 </tbody>
