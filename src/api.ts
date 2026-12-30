@@ -1,4 +1,4 @@
-import type { BacktestReport, ReportSummary } from './types'
+import type { BacktestJob, BacktestReport, KlineResponse, Quote, ReportSummary, SymbolInfo } from './types'
 
 async function readError(response: Response): Promise<string> {
   if (response.status === 404) {
@@ -32,4 +32,67 @@ export async function fetchReport(id: string): Promise<BacktestReport> {
     throw new Error(await readError(response))
   }
   return (await response.json()) as BacktestReport
+}
+
+export async function fetchSymbols(): Promise<SymbolInfo[]> {
+  const response = await fetch('/api/symbols')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SymbolInfo[]
+}
+
+export async function fetchQuote(symbol: string): Promise<Quote> {
+  const response = await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as Quote
+}
+
+export async function fetchKlines(
+  symbol: string,
+  period: string,
+  start: string,
+  end: string,
+): Promise<KlineResponse> {
+  const query = new URLSearchParams({ symbol, period, start, end })
+  const response = await fetch(`/api/klines?${query.toString()}`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as KlineResponse
+}
+
+export async function fetchBacktests(): Promise<BacktestJob[]> {
+  const response = await fetch('/api/backtests')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as BacktestJob[]
+}
+
+export async function fetchBacktest(id: string): Promise<BacktestJob> {
+  const response = await fetch(`/api/backtests/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as BacktestJob
+}
+
+export async function submitBacktest(body: {
+  symbol: string
+  startDate: string
+  endDate: string
+  period: string
+}): Promise<BacktestJob> {
+  const response = await fetch('/api/backtests', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as BacktestJob
 }

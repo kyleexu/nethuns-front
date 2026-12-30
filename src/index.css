@@ -43,10 +43,98 @@ input {
   font: inherit;
 }
 
+.shell-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 20px 0;
+}
+
+.brand {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  padding: 8px 14px;
+  border-radius: 8px 8px 0 0;
+  color: var(--muted);
+}
+
+.tab:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tab.active {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom-color: var(--panel);
+}
+
 .page {
   max-width: 1280px;
   margin: 0 auto;
   padding: 20px;
+}
+
+.toolbar,
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.toolbar label,
+.form-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+select,
+input[type='date'] {
+  min-width: 140px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: #10161d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.period-group {
+  display: flex;
+  gap: 6px;
+}
+
+.period,
+.form-grid button {
+  padding: 8px 12px;
+  color: var(--text);
+  background: #10161d;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.period.active,
+.form-grid button {
+  border-color: var(--accent);
+}
+
+.form-grid button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .topbar {

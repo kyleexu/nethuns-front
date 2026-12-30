@@ -37,8 +37,8 @@ export function ReportListPage() {
     <div className="page">
       <div className="topbar">
         <div>
-          <h1>Nethuns 回测报告</h1>
-          <div className="sub">读取后端已导出的 HTML 报告，按导出时间倒序排列。</div>
+          <h1>报告</h1>
+          <div className="sub">读取后端已导出的回测报告，按导出时间倒序排列。</div>
         </div>
       </div>
 

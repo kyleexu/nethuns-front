@@ -59,7 +59,7 @@ export function ReportDetailPage() {
           <h1>{report?.title || 'Nethuns 回测报告'}</h1>
           <div className="sub">{reportSubtitle(report)}</div>
         </div>
-        <Link to="/">返回列表</Link>
+        <Link to="/reports">返回列表</Link>
       </div>
 
       {!id ? <div className="status">缺少报告 id</div> : null}

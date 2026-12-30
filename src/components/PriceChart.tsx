@@ -15,18 +15,20 @@ import type { Candle, OrderRow } from '../types'
 type Props = {
   candles: Candle[]
   orders: OrderRow[]
-  onReady?: (chart: IChartApi) => void
+  onReady?: (chart: IChartApi, series: ISeriesApi<'Candlestick'>) => void
+  fitToken?: string
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
 }
 
-export function PriceChart({ candles, orders, onReady }: Props) {
+export function PriceChart({ candles, orders, onReady, fitToken }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
+  const fittedTokenRef = useRef<string | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
@@ -56,7 +58,7 @@ export function PriceChart({ candles, orders, onReady }: Props) {
     chartRef.current = chart
     seriesRef.current = series
     markersRef.current = createSeriesMarkers(series, [])
-    onReady?.(chart)
+    onReady?.(chart, series)
     return () => {
       chart.remove()
       chartRef.current = null
@@ -90,8 +92,11 @@ export function PriceChart({ candles, orders, onReady }: Props) {
         text: order.side === 'BUY' ? '买' : '卖',
       })),
     )
-    chart.timeScale().fitContent()
-  }, [candles, orders])
+    if (fitToken == null || fittedTokenRef.current !== fitToken) {
+      chart.timeScale().fitContent()
+      fittedTokenRef.current = fitToken ?? 'default'
+    }
+  }, [candles, orders, fitToken])
 
   return <div className="chart" ref={containerRef} />
 }

@@ -12,7 +12,7 @@ import type { SeriesPoint } from '../types'
 type Props = {
   equity: SeriesPoint[]
   buyHoldEquity: SeriesPoint[]
-  onReady?: (chart: IChartApi) => void
+  onReady?: (chart: IChartApi, series: ISeriesApi<'Line'>) => void
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
@@ -61,7 +61,7 @@ export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
       title: '买入持有',
     })
     chartRef.current = chart
-    onReady?.(chart)
+    onReady?.(chart, equityRef.current!)
     return () => {
       chart.remove()
       chartRef.current = null

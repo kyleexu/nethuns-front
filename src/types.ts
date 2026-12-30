@@ -1,3 +1,44 @@
+export type SymbolInfo = {
+  symbol: string
+  base: string
+  quote: string
+  source: string
+}
+
+export type Quote = {
+  symbol: string
+  source: string
+  last: number
+  open: number | null
+  high: number | null
+  low: number | null
+  prevClose: number | null
+  change: number | null
+  changePct: number | null
+  ts: number
+  stale: boolean
+}
+
+export type KlineResponse = {
+  symbol: string
+  period: string
+  candles: Candle[]
+}
+
+export type BacktestJob = {
+  id: string
+  status: string
+  symbol: string
+  period: string
+  startDate: string
+  endDate: string
+  strategy: string
+  reportId: string | null
+  error: string | null
+  createdAt: number
+  updatedAt: number
+}
+
 export type ReportSummary = {
   id: string
   fileName: string
