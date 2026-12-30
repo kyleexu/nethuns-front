@@ -196,6 +196,10 @@ h2 {
   overflow-x: auto;
 }
 
+.live {
+  color: var(--up);
+}
+
 .chart {
   width: 100%;
   height: 360px;

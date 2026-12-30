@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { fetchKlines, fetchQuote, fetchSymbols } from '../api'
+import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
 import { formatNumber, formatPct, signedClass } from '../format'
 import { defaultRange, PERIODS, quotePollMs } from '../marketTime'
@@ -14,6 +14,7 @@ export function MarketPage() {
   const [candles, setCandles] = useState<Candle[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [live, setLive] = useState(false)
   const range = useMemo(() => defaultRange(period), [period])
   const visibleSymbols = symbols.filter((item) => source === 'ALL' || item.source === source)
 
@@ -73,6 +74,41 @@ export function MarketPage() {
   }, [symbol, period, range.start, range.end])
 
   useEffect(() => {
+    let closed = false
+    const stop = openMarketStream(symbol, period, {
+      onOpen: () => {
+        if (!closed) {
+          setLive(true)
+        }
+      },
+      onQuote: (nextQuote) => {
+        if (!closed) {
+          setQuote(nextQuote)
+          setLive(true)
+        }
+      },
+      onKline: (candle) => {
+        if (!closed) {
+          setCandles((current) => mergeLiveCandle(current, candle, period))
+        }
+      },
+      onError: () => {
+        if (!closed) {
+          setLive(false)
+        }
+      },
+    })
+    return () => {
+      closed = true
+      stop()
+      setLive(false)
+    }
+  }, [symbol, period])
+
+  useEffect(() => {
+    if (live) {
+      return
+    }
     let timer = 0
     const tick = () => {
       if (document.visibilityState !== 'visible') {
@@ -88,7 +124,10 @@ export function MarketPage() {
     }
     const arm = () => {
       window.clearInterval(timer)
-      timer = window.setInterval(tick, quotePollMs(quote?.source ?? visibleSymbols.find((item) => item.symbol === symbol)?.source))
+      timer = window.setInterval(
+        tick,
+        quotePollMs(quote?.source ?? visibleSymbols.find((item) => item.symbol === symbol)?.source),
+      )
     }
     arm()
     const onVisible = () => {
@@ -102,9 +141,12 @@ export function MarketPage() {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [symbol, quote?.source, visibleSymbols])
+  }, [live, symbol, quote?.source, visibleSymbols])
 
   useEffect(() => {
+    if (live) {
+      return
+    }
     let timer = 0
     const tick = () => {
       if (document.visibilityState !== 'visible') {
@@ -122,14 +164,14 @@ export function MarketPage() {
     return () => {
       window.clearInterval(timer)
     }
-  }, [symbol, period, range.start, range.end])
+  }, [live, symbol, period, range.start, range.end])
 
   return (
     <div className="page">
       <div className="topbar">
         <div>
           <h1>行情</h1>
-          <div className="sub">选择交易对后加载 Futu 或 Binance 行情。</div>
+          <div className="sub">选择交易对后加载 Futu 或 Binance 实时行情。</div>
         </div>
       </div>
 
@@ -182,7 +224,10 @@ export function MarketPage() {
           <QuoteCard label="最低" value={formatNumber(quote.low)} />
           <QuoteCard label="昨收" value={formatNumber(quote.prevClose)} />
           <QuoteCard label="来源" value={quote.source} />
-          <QuoteCard label="更新" value={quote.stale ? '延迟' : new Date(quote.ts).toLocaleTimeString()} />
+          <QuoteCard
+            label="更新"
+            value={live && !quote.stale ? `实时 ${new Date(quote.ts).toLocaleTimeString()}` : quote.stale ? '延迟' : new Date(quote.ts).toLocaleTimeString()}
+          />
         </div>
       ) : null}
 
@@ -195,9 +240,28 @@ export function MarketPage() {
         ) : (
           <PriceChart candles={candles} orders={[]} fitToken={`${symbol}-${period}-${range.start}-${range.end}`} />
         )}
+        <div className="hint">{live ? '报价和当前 K 线由交易所推送更新。' : '实时通道断开，正在用 REST 补齐行情。'}</div>
       </section>
     </div>
   )
+}
+
+function mergeLiveCandle(candles: Candle[], next: Candle, period: string): Candle[] {
+  if (candles.length === 0) {
+    return [next]
+  }
+  const last = candles[candles.length - 1]
+  if (next.t === last.t || (period === '1d' && sameUtcDay(next.t, last.t))) {
+    return [...candles.slice(0, -1), { ...next, t: last.t, date: last.date }]
+  }
+  if (next.t > last.t) {
+    return [...candles, next]
+  }
+  return candles
+}
+
+function sameUtcDay(left: number, right: number): boolean {
+  return Math.floor(left / 86_400_000) === Math.floor(right / 86_400_000)
 }
 
 function QuoteCard({

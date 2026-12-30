@@ -1,4 +1,4 @@
-import type { BacktestJob, BacktestReport, KlineResponse, Quote, ReportSummary, SymbolInfo } from './types'
+import type { BacktestJob, BacktestReport, Candle, KlineResponse, Quote, ReportSummary, SymbolInfo } from './types'
 
 async function readError(response: Response): Promise<string> {
   if (response.status === 404) {
@@ -48,6 +48,35 @@ export async function fetchQuote(symbol: string): Promise<Quote> {
     throw new Error(await readError(response))
   }
   return (await response.json()) as Quote
+}
+
+export function openMarketStream(
+  symbol: string,
+  period: string,
+  handlers: {
+    onQuote: (quote: Quote) => void
+    onKline: (candle: Candle) => void
+    onOpen?: () => void
+    onError?: () => void
+  },
+): () => void {
+  const query = new URLSearchParams({ symbol, period })
+  const source = new EventSource(`/api/stream?${query.toString()}`)
+  source.addEventListener('quote', (event) => {
+    handlers.onQuote(JSON.parse((event as MessageEvent<string>).data) as Quote)
+  })
+  source.addEventListener('kline', (event) => {
+    handlers.onKline(JSON.parse((event as MessageEvent<string>).data) as Candle)
+  })
+  source.onopen = () => {
+    handlers.onOpen?.()
+  }
+  source.onerror = () => {
+    handlers.onError?.()
+  }
+  return () => {
+    source.close()
+  }
 }
 
 export async function fetchKlines(
