@@ -68,7 +68,7 @@ export function ReportDetailPage() {
 
       {report && summary ? (
         <>
-          <div className="cards">
+          <div className="cards summary-cards">
             <SummaryCard label="初始资金" value={formatNumber(summary.initialBalance)} />
             <SummaryCard label="期末资金" value={formatNumber(summary.finalBalance)} />
             <SummaryCard

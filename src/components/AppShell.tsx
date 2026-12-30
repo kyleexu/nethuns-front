@@ -10,19 +10,21 @@ export function AppShell() {
   return (
     <div className="shell">
       <header className="shell-header">
-        <div className="brand">Nethuns</div>
-        <nav className="tabs">
-          {tabs.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="shell-header-inner">
+          <div className="brand">Nethuns</div>
+          <nav className="tabs">
+            {tabs.map((tab) => (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                end={tab.end}
+                className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
+              >
+                {tab.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
       </header>
       <Outlet />
     </div>

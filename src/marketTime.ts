@@ -1,5 +1,14 @@
 export const PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
 
+export const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
+  '1m': '1分',
+  '15m': '15分',
+  '30m': '30分',
+  '1h': '1小时',
+  '4h': '4小时',
+  '1d': '1日',
+}
+
 export function yyyymmdd(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -7,19 +16,52 @@ export function yyyymmdd(date: Date): string {
   return `${year}${month}${day}`
 }
 
+export function yyyymmddUtc(timestamp: number): string {
+  const date = new Date(timestamp)
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}${month}${day}`
+}
+
+export function utcDayStart(yyyymmddValue: string): number {
+  const year = Number(yyyymmddValue.slice(0, 4))
+  const month = Number(yyyymmddValue.slice(4, 6))
+  const day = Number(yyyymmddValue.slice(6, 8))
+  return Date.UTC(year, month - 1, day)
+}
+
+export function lookbackDays(period: string): number {
+  if (period === '1d') {
+    return 180
+  }
+  if (period === '4h') {
+    return 30
+  }
+  if (period.endsWith('h')) {
+    return 14
+  }
+  return 2
+}
+
 export function defaultRange(period: string): { start: string; end: string } {
   const end = new Date()
   const start = new Date(end)
-  if (period === '1d') {
-    start.setDate(end.getDate() - 180)
-  } else if (period === '4h') {
-    start.setDate(end.getDate() - 30)
-  } else if (period.endsWith('h')) {
-    start.setDate(end.getDate() - 14)
-  } else {
-    start.setDate(end.getDate() - 2)
-  }
+  start.setDate(end.getDate() - lookbackDays(period))
   return { start: yyyymmdd(start), end: yyyymmdd(end) }
+}
+
+export function olderLookbackDays(period: string): number {
+  if (period.endsWith('m')) {
+    return 1
+  }
+  return lookbackDays(period)
+}
+
+export function olderRange(period: string, oldestTs: number): { start: string; end: string } {
+  const endDay = utcDayStart(yyyymmddUtc(oldestTs))
+  const startDay = endDay - olderLookbackDays(period) * 86_400_000
+  return { start: yyyymmddUtc(startDay), end: yyyymmddUtc(endDay) }
 }
 
 export function quotePollMs(source: string | undefined): number {

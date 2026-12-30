@@ -5,6 +5,23 @@ export function formatNumber(value: number | null | undefined, digits = 2): stri
   return Number(value).toFixed(digits)
 }
 
+export function priceDigits(value: number | null | undefined): number {
+  if (value === null || value === undefined || Number.isNaN(value) || value === 0) {
+    return 2
+  }
+  const abs = Math.abs(value)
+  if (abs >= 1) {
+    return 2
+  }
+  if (abs >= 0.01) {
+    return 4
+  }
+  if (abs >= 0.0001) {
+    return 6
+  }
+  return 8
+}
+
 export function formatDate(raw: string | null | undefined): string {
   const text = String(raw || '')
   if (text.length === 8) {

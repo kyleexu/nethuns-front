@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
-import { formatNumber, formatPct, signedClass } from '../format'
-import { defaultRange, PERIODS, quotePollMs } from '../marketTime'
+import { formatNumber, formatPct, priceDigits, signedClass } from '../format'
+import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import type { Candle, Quote, SymbolInfo } from '../types'
+
+const OLDER_EMPTY_RETRIES = 12
 
 export function MarketPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
@@ -15,8 +17,23 @@ export function MarketPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [live, setLive] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const [olderExhausted, setOlderExhausted] = useState(false)
+  const [hoverCandle, setHoverCandle] = useState<Candle | null>(null)
   const range = useMemo(() => defaultRange(period), [period])
   const visibleSymbols = symbols.filter((item) => source === 'ALL' || item.source === source)
+  const historyKey = `${symbol}-${period}-${range.start}-${range.end}`
+  const historyKeyRef = useRef('')
+  const pendingCandleRef = useRef<Candle | null>(null)
+  const candlesRef = useRef<Candle[]>([])
+  const loadingOlderRef = useRef(false)
+  const olderExhaustedRef = useRef(false)
+  const historyGenerationRef = useRef(0)
+  const applyCandles = useCallback((updater: Candle[] | ((current: Candle[]) => Candle[])) => {
+    const next = typeof updater === 'function' ? updater(candlesRef.current) : updater
+    candlesRef.current = next
+    setCandles(next)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -48,14 +65,26 @@ export function MarketPage() {
 
   useEffect(() => {
     let cancelled = false
+    historyGenerationRef.current += 1
+    historyKeyRef.current = ''
+    pendingCandleRef.current = null
+    loadingOlderRef.current = false
+    olderExhaustedRef.current = false
     setLoading(true)
+    setLoadingOlder(false)
+    setOlderExhausted(false)
+    setHoverCandle(null)
+    applyCandles([])
     Promise.all([fetchQuote(symbol), fetchKlines(symbol, period, range.start, range.end)])
       .then(([nextQuote, klines]) => {
         if (cancelled) {
           return
         }
+        const pending = pendingCandleRef.current
         setQuote(nextQuote)
-        setCandles(klines.candles)
+        applyCandles(pending ? mergeLiveCandle(klines.candles, pending, period) : klines.candles)
+        historyKeyRef.current = historyKey
+        pendingCandleRef.current = null
         setError(null)
       })
       .catch((err: unknown) => {
@@ -71,7 +100,54 @@ export function MarketPage() {
     return () => {
       cancelled = true
     }
-  }, [symbol, period, range.start, range.end])
+  }, [symbol, period, range.start, range.end, historyKey, applyCandles])
+
+  const loadOlderHistory = useCallback(() => {
+    if (loadingOlderRef.current || olderExhaustedRef.current) {
+      return
+    }
+    if (historyKeyRef.current !== historyKey) {
+      return
+    }
+    const current = candlesRef.current
+    if (current.length === 0) {
+      return
+    }
+    loadingOlderRef.current = true
+    setLoadingOlder(true)
+    const generation = historyGenerationRef.current
+    const oldest = current[0].t
+    void (async () => {
+      try {
+        let cursor = oldest
+        for (let attempt = 0; attempt < OLDER_EMPTY_RETRIES; attempt += 1) {
+          const window = olderRange(period, cursor)
+          const klines = await fetchKlines(symbol, period, window.start, window.end)
+          if (generation !== historyGenerationRef.current) {
+            return
+          }
+          const loadedOldest = candlesRef.current[0]?.t ?? oldest
+          const older = klines.candles.filter((candle) => candle.t < loadedOldest)
+          if (older.length > 0) {
+            applyCandles((existing) => prependOlderCandles(existing, older))
+            return
+          }
+          cursor = utcDayStart(window.start) - 1
+        }
+        if (generation === historyGenerationRef.current) {
+          olderExhaustedRef.current = true
+          setOlderExhausted(true)
+        }
+      } catch {
+        // Keep already loaded candles and retry on the next pan.
+      } finally {
+        if (generation === historyGenerationRef.current) {
+          loadingOlderRef.current = false
+          setLoadingOlder(false)
+        }
+      }
+    })()
+  }, [applyCandles, historyKey, period, symbol])
 
   useEffect(() => {
     let closed = false
@@ -88,9 +164,14 @@ export function MarketPage() {
         }
       },
       onKline: (candle) => {
-        if (!closed) {
-          setCandles((current) => mergeLiveCandle(current, candle, period))
+        if (closed) {
+          return
         }
+        if (historyKeyRef.current !== historyKey) {
+          pendingCandleRef.current = candle
+          return
+        }
+        applyCandles((current) => mergeLiveCandle(current, candle, period))
       },
       onError: () => {
         if (!closed) {
@@ -103,7 +184,7 @@ export function MarketPage() {
       stop()
       setLive(false)
     }
-  }, [symbol, period])
+  }, [applyCandles, symbol, period, historyKey])
 
   useEffect(() => {
     if (live) {
@@ -154,7 +235,12 @@ export function MarketPage() {
       }
       fetchKlines(symbol, period, range.start, range.end)
         .then((klines) => {
-          setCandles(klines.candles)
+          const pending = pendingCandleRef.current
+          applyCandles((current) => {
+            const merged = mergeRecentCandles(current, klines.candles)
+            return pending ? mergeLiveCandle(merged, pending, period) : merged
+          })
+          historyKeyRef.current = historyKey
         })
         .catch(() => {
           // Keep the last successful candles while polling.
@@ -164,91 +250,178 @@ export function MarketPage() {
     return () => {
       window.clearInterval(timer)
     }
-  }, [live, symbol, period, range.start, range.end])
+  }, [applyCandles, live, symbol, period, range.start, range.end, historyKey])
+
+  const digits = priceDigits(quote?.last)
+  const updateLabel =
+    quote == null
+      ? ''
+      : live && !quote.stale
+        ? `实时 ${new Date(quote.ts).toLocaleTimeString()}`
+        : quote.stale
+          ? '延迟'
+          : new Date(quote.ts).toLocaleTimeString()
+  const activeCandle = hoverCandle ?? candles[candles.length - 1] ?? null
+  const activeIndex = activeCandle ? candles.findIndex((candle) => candle.t === activeCandle.t) : -1
+  const prevClose = activeIndex > 0 ? candles[activeIndex - 1].close : activeCandle?.open
+  const barChange = activeCandle && prevClose ? activeCandle.close - prevClose : null
+  const barChangePct = activeCandle && prevClose ? (barChange ?? 0) / prevClose * 100 : null
+  const amplitude =
+    activeCandle && activeCandle.open ? ((activeCandle.high - activeCandle.low) / activeCandle.open) * 100 : null
+  const maValues = [5, 10, 20].map((periodSize) => movingAverageAt(candles, activeIndex, periodSize))
 
   return (
-    <div className="page">
-      <div className="topbar">
-        <div>
-          <h1>行情</h1>
-          <div className="sub">选择交易对后加载 Futu 或 Binance 实时行情。</div>
+    <div className="page market-page">
+      <section className="market-ticker">
+        <div className="market-ticker-main">
+          <label className="market-symbol-select">
+            <select value={source} onChange={(event) => setSource(event.target.value)}>
+              <option value="ALL">全部</option>
+              <option value="FUTU">Futu</option>
+              <option value="BINANCE">Binance</option>
+            </select>
+          </label>
+          <label className="market-symbol-select">
+            <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
+              {visibleSymbols.map((item) => (
+                <option key={item.symbol} value={item.symbol}>
+                  {item.symbol}
+                </option>
+              ))}
+            </select>
+          </label>
+          {quote ? (
+            <div className="market-last">
+              <div className={`market-price ${signedClass(quote.change)}`.trim()}>
+                {formatNumber(quote.last, digits)}
+              </div>
+              <div className={`market-change ${signedClass(quote.change)}`.trim()}>
+                {formatNumber(quote.change, digits)} ({formatPct(quote.changePct)})
+              </div>
+            </div>
+          ) : null}
+          <div className="market-ticker-stats">
+            <QuoteStat label="开盘" value={formatNumber(quote?.open, digits)} />
+            <QuoteStat label="最高" value={formatNumber(quote?.high, digits)} />
+            <QuoteStat label="最低" value={formatNumber(quote?.low, digits)} />
+            <QuoteStat label="昨收" value={formatNumber(quote?.prevClose, digits)} />
+          </div>
+          <div className="market-kicker">
+            <span>{quote?.source ?? '行情'}</span>
+            <span className={live && quote && !quote.stale ? 'live-dot' : 'muted'}>{updateLabel || '加载中'}</span>
+          </div>
         </div>
-      </div>
-
-      <div className="toolbar">
-        <label>
-          来源
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
-            <option value="ALL">全部</option>
-            <option value="FUTU">Futu</option>
-            <option value="BINANCE">Binance</option>
-          </select>
-        </label>
-        <label>
-          交易对
-          <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
-            {visibleSymbols.map((item) => (
-              <option key={item.symbol} value={item.symbol}>
-                {item.symbol}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="period-group">
-          {PERIODS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={item === period ? 'period active' : 'period'}
-              onClick={() => setPeriod(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
+      </section>
 
       {error ? <div className="status">{error}</div> : null}
       {loading ? <div className="status">正在加载行情...</div> : null}
 
-      {quote ? (
-        <div className="cards">
-          <QuoteCard label="最新价" value={formatNumber(quote.last)} className={signedClass(quote.change)} />
-          <QuoteCard
-            label="涨跌"
-            value={`${formatNumber(quote.change)} · ${formatPct(quote.changePct)}`}
-            className={signedClass(quote.change)}
-          />
-          <QuoteCard label="开盘" value={formatNumber(quote.open)} />
-          <QuoteCard label="最高" value={formatNumber(quote.high)} />
-          <QuoteCard label="最低" value={formatNumber(quote.low)} />
-          <QuoteCard label="昨收" value={formatNumber(quote.prevClose)} />
-          <QuoteCard label="来源" value={quote.source} />
-          <QuoteCard
-            label="更新"
-            value={live && !quote.stale ? `实时 ${new Date(quote.ts).toLocaleTimeString()}` : quote.stale ? '延迟' : new Date(quote.ts).toLocaleTimeString()}
-          />
+      <section className="market-chart-panel">
+        <div className="market-chart-toolbar">
+          <div className="period-group" role="group" aria-label="周期">
+            {PERIODS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={item === period ? 'period active' : 'period'}
+                onClick={() => setPeriod(item)}
+              >
+                {PERIOD_LABELS[item]}
+              </button>
+            ))}
+          </div>
         </div>
-      ) : null}
-
-      <section className="panel">
-        <h2>
-          {symbol} · {period}
-        </h2>
         {candles.length === 0 && !loading ? (
           <div className="empty">无数据</div>
         ) : (
-          <PriceChart candles={candles} orders={[]} fitToken={`${symbol}-${period}-${range.start}-${range.end}`} />
+          <div className="market-chart-stage">
+            {activeCandle ? (
+              <div className="ohlc-legend">
+                <span>{formatCandleTime(activeCandle.t, period)}</span>
+                <span>
+                  开 <b className={signedClass(activeCandle.close - activeCandle.open)}>{formatNumber(activeCandle.open, digits)}</b>
+                </span>
+                <span>
+                  高 <b className={signedClass(activeCandle.close - activeCandle.open)}>{formatNumber(activeCandle.high, digits)}</b>
+                </span>
+                <span>
+                  低 <b className={signedClass(activeCandle.close - activeCandle.open)}>{formatNumber(activeCandle.low, digits)}</b>
+                </span>
+                <span>
+                  收 <b className={signedClass(activeCandle.close - activeCandle.open)}>{formatNumber(activeCandle.close, digits)}</b>
+                </span>
+                <span className={signedClass(barChange)}>
+                  涨跌 {formatNumber(barChange, digits)} ({formatPct(barChangePct)})
+                </span>
+                <span>振幅 {formatPct(amplitude)}</span>
+              </div>
+            ) : null}
+            <div className="ma-legend">
+              <span className="ma5">MA(5) {formatNumber(maValues[0], digits)}</span>
+              <span className="ma10">MA(10) {formatNumber(maValues[1], digits)}</span>
+              <span className="ma20">MA(20) {formatNumber(maValues[2], digits)}</span>
+            </div>
+            {activeCandle ? (
+              <div className="volume-legend">VOLUME {formatVolume(activeCandle.volume)}</div>
+            ) : null}
+            <PriceChart
+              key={historyKey}
+              candles={candles}
+              orders={[]}
+              fitToken={historyKey}
+              onNeedOlderHistory={loadOlderHistory}
+              onHoverCandle={setHoverCandle}
+              className="market-chart"
+              timeVisible={period !== '1d'}
+              precision={digits}
+              showVolume
+              showMa
+            />
+          </div>
         )}
-        <div className="hint">{live ? '报价和当前 K 线由交易所推送更新。' : '实时通道断开，正在用 REST 补齐行情。'}</div>
+        <div className="hint">
+          {loadingOlder
+            ? '正在加载更早的历史 K 线...'
+            : olderExhausted
+              ? '已经加载到可查询的最早历史。'
+              : live
+                ? '历史 K 线由 REST 加载，往回拖动会继续查询更早数据。当前报价和未收盘 K 线由推送更新。'
+                : '实时通道断开，正在用 REST 补齐行情。往回拖动会继续查询更早数据。'}
+        </div>
       </section>
     </div>
   )
 }
 
+function prependOlderCandles(current: Candle[], older: Candle[]): Candle[] {
+  if (current.length === 0) {
+    return older
+  }
+  const oldest = current[0].t
+  const seen = new Set(current.map((candle) => candle.t))
+  const unique = older
+    .filter((candle) => candle.t < oldest && !seen.has(candle.t))
+    .sort((left, right) => left.t - right.t)
+  return unique.length === 0 ? current : [...unique, ...current]
+}
+
+function mergeRecentCandles(current: Candle[], recent: Candle[]): Candle[] {
+  if (current.length === 0) {
+    return recent
+  }
+  if (recent.length === 0) {
+    return current
+  }
+  const byTime = new Map(current.map((candle) => [candle.t, candle]))
+  for (const candle of recent) {
+    byTime.set(candle.t, candle)
+  }
+  return [...byTime.values()].sort((left, right) => left.t - right.t)
+}
+
 function mergeLiveCandle(candles: Candle[], next: Candle, period: string): Candle[] {
   if (candles.length === 0) {
-    return [next]
+    return candles
   }
   const last = candles[candles.length - 1]
   if (next.t === last.t || (period === '1d' && sameUtcDay(next.t, last.t))) {
@@ -264,19 +437,44 @@ function sameUtcDay(left: number, right: number): boolean {
   return Math.floor(left / 86_400_000) === Math.floor(right / 86_400_000)
 }
 
-function QuoteCard({
-  label,
-  value,
-  className,
-}: {
-  label: string
-  value: string
-  className?: string
-}) {
+function QuoteStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card">
+    <div className="quote-stat">
       <div className="label">{label}</div>
-      <div className={`value ${className ?? ''}`.trim()}>{value}</div>
+      <div className="value">{value}</div>
     </div>
   )
+}
+
+function movingAverageAt(candles: Candle[], index: number, period: number): number | null {
+  if (index < period - 1 || index >= candles.length) {
+    return null
+  }
+  let sum = 0
+  for (let i = index - period + 1; i <= index; i += 1) {
+    sum += candles[i].close
+  }
+  return sum / period
+}
+
+function formatCandleTime(timestamp: number, period: string): string {
+  const date = new Date(timestamp)
+  const stamp = `${date.getFullYear()}/${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`
+  if (period === '1d') {
+    return stamp
+  }
+  return `${stamp} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function formatVolume(value: number): string {
+  if (value >= 1_000_000_000) {
+    return `${(value / 1_000_000_000).toFixed(2)}B`
+  }
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(2)}M`
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(2)}K`
+  }
+  return formatNumber(value, value >= 1 ? 2 : 4)
 }
