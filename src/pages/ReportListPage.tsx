@@ -130,9 +130,10 @@ export function ReportListPage() {
 
       {visible.length > 0 ? (
         <div className="table-scroll">
-          <table className="report-table">
+          <table className="report-table backtest-table">
             <thead>
               <tr>
+                <th>{t('ID')}</th>
                 <th>{t('策略')}</th>
                 <th>{t('标的')}</th>
                 <th>{t('周期')}</th>
@@ -154,6 +155,7 @@ export function ReportListPage() {
                     }
                   }}
                 >
+                  <td className="run-id muted" data-label={t('ID')}>{report.id}</td>
                   <td className="strong wrap">
                     <Link className="plain-link" to={`/backtests/${report.id}`}>
                       {report.strategy || t('未知策略')}

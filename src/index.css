@@ -92,6 +92,7 @@ button:disabled {
 .run-id {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .strong {
@@ -2153,6 +2154,44 @@ tbody tr:hover {
   }
 
   .report-table td:nth-child(9) {
+    grid-area: 1 / 3;
+    text-align: right;
+  }
+
+  .backtest-table td:nth-child(1) {
+    grid-area: auto;
+    grid-column: 1 / -1;
+    font-size: 15px;
+  }
+
+  .backtest-table td:nth-child(2) {
+    grid-area: 1 / 1 / 2 / 3;
+    font-size: 18.75px;
+  }
+
+  .backtest-table td:nth-child(3) {
+    grid-area: auto;
+  }
+
+  .backtest-table td:nth-child(4) {
+    grid-area: auto;
+    grid-column: auto;
+    font-size: inherit;
+  }
+
+  .backtest-table td:nth-child(5),
+  .backtest-table td:nth-child(9) {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    text-align: left;
+  }
+
+  .backtest-table td:nth-child(8) {
+    grid-column: auto;
+    font-size: inherit;
+  }
+
+  .backtest-table td:nth-child(10) {
     grid-area: 1 / 3;
     text-align: right;
   }

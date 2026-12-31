@@ -202,6 +202,7 @@ const EN = {
   '按标的筛选': 'Filter by symbol',
   '排序': 'Sort',
   '同期从开始一直持有到结束的收益率': 'Return from holding over the same period',
+  'ID': 'ID',
   '操作': 'Actions',
   '生成时间': 'Created',
   '查看': 'View',
