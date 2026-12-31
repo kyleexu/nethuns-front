@@ -1169,6 +1169,24 @@ input.num {
   margin-left: 0;
 }
 
+.risk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px 20px;
+}
+
+.risk-grid .inline-field {
+  display: grid;
+  grid-template-columns: 4.5em 95px auto;
+  align-items: center;
+  gap: 10px;
+  margin-left: 0;
+}
+
+.risk-grid .inline-field span:first-child {
+  white-space: nowrap;
+}
+
 .expr-palette {
   display: flex;
   flex-wrap: wrap;
@@ -1817,6 +1835,18 @@ tbody tr:hover {
 
   .inline-field {
     margin-left: 0;
+  }
+
+  .risk-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .risk-grid .inline-field {
+    grid-template-columns: 5em minmax(0, 1fr) auto;
+  }
+
+  .risk-grid .inline-field input.num {
+    width: 100%;
   }
 
   .backtest-form {

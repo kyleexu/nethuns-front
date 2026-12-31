@@ -189,7 +189,7 @@ export function StrategyEditor({
         <div className="section-head">
           <h2>{t('仓位与风控')}</h2>
         </div>
-        <div className="row">
+        <div className="risk-grid">
           <PercentField label={t('买入仓位')} value={draft.buyPct} onChange={(buyPct) => patch({ buyPct })} />
           <PercentField label={t('加仓比例')} value={draft.addPct} onChange={(addPct) => patch({ addPct })} />
           <PercentField label={t('卖出仓位')} value={draft.sellPct} onChange={(sellPct) => patch({ sellPct })} />
@@ -198,8 +198,6 @@ export function StrategyEditor({
             value={draft.maxPositionPct}
             onChange={(maxPositionPct) => patch({ maxPositionPct })}
           />
-        </div>
-        <div className="row">
           <PercentField label={t('止损')} value={draft.stopLossPct} onChange={(stopLossPct) => patch({ stopLossPct })} />
           <PercentField
             label={t('止盈')}
