@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="nethuns-a" x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F26A00"/>
+      <stop offset="1" stop-color="#FFC21A"/>
+    </linearGradient>
+    <linearGradient id="nethuns-b" x1="14" y1="14" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFB000"/>
+      <stop offset="1" stop-color="#E85D00"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#nethuns-b)" d="M16 12l16 14v10L16 22z"/>
+  <path fill="url(#nethuns-a)" d="M9.5 6h3v6h4.5v28h-4.5v5h-3v-5H5V12h4.5zM35.5 3h3v5H43v28h-4.5v6h-3v-6H31V8h4.5z"/>
+</svg>

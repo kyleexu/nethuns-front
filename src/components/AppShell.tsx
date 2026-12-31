@@ -174,7 +174,7 @@ function ShellFrame() {
       <header className="shell-header">
         <div className="shell-header-inner">
           <div className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <img className="brand-mark" src="/logo.svg" alt="" width={22} height={22} />
             Nethuns
           </div>
           <nav className="tabs tabs-desktop" aria-label="主导航">
