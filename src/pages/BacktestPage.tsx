@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { fetchBacktest, fetchSymbols, submitBacktest } from '../api'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading, SymbolSelect } from '../components/ui'
-import { periodLabel, PERIODS, recentRange, toApiDate } from '../marketTime'
+import { periodLabel, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary } from '../strategyDraft'
@@ -58,6 +58,9 @@ export function BacktestPage() {
   const loading = strategyLoading || symbolsLoading
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
+  const activeSymbol = symbols.find((item) => item.symbol === form.symbol)
+  const periods = activeSymbol?.periods ?? []
+  const periodKey = periods.join(',')
 
   useCrumbs(
     strategy ? [{ label: strategy.name, to: `/strategies/${strategy.id}` }, { label: t('回测') }] : [{ label: t('回测') }],
@@ -93,6 +96,16 @@ export function BacktestPage() {
       cancelled = true
     }
   }, [attempt])
+
+  useEffect(() => {
+    if (!periodKey) {
+      return
+    }
+    const nextPeriods = periodKey.split(',')
+    if (!nextPeriods.includes(form.period)) {
+      changePeriod(nextPeriods.includes('1d') ? '1d' : nextPeriods[0])
+    }
+  }, [form.period, periodKey])
 
   useEffect(() => {
     if (!activeId) {
@@ -203,7 +216,7 @@ export function BacktestPage() {
               <Select
                 label={t('周期')}
                 value={form.period}
-                options={PERIODS.map((item) => ({ value: item, label: periodLabel(item) }))}
+                options={periods.map((item) => ({ value: item, label: periodLabel(item) }))}
                 onChange={changePeriod}
               />
             </div>

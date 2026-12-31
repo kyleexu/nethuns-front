@@ -3,6 +3,7 @@ export type SymbolInfo = {
   base: string
   quote: string
   source: string
+  periods: string[]
 }
 
 export type Quote = {

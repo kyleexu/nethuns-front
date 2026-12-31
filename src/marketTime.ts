@@ -1,8 +1,6 @@
 import { getLang } from './i18n'
 
-export const PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
-
-const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
+const PERIOD_LABELS: Record<string, string> = {
   '1m': '1分',
   '15m': '15分',
   '30m': '30分',
@@ -119,7 +117,7 @@ export function toApiDate(value: string): string {
 }
 
 export function periodLabel(period: string | null | undefined): string {
-  const label = PERIOD_LABELS[period as keyof typeof PERIOD_LABELS]
+  const label = period ? PERIOD_LABELS[period] : undefined
   if (!label) {
     return period ?? ''
   }

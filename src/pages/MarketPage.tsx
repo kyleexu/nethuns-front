@@ -15,7 +15,7 @@ import {
   signedClass,
   symbolParts,
 } from '../format'
-import { defaultRange, olderRange, periodLabel, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
+import { defaultRange, olderRange, periodLabel, quotePollMs, utcDayStart } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
 import type { Candle, OrderRow, Quote, SymbolInfo } from '../types'
@@ -27,10 +27,7 @@ export function MarketPage() {
   useLang()
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [symbol, setSymbol] = useState(() => readPref('market.symbol', 'QQQUSD'))
-  const [period, setPeriod] = useState(() => {
-    const saved = readPref('market.period', '1d')
-    return (PERIODS as readonly string[]).includes(saved) ? saved : '1d'
-  })
+  const [period, setPeriod] = useState(() => readPref('market.period', '1d'))
   const [quote, setQuote] = useState<Quote | null>(null)
   const [candles, setCandles] = useState<Candle[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -48,7 +45,19 @@ export function MarketPage() {
   }, [symbol, period])
 
   const activeSymbol = symbols.find((item) => item.symbol === symbol)
+  const periods = activeSymbol?.periods ?? []
+  const periodKey = periods.join(',')
   const market = activeSymbol ? marketOf(activeSymbol) : ''
+
+  useEffect(() => {
+    if (!periodKey) {
+      return
+    }
+    const nextPeriods = periodKey.split(',')
+    if (!nextPeriods.includes(period)) {
+      setPeriod(nextPeriods.includes('1d') ? '1d' : nextPeriods[0])
+    }
+  }, [period, periodKey])
   useCrumbs([{ label: market ? t(market as MessageKey) : '', group: market }, { label: displaySymbol(symbol) }], [market, symbol])
 
   useSideMenu(
@@ -367,7 +376,7 @@ export function MarketPage() {
       <section className="market-chart-panel">
         <div className="market-chart-toolbar">
           <div className="segmented plain" role="group" aria-label={t('周期')}>
-            {PERIODS.map((item) => (
+            {periods.map((item) => (
               <button
                 key={item}
                 type="button"
