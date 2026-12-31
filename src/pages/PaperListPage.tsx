@@ -1,0 +1,184 @@
+import { useLang, t } from '../i18n'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { deletePaperSession, fetchPaperSessions, stopPaperSession } from '../api'
+import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedClass } from '../format'
+import type { PaperSession } from '../types'
+
+function equityOf(session: PaperSession): number | null {
+  if (session.equity != null) {
+    return session.equity
+  }
+  if (session.balance == null) {
+    return null
+  }
+  return session.balance + (session.quantity ?? 0) * (session.lastPrice ?? 0)
+}
+
+export function PaperListPage() {
+  useLang()
+  const navigate = useNavigate()
+  const [sessions, setSessions] = useState<PaperSession[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const running = sessions.some((item) => item.status === 'RUNNING')
+
+  useEffect(() => {
+    let cancelled = false
+    fetchPaperSessions()
+      .then((items) => {
+        if (!cancelled) {
+          setSessions(items)
+          setError(null)
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : t('无法加载仿真盘'))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+
+  useEffect(() => {
+    if (!running) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      fetchPaperSessions()
+        .then((items) => setSessions(items))
+        .catch(() => {
+          // Try again on the next tick.
+        })
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [running])
+
+  async function stop(session: PaperSession) {
+    if (!session.id || !window.confirm(t('确定停止当前仿真盘吗？'))) {
+      return
+    }
+    setActionError(null)
+    try {
+      await stopPaperSession(session.id)
+      setSessions(await fetchPaperSessions())
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('停止仿真盘失败'))
+    }
+  }
+
+  async function remove(session: PaperSession) {
+    if (!session.id) {
+      return
+    }
+    const name = [session.strategyName, displaySymbol(session.symbol)].filter(Boolean).join(' · ')
+    if (!window.confirm(t('确定删除仿真盘「{0}」吗？', name || session.id))) {
+      return
+    }
+    setActionError(null)
+    try {
+      await deletePaperSession(session.id)
+      setSessions((current) => current.filter((item) => item.id !== session.id))
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('删除仿真盘失败'))
+    }
+  }
+
+  const create = (
+    <Link className="btn primary" to="/paper/new">
+      {t('+ 新建仿真盘')}
+    </Link>
+  )
+
+  return (
+    <div className="page full">
+      <div className="page-head">
+        <h1>{t('仿真盘')}</h1>
+        {sessions.length > 0 ? create : null}
+      </div>
+
+      {loading ? <Loading /> : null}
+      {!loading && error ? (
+        <ErrorNotice
+          message={error}
+          onRetry={() => {
+            setLoading(true)
+            setAttempt((value) => value + 1)
+          }}
+        />
+      ) : null}
+      {actionError ? <ErrorNotice message={actionError} /> : null}
+      {!loading && !error && sessions.length === 0 ? <EmptyState action={create}>{t('还没有仿真盘')}</EmptyState> : null}
+
+      {sessions.length > 0 ? (
+        <div className="table-scroll">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>{t('策略')}</th>
+                <th>{t('标的')}</th>
+                <th>{t('状态')}</th>
+                <th className="right">{t('账户权益')}</th>
+                <th className="right">{t('收益率')}</th>
+                <th>{t('开始时间')}</th>
+                <th>{t('操作')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sessions.map((session) => {
+                const equity = equityOf(session)
+                return (
+                  <tr
+                    key={session.id}
+                    onClick={(event) => {
+                      if (session.id && !(event.target as Element).closest('a, button')) {
+                        navigate(`/paper/${session.id}`)
+                      }
+                    }}
+                  >
+                    <td className="strong">
+                      {session.id ? (
+                        <Link className="plain-link" to={`/paper/${session.id}`}>
+                          {session.strategyName || t('未知策略')}
+                        </Link>
+                      ) : (
+                        session.strategyName || t('未知策略')
+                      )}
+                    </td>
+                    <td>{session.symbol ? displaySymbol(session.symbol) : t('未知标的')}</td>
+                    <td>{session.status === 'RUNNING' ? t('运行中') : t('已停止')}</td>
+                    <td className="right">{formatNumber(equity)}</td>
+                    <td className={`right ${signedClass(session.returnPct)}`}>{formatSignedPct(session.returnPct)}</td>
+                    <td className="muted">{formatDateTime(session.startedAt)}</td>
+                    <td className="row-actions">
+                      {session.id ? <Link to={`/paper/${session.id}`}>{t('查看')}</Link> : null}
+                      {session.status === 'RUNNING' ? (
+                        <button type="button" className="link-btn" onClick={() => stop(session)}>
+                          {t('停止')}
+                        </button>
+                      ) : (
+                        <button type="button" className="link-btn danger" onClick={() => remove(session)}>
+                          {t('删除')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  )
+}

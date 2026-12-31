@@ -7,8 +7,8 @@ import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuMod
 const tabs: { to: string; label: MessageKey; end: boolean }[] = [
   { to: '/', label: '行情', end: true },
   { to: '/strategies', label: '策略列表', end: false },
+  { to: '/backtests', label: '回测', end: false },
   { to: '/paper', label: '仿真盘', end: false },
-  { to: '/reports', label: '报告列表', end: false },
 ]
 
 function TabLinks() {

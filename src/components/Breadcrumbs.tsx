@@ -7,8 +7,8 @@ export type Crumb = { label: string; to?: string; onClick?: () => void; group?: 
 const SECTIONS: Record<string, Crumb> = {
   '': { label: '行情' },
   strategies: { label: '策略列表', to: '/strategies' },
+  backtests: { label: '回测', to: '/backtests' },
   paper: { label: '仿真盘', to: '/paper' },
-  reports: { label: '报告列表', to: '/reports' },
 }
 
 export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSection?: () => void }) {

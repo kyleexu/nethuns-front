@@ -65,9 +65,13 @@ export function ReportListPage() {
   return (
     <div className="page full">
       <div className="page-head">
-        <h1>{t('报告列表')}</h1>
+        <h1>{t('回测')}</h1>
+        <div className="actions">
+          <Link className="btn primary" to="/backtests/new">
+            {t('+ 新建回测')}
+          </Link>
         {reports.length > 0 ? (
-          <div className="actions">
+          <>
             <Select
               label={t('按策略筛选')}
               placeholder={t('全部策略')}
@@ -90,8 +94,9 @@ export function ReportListPage() {
                 {t('收益最高')}
               </button>
             </div>
-          </div>
+          </>
         ) : null}
+        </div>
       </div>
 
       {loading ? <Loading /> : null}
@@ -100,12 +105,12 @@ export function ReportListPage() {
       {!loading && !error && reports.length === 0 ? (
         <EmptyState
           action={
-            <Link className="btn primary" to="/strategies">
-              {t('去回测')}
+            <Link className="btn primary" to="/backtests/new">
+              {t('+ 新建回测')}
             </Link>
           }
         >
-          {t('还没有报告')}
+          {t('还没有回测')}
         </EmptyState>
       ) : null}
       {reports.length > 0 && visible.length === 0 ? (
@@ -142,12 +147,12 @@ export function ReportListPage() {
                   key={report.id}
                   onClick={(event) => {
                     if (!(event.target as Element).closest('a, button')) {
-                      navigate(`/reports/${report.id}`)
+                      navigate(`/backtests/${report.id}`)
                     }
                   }}
                 >
                   <td className="strong wrap">
-                    <Link className="plain-link" to={`/reports/${report.id}`}>
+                    <Link className="plain-link" to={`/backtests/${report.id}`}>
                       {report.strategy || t('未知策略')}
                     </Link>
                   </td>
@@ -163,7 +168,7 @@ export function ReportListPage() {
                   </td>
                   <td className="right muted">{report.exportedAt || '-'}</td>
                   <td className="row-actions">
-                    <Link to={`/reports/${report.id}`}>{t('查看')}</Link>
+                    <Link to={`/backtests/${report.id}`}>{t('查看')}</Link>
                     <button type="button" className="link-btn danger" onClick={() => onDelete(report)}>
                       {t('删除')}
                     </button>

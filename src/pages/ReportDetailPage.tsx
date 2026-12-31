@@ -66,7 +66,7 @@ export function ReportDetailPage() {
     setDeleteError(null)
     try {
       if (await remove({ ...current.report, id })) {
-        navigate('/reports', { replace: true })
+        navigate('/backtests', { replace: true })
       }
     } catch (err: unknown) {
       setDeleteError(err instanceof Error ? err.message : t('删除报告失败'))

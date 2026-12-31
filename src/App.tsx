@@ -1,7 +1,9 @@
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { BacktestPage } from './pages/BacktestPage'
-import { PaperPage } from './pages/PaperPage'
+import { PaperDetailPage } from './pages/PaperDetailPage'
+import { PaperListPage } from './pages/PaperListPage'
+import { PaperNewPage } from './pages/PaperNewPage'
 import { MarketPage } from './pages/MarketPage'
 import { StrategyDetailPage } from './pages/StrategyDetailPage'
 import { StrategyEditPage } from './pages/StrategyEditPage'
@@ -12,7 +14,12 @@ import { ReportListPage } from './pages/ReportListPage'
 function BacktestRedirect() {
   const [params] = useSearchParams()
   const strategy = params.get('strategy')
-  return <Navigate to={strategy ? `/strategies/${encodeURIComponent(strategy)}/backtest` : '/strategies'} replace />
+  return <Navigate to={strategy ? `/strategies/${encodeURIComponent(strategy)}/backtest` : '/backtests'} replace />
+}
+
+function ReportRedirect() {
+  const { id } = useParams()
+  return <Navigate to={id ? `/backtests/${encodeURIComponent(id)}` : '/backtests'} replace />
 }
 
 function App() {
@@ -21,9 +28,14 @@ function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<MarketPage />} />
-          <Route path="/reports" element={<ReportListPage />} />
-          <Route path="/reports/:id" element={<ReportDetailPage />} />
-          <Route path="/paper" element={<PaperPage />} />
+          <Route path="/backtests" element={<ReportListPage />} />
+          <Route path="/backtests/new" element={<BacktestPage />} />
+          <Route path="/backtests/:id" element={<ReportDetailPage />} />
+          <Route path="/reports" element={<ReportRedirect />} />
+          <Route path="/reports/:id" element={<ReportRedirect />} />
+          <Route path="/paper" element={<PaperListPage />} />
+          <Route path="/paper/new" element={<PaperNewPage />} />
+          <Route path="/paper/:id" element={<PaperDetailPage />} />
           <Route path="/strategies" element={<StrategyListPage />} />
           <Route path="/strategies/new" element={<StrategyEditPage key="new" />} />
           <Route path="/strategies/:id" element={<StrategyDetailPage />} />

@@ -1,14 +1,14 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { fetchBacktest, fetchSymbols, submitBacktest } from '../api'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { fetchBacktest, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading, SymbolSelect } from '../components/ui'
 import { periodLabel, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary } from '../strategyDraft'
-import type { BacktestJob, SymbolInfo } from '../types'
+import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
 import { useStrategy } from '../useStrategy'
 
 type FormState = { symbol: string; period: string; start: string; end: string }
@@ -44,7 +44,13 @@ export function BacktestPage() {
   useLang()
   const navigate = useNavigate()
   const { id = '' } = useParams()
-  const { strategy, error: strategyError, loading: strategyLoading, retry } = useStrategy(id)
+  const [params] = useSearchParams()
+  const picking = !id
+  const [strategies, setStrategies] = useState<SavedStrategy[]>([])
+  const [strategiesLoading, setStrategiesLoading] = useState(picking)
+  const [picked, setPicked] = useState(params.get('strategy') ?? '')
+  const strategyId = id || picked
+  const { strategy, error: strategyError, loading: strategyLoading, retry } = useStrategy(strategyId || undefined)
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [form, setForm] = useState<FormState>(() => ({ ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }))
   const [job, setJob] = useState<BacktestJob | null>(null)
@@ -55,7 +61,7 @@ export function BacktestPage() {
   const [submitting, setSubmitting] = useState(false)
   const activeId = job && isActive(job) ? job.id : ''
   const busy = submitting || !!activeId
-  const loading = strategyLoading || symbolsLoading
+  const loading = strategyLoading || symbolsLoading || strategiesLoading
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
   const activeSymbol = symbols.find((item) => item.symbol === form.symbol)
@@ -63,9 +69,43 @@ export function BacktestPage() {
   const periodKey = periods.join(',')
 
   useCrumbs(
-    strategy ? [{ label: strategy.name, to: `/strategies/${strategy.id}` }, { label: t('回测') }] : [{ label: t('回测') }],
-    [strategy?.id, strategy?.name],
+    picking
+      ? [{ label: t('新建回测') }]
+      : strategy
+        ? [{ label: strategy.name, to: `/strategies/${strategy.id}` }, { label: t('回测') }]
+        : [{ label: t('回测') }],
+    [picking, strategy?.id, strategy?.name],
   )
+
+  useEffect(() => {
+    if (!picking) {
+      return
+    }
+    let cancelled = false
+    fetchStrategies()
+      .then((items) => {
+        if (cancelled) {
+          return
+        }
+        setStrategies(items)
+        setPicked((current) =>
+          current && items.some((item) => item.id === current) ? current : (items[0]?.id ?? ''),
+        )
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLoadError(errorText(err, t('无法加载策略')))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setStrategiesLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [picking, attempt])
 
   useEffect(() => {
     let cancelled = false
@@ -121,7 +161,7 @@ export function BacktestPage() {
           cancelled = true
           setJob(next)
           if (next.status === 'SUCCEEDED' && next.reportId) {
-            navigate(`/reports/${next.reportId}`)
+            navigate(`/backtests/${next.reportId}`)
           } else {
             setError(next.error ? t('回测失败：{0}', next.error) : t('回测失败，请重试'))
           }
@@ -188,6 +228,9 @@ export function BacktestPage() {
           onRetry={() => {
             retry()
             setSymbolsLoading(true)
+            if (picking) {
+              setStrategiesLoading(true)
+            }
             setAttempt((value) => value + 1)
           }}
         />
@@ -204,9 +247,24 @@ export function BacktestPage() {
         </div>
       </div>
 
-      {strategy ? (
+      {picking && strategies.length === 0 ? (
+        <div className="form-hint muted">{t('先创建一条策略，再来回测')}</div>
+      ) : null}
+      {strategy || (picking && strategies.length > 0) ? (
         <form onSubmit={onSubmit}>
           <div className="backtest-form">
+            {picking ? (
+              <div className="field strategy-field">
+                <span>{t('策略')}</span>
+                <Select
+                  label={t('策略')}
+                  value={picked}
+                  searchable
+                  options={strategies.map((item) => ({ value: item.id, label: item.name }))}
+                  onChange={setPicked}
+                />
+              </div>
+            ) : null}
             <div className="field symbol-field">
               <span>{t('标的')}</span>
               <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
@@ -261,22 +319,24 @@ export function BacktestPage() {
               {busy ? t('回测中…') : t('开始回测')}
             </button>
           </div>
-          <dl className="rules">
-            <div>
-              <dt><i className="dot buy" />{t('买入')}</dt>
-              <dd>{ruleSummary(strategy.entry, strategy.indicators)}</dd>
-            </div>
-            <div>
-              <dt><i className="dot sell" />{t('卖出')}</dt>
-              <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
-            </div>
-            <div>
-              <dt><i className="dot" />{t('风控')}</dt>
-              <dd>
-                {riskSummary(strategy)}
-              </dd>
-            </div>
-          </dl>
+          {strategy ? (
+            <dl className="rules">
+              <div>
+                <dt><i className="dot buy" />{t('买入')}</dt>
+                <dd>{ruleSummary(strategy.entry, strategy.indicators)}</dd>
+              </div>
+              <div>
+                <dt><i className="dot sell" />{t('卖出')}</dt>
+                <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
+              </div>
+              <div>
+                <dt><i className="dot" />{t('风控')}</dt>
+                <dd>
+                  {riskSummary(strategy)}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
           {rangeError ? <div className="form-hint neg">{rangeError}</div> : null}
           {tooLong ? (
             <div className="form-hint warn">{t('币安单次最多取 1000 根 K 线，超出的后半段不会参与回测。')}</div>

@@ -223,8 +223,19 @@ function paperSession(body: PaperSession): PaperSession {
   }
 }
 
-export async function fetchPaperSession(): Promise<PaperSession> {
-  const response = await get('/api/paper/session')
+export async function fetchPaperSessions(): Promise<PaperSession[]> {
+  const response = await get('/api/paper/sessions')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return ((await response.json()) as PaperSession[]).map(paperSession)
+}
+
+export async function fetchPaperSession(id: string): Promise<PaperSession> {
+  const response = await get(`/api/paper/sessions/${encodeURIComponent(id)}`)
+  if (response.status === 404) {
+    throw new Error(t('这条仿真盘不存在或已被删除'))
+  }
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -232,7 +243,7 @@ export async function fetchPaperSession(): Promise<PaperSession> {
 }
 
 export async function startPaperSession(body: PaperStart): Promise<PaperSession> {
-  const response = await fetch('/api/paper/session/start', {
+  const response = await fetch('/api/paper/sessions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -246,10 +257,17 @@ export async function startPaperSession(body: PaperStart): Promise<PaperSession>
   return paperSession((await response.json()) as PaperSession)
 }
 
-export async function stopPaperSession(): Promise<PaperSession> {
-  const response = await fetch('/api/paper/session/stop', { method: 'POST' })
+export async function stopPaperSession(id: string): Promise<PaperSession> {
+  const response = await fetch(`/api/paper/sessions/${encodeURIComponent(id)}/stop`, { method: 'POST' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
   return paperSession((await response.json()) as PaperSession)
+}
+
+export async function deletePaperSession(id: string): Promise<void> {
+  const response = await fetch(`/api/paper/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
 }
