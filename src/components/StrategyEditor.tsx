@@ -133,15 +133,16 @@ export function StrategyEditor({
             ))}
           </div>
         </div>
-        <div className="rows">
-          {draft.indicators.map((item, index) => (
-            <div className="row editor-card" key={item.id || index}>
-              <span className="strong">{indicatorLabel(item)}</span>
-              <span className="muted">{item.type === 'FORMULA' ? t('组合指标') : item.type}</span>
-              <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
-            </div>
-          ))}
-        </div>
+        {draft.indicators.length ? (
+          <div className="indicator-picks">
+            {draft.indicators.map((item, index) => (
+              <div className="indicator-pick" key={item.id || index}>
+                <span>{indicatorLabel(item)}</span>
+                <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className="row">
           <Select
             label={t('从指标库选择')}

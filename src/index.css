@@ -680,18 +680,40 @@ input.num {
   background: var(--surface-2);
 }
 
-.editor-card,
+.indicator-pick,
 .expr-cond,
 .formula-score,
 .expr-op {
   position: relative;
 }
 
-.editor-card,
 .expr-cond,
 .formula-score {
   padding-top: 22px;
   padding-right: 32px;
+}
+
+.indicator-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12.5px;
+  margin-bottom: 15px;
+}
+
+.indicator-pick {
+  display: inline-flex;
+  align-items: center;
+  min-height: 45px;
+  padding: 0 15px;
+  background: var(--surface);
+  border: 1.25px solid var(--line);
+  border-radius: 0;
+}
+
+.indicator-pick .remove-corner {
+  top: -1.25px;
+  right: -1.25px;
 }
 
 .remove-corner {
@@ -737,8 +759,8 @@ input.num {
 .expr-op:focus-within .remove-corner,
 .expr-paren:hover .remove-corner,
 .expr-paren:focus-within .remove-corner,
-.editor-card:hover .remove-corner,
-.editor-card:focus-within .remove-corner {
+.indicator-pick:hover .remove-corner,
+.indicator-pick:focus-within .remove-corner {
   opacity: 1;
   pointer-events: auto;
 }
