@@ -11,7 +11,6 @@ import {
   moveToken,
   removeCondition,
   removeToken,
-  specFromTokens,
   updateCondition,
   wrapLastAtom,
   type ExprModule,
@@ -29,7 +28,6 @@ import {
   indicatorRefs,
   nextId,
   refLabel,
-  ruleSummary,
   type ConditionDraft,
   type PresetName,
   type StrategyDraft,
@@ -402,9 +400,7 @@ function ExprEditor({
           <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
         ])}
       </div>
-      {exprValid(tokens) ? (
-        <p className="rule-preview">{ruleSummary(specFromTokens(tokens), indicators)}</p>
-      ) : (
+      {exprValid(tokens) ? null : (
         <p className="expr-error" role="alert">
           {t('表达式不合法')}
         </p>
