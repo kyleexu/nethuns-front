@@ -110,18 +110,20 @@ function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
             {t('取消')}
           </Link>
           {strategy ? (
-            <button type="button" className="btn quiet" onClick={() => save('copy')} disabled={saving || exprInvalid}>
-              {t('另存为')}
-            </button>
+            <>
+              <button type="button" className="btn quiet" onClick={() => save('copy')} disabled={saving || exprInvalid}>
+                {t('另存为')}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => save('backtest')}
+                disabled={saving || (needsSave && exprInvalid)}
+              >
+                {needsSave ? t('保存并回测') : t('去回测')}
+              </button>
+            </>
           ) : null}
-          <button
-            type="button"
-            className="btn"
-            onClick={() => save('backtest')}
-            disabled={saving || (needsSave && exprInvalid)}
-          >
-            {needsSave ? t('保存并回测') : t('去回测')}
-          </button>
           <button
             type="button"
             className="btn primary"
