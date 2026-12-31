@@ -34,7 +34,6 @@ import {
   type PresetName,
   type StrategyDraft,
 } from '../strategyDraft'
-import { savedIndicatorSummary } from '../indicatorDraft'
 import type { IndicatorSpec, SavedIndicator } from '../types'
 import { Select } from './Select'
 
@@ -196,7 +195,7 @@ export function StrategyEditor({
             value={picked}
             options={[
               { value: '', label: library.length ? t('请选择') : t('指标库还是空的') },
-              ...library.map((item) => ({ value: item.id, label: `${item.name} · ${savedIndicatorSummary(item)}` })),
+              ...library.map((item) => ({ value: item.id, label: item.name })),
             ]}
             onChange={setPicked}
           />
