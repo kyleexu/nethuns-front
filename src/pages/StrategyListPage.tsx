@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { fetchStrategies } from '../api'
 import { EllipsisCell, EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
-import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
+import { ruleSummary, stopSummary, strategySummary } from '../strategyDraft'
 import type { SavedStrategy } from '../types'
 import { confirmDeleteStrategy } from '../useStrategy'
 
@@ -106,13 +106,12 @@ export function StrategyListPage() {
                   <EllipsisCell text={strategySummary(item)} />
                   <EllipsisCell label={t('买入')} text={ruleSummary(item.entry, item.indicators)} />
                   <EllipsisCell label={t('卖出')} text={ruleSummary(item.exit, item.indicators)} />
-                  <td className="muted" data-label={t('风控')}>{riskSummary(item)}</td>
+                  <td className="muted" data-label={t('风控')}>{stopSummary(item)}</td>
                   <td className="muted">{formatDateTime(item.updatedAt)}</td>
                   <td className="row-actions">
                     <Link to={`/strategies/${item.id}/backtest`}>{t('去回测')}</Link>
                     <Link to={`/paper?strategy=${encodeURIComponent(item.id)}`}>{t('去仿真盘')}</Link>
                     <Link to={`/strategies/${item.id}`}>{t('查看')}</Link>
-                    <Link to={`/strategies/${item.id}/edit`}>{t('编辑')}</Link>
                     <button
                       type="button"
                       className="link-btn danger"

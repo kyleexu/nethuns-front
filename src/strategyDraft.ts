@@ -420,6 +420,14 @@ export function riskSummary(strategy: StrategyWrite): string {
   )
 }
 
+export function stopSummary(strategy: StrategyWrite): string {
+  const parts = [
+    strategy.stopLossPct != null ? t('止损 {0}%', strategy.stopLossPct) : '',
+    strategy.takeProfitPct != null ? t('止盈 {0}%', strategy.takeProfitPct) : '',
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(t('，')) : t('未设置')
+}
+
 export function ruleList(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []) {
   const grouped = !!spec?.op && !!spec.rules?.length
   const rules = grouped ? (spec?.rules ?? []) : spec ? [spec] : []
