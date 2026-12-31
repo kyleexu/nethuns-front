@@ -376,12 +376,6 @@ export function MarketPage() {
             </div>
           ) : null}
         </div>
-        <div className="market-ticker-stats">
-          <QuoteStat label={t('开盘')} value={formatNumber(quote?.open, digits)} />
-          <QuoteStat label={t('最高')} value={formatNumber(quote?.high, digits)} />
-          <QuoteStat label={t('最低')} value={formatNumber(quote?.low, digits)} />
-          <QuoteStat label={t('昨收')} value={formatNumber(quote?.prevClose, digits)} />
-        </div>
         {quote ? (
           <div className="market-status" title={t('更新于 {0}', quoteTime)}>
             <span className={isLive ? 'live-dot' : ''}>{statusLabel}</span>
@@ -515,15 +509,6 @@ function mergeLiveCandle(candles: Candle[], next: Candle, period: string): Candl
 
 function sameUtcDay(left: number, right: number): boolean {
   return Math.floor(left / 86_400_000) === Math.floor(right / 86_400_000)
-}
-
-function QuoteStat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="quote-stat">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-    </div>
-  )
 }
 
 function isOverlay(name: string): boolean {
