@@ -11,6 +11,7 @@ import {
   type IPriceScaleApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
+  type LineWidth,
   type MouseEventParams,
   type Time,
   type UTCTimestamp,
@@ -156,6 +157,8 @@ export function PriceChart({
       borderVisible: false,
       wickUpColor: '#0ecb81',
       wickDownColor: '#f6465d',
+      // lightweight-charts types stop at 4, but the renderer accepts a larger width.
+      priceLineWidth: 5 as LineWidth,
       priceFormat: {
         type: 'price',
         precision,
