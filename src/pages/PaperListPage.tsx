@@ -1,12 +1,13 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { deletePaperSession, fetchPaperSessions, stopPaperSession } from '../api'
+import { deletePaperSession, fetchPaperSessions, fetchStrategies, stopPaperSession } from '../api'
 import { Select, type SelectOption } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
-import type { PaperSession } from '../types'
+import { strategyDescription } from '../strategyDraft'
+import type { PaperSession, SavedStrategy } from '../types'
 
 function equityOf(session: PaperSession): number | null {
   if (session.equity != null) {
@@ -43,6 +44,7 @@ export function PaperListPage() {
   const [params, setParams] = useSearchParams()
   const [byReturn, setByReturn] = useState(false)
   const [sessions, setSessions] = useState<PaperSession[]>([])
+  const [strategies, setStrategies] = useState<SavedStrategy[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -76,6 +78,17 @@ export function PaperListPage() {
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : t('无法加载仿真盘'))
+        }
+      })
+    fetchStrategies()
+      .then((saved) => {
+        if (!cancelled) {
+          setStrategies(saved)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setStrategies([])
         }
       })
       .finally(() => {
@@ -142,6 +155,7 @@ export function PaperListPage() {
     }
   }
 
+  const strategyById = new Map(strategies.map((item) => [item.id, item]))
   const create = (
     <Link className="btn primary" to="/paper/new">
       {t('+ 新建仿真盘')}
@@ -228,6 +242,8 @@ export function PaperListPage() {
             <tbody>
               {visible.map((session) => {
                 const equity = equityOf(session)
+                const saved = session.strategyId ? strategyById.get(session.strategyId) : undefined
+                const description = saved ? strategyDescription(saved) : session.strategyId ? t('这条策略不存在或已被删除') : ''
                 return (
                   <tr
                     key={session.id}
@@ -237,7 +253,7 @@ export function PaperListPage() {
                       }
                     }}
                   >
-                    <td className="strong">
+                    <td className="strong wrap paper-strategy">
                       {session.id ? (
                         <Link className="plain-link" to={`/paper/${session.id}`}>
                           {session.strategyName || t('未知策略')}
@@ -245,6 +261,7 @@ export function PaperListPage() {
                       ) : (
                         session.strategyName || t('未知策略')
                       )}
+                      {description ? <div className="strategy-desc">{description}</div> : null}
                     </td>
                     <td>{session.symbol ? displaySymbol(session.symbol) : t('未知标的')}</td>
                     <td>{periodLabel(session.period || '1d')}</td>

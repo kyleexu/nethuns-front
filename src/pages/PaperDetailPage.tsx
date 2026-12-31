@@ -1,14 +1,15 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deletePaperSession, fetchPaperChart, fetchPaperSession, openMarketStream, stopPaperSession } from '../api'
+import { deletePaperSession, fetchPaperChart, fetchPaperSession, fetchStrategy, openMarketStream, stopPaperSession } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, priceDigits, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
-import type { Candle, PaperChart, PaperSession } from '../types'
+import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
+import type { Candle, PaperChart, PaperSession, SavedStrategy } from '../types'
 
 function mergeLiveCandle(candles: Candle[], live: Candle): Candle[] {
   if (candles.length === 0) {
@@ -39,6 +40,8 @@ export function PaperDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [session, setSession] = useState<PaperSession | null>(null)
+  const [strategy, setStrategy] = useState<SavedStrategy | null>(null)
+  const [strategyMissing, setStrategyMissing] = useState(false)
   const [chart, setChart] = useState<PaperChart | null>(null)
   const [chartError, setChartError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,6 +63,26 @@ export function PaperDetailPage() {
           setSession(next)
           setError(null)
         }
+        if (!next.strategyId) {
+          if (!cancelled) {
+            setStrategy(null)
+            setStrategyMissing(false)
+          }
+          return
+        }
+        return fetchStrategy(next.strategyId)
+          .then((saved) => {
+            if (!cancelled) {
+              setStrategy(saved)
+              setStrategyMissing(false)
+            }
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setStrategy(null)
+              setStrategyMissing(true)
+            }
+          })
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -256,6 +279,40 @@ export function PaperDetailPage() {
             )}
           </dd>
         </div>
+        {strategy ? (
+          <>
+            <div>
+              <dt>{t('指标')}</dt>
+              <dd>{strategySummary(strategy)}</dd>
+            </div>
+            <div>
+              <dt>
+                <i className="dot buy" />
+                {t('买入')}
+              </dt>
+              <dd>{ruleSummary(strategy.entry, strategy.indicators)}</dd>
+            </div>
+            <div>
+              <dt>
+                <i className="dot sell" />
+                {t('卖出')}
+              </dt>
+              <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
+            </div>
+            <div>
+              <dt>
+                <i className="dot" />
+                {t('风控')}
+              </dt>
+              <dd>{riskSummary(strategy)}</dd>
+            </div>
+          </>
+        ) : strategyMissing ? (
+          <div>
+            <dt>{t('策略说明')}</dt>
+            <dd>{t('这条策略不存在或已被删除')}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{t('初始金额')}</dt>
           <dd>{formatNumber(session.initialBalance, 0)}</dd>

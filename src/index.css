@@ -1104,6 +1104,20 @@ td.wrap {
   overflow-wrap: anywhere;
 }
 
+td.paper-strategy {
+  min-width: 280px;
+  max-width: 520px;
+}
+
+.strategy-desc {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+}
+
 td.ellipsis {
   max-width: 0;
 }

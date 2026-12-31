@@ -312,6 +312,15 @@ export function strategySummary(strategy: SavedStrategy): string {
   return indicators || t('未设置指标')
 }
 
+export function strategyDescription(strategy: SavedStrategy): string {
+  return [
+    strategySummary(strategy),
+    `${t('买入')}：${ruleSummary(strategy.entry, strategy.indicators)}`,
+    `${t('卖出')}：${ruleSummary(strategy.exit, strategy.indicators)}`,
+    riskSummary(strategy),
+  ].join(t('。'))
+}
+
 export function ruleSummary(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []): string {
   if (!spec) {
     return t('未设置')
