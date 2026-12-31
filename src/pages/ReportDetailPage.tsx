@@ -34,8 +34,8 @@ export function ReportDetailPage() {
       empty: listLoading ? '加载中…' : '还没有报告',
       items: reports.map((item) => ({
         key: item.id,
-        label: displaySymbol(item.symbol) || '未知标的',
-        hint: item.strategy || item.exportedAt || undefined,
+        label: item.strategy || '未知策略',
+        hint: [displaySymbol(item.symbol) || '未知标的', periodLabel(item.period)].filter(Boolean).join(' · '),
         value: formatSignedPct(item.returnPct),
         valueClass: signedClass(item.returnPct),
         to: `/reports/${item.id}`,
@@ -68,7 +68,7 @@ export function ReportDetailPage() {
   const crumbSymbol = current?.report?.symbol ?? listed?.symbol
   const crumbStrategy = current?.report?.strategy ?? listed?.strategy
   const crumb = crumbSymbol
-    ? [displaySymbol(crumbSymbol), crumbStrategy].filter(Boolean).join(' · ')
+    ? [crumbStrategy, displaySymbol(crumbSymbol)].filter(Boolean).join(' · ')
     : '报告详情'
   useCrumbs([{ label: crumb }], [crumb])
 
@@ -94,13 +94,14 @@ function ReportBody({ report }: { report: BacktestReport }) {
   const summary = report.summary
   const digits = priceDigits(report.candles[report.candles.length - 1]?.close)
   const intraday = !!report.period && report.period !== '1d'
-  const meta = [report.strategy, periodLabel(report.period), formatRange(report.startDate, report.endDate)]
+  const symbol = displaySymbol(report.symbol)
+  const meta = [report.strategy ? symbol : '', periodLabel(report.period), formatRange(report.startDate, report.endDate)]
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>{displaySymbol(report.symbol) || report.title || '回测报告'}</h1>
+          <h1>{report.strategy || symbol || report.title || '回测报告'}</h1>
           <div className="sub">{meta.filter(Boolean).join(' · ')}</div>
         </div>
       </div>

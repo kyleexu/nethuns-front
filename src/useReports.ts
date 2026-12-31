@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchReports, fetchStrategies } from './api'
+import { fetchReports } from './api'
 import type { ReportSummary } from './types'
 
 /** `strategyKey` groups reports of one saved strategy even after it is renamed. */
@@ -13,16 +13,14 @@ export function useReports() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchReports(), fetchStrategies().catch(() => [])])
-      .then(([items, strategies]) => {
+    fetchReports()
+      .then((items) => {
         if (cancelled) {
           return
         }
-        const names = new Map(strategies.map((item) => [item.id, item.name]))
         setReports(
           items.map((item) => ({
             ...item,
-            strategy: (item.strategyId && names.get(item.strategyId)) || item.strategy,
             strategyKey: item.strategyId || item.strategy || 'unknown',
           })),
         )

@@ -168,6 +168,7 @@ export type BacktestReport = {
   endDate: string
   period?: string | null
   strategy?: string | null
+  strategyId?: string | null
   params?: Record<string, unknown> | null
   summary: ReportSummaryStats
   candles: Candle[]

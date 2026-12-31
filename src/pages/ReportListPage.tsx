@@ -109,7 +109,7 @@ export function ReportListPage() {
       {visible.length > 0 ? (
         <div className="report-list">
           <div className="report-row head" aria-hidden="true">
-            <span>标的 / 策略</span>
+            <span>策略 / 标的</span>
             <span>时间范围</span>
             <span className="right">交易</span>
             <span className="right">收益率</span>
@@ -118,9 +118,9 @@ export function ReportListPage() {
           {visible.map((report) => (
             <Link className="report-row" key={report.id} to={`/reports/${report.id}`}>
               <span>
-                <span className="strong">{displaySymbol(report.symbol) || '未知标的'}</span>
+                <span className="strong">{report.strategy || '未知策略'}</span>
                 <span className="sub">
-                  {[report.strategy, periodLabel(report.period)].filter(Boolean).join(' · ') || '-'}
+                  {[displaySymbol(report.symbol) || '未知标的', periodLabel(report.period)].filter(Boolean).join(' · ')}
                 </span>
               </span>
               <span className="muted range">{formatRange(report.startDate, report.endDate)}</span>
