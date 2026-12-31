@@ -18,6 +18,7 @@ import {
 } from '../format'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { periodLabel } from '../marketTime'
+import { useCrumbs } from '../sideMenu'
 import type { BacktestReport } from '../types'
 import { useReports } from '../useReports'
 
@@ -51,6 +52,7 @@ export function ReportDetailPage() {
   }, [id, attempt])
 
   const current = loaded?.id === id ? loaded : null
+  useCrumbs(id ? [{ label: id }] : [], [id])
 
   async function onDelete() {
     if (!current?.report) {

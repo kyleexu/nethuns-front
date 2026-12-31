@@ -7,6 +7,7 @@ import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDate, formatDateTime, formatNumber, formatSigned, formatSignedPct, priceDigits, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
+import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
 import type { Candle, PaperChart, PaperSession, SavedStrategy } from '../types'
 
@@ -56,6 +57,7 @@ export function PaperDetailPage() {
   const [stopping, setStopping] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const running = session?.status === 'RUNNING'
+  useCrumbs(id ? [{ label: id }] : [], [id])
 
   useEffect(() => {
     let cancelled = false
