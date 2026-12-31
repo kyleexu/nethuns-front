@@ -23,6 +23,11 @@ function strategyKey(session: PaperSession): string {
   return session.strategyId || session.strategyName || 'unknown'
 }
 
+function shortDescription(text: string): string {
+  const chars = Array.from(text)
+  return chars.length > 15 ? `${chars.slice(0, 15).join('')}...` : text
+}
+
 function filterOptions(all: string, sessions: PaperSession[], pick: (item: PaperSession) => [string, string] | null) {
   const counts = new Map<string, { label: string; count: number }>()
   for (const item of sessions) {
@@ -261,7 +266,11 @@ export function PaperListPage() {
                       ) : (
                         session.strategyName || t('未知策略')
                       )}
-                      {description ? <div className="strategy-desc">{description}</div> : null}
+                      {description ? (
+                        <div className="strategy-desc" title={description}>
+                          {shortDescription(description)}
+                        </div>
+                      ) : null}
                     </td>
                     <td>{session.symbol ? displaySymbol(session.symbol) : t('未知标的')}</td>
                     <td>{periodLabel(session.period || '1d')}</td>

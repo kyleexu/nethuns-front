@@ -1105,8 +1105,8 @@ td.wrap {
 }
 
 td.paper-strategy {
-  min-width: 280px;
-  max-width: 520px;
+  min-width: 120px;
+  max-width: 220px;
 }
 
 .strategy-desc {
@@ -1115,7 +1115,7 @@ td.paper-strategy {
   font-size: 14px;
   font-weight: 400;
   line-height: 1.45;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 td.ellipsis {
