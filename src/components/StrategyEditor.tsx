@@ -131,7 +131,7 @@ export function StrategyEditor({
             item.libraryId ? (
               <div className="row" key={item.id || index}>
                 <span className="strong">{indicatorLabel(item)}</span>
-                <span className="muted">{item.type === 'FORMULA' ? item.formula : item.type}</span>
+                <span className="muted">{item.type === 'FORMULA' ? t('组合指标') : item.type}</span>
                 <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
               </div>
             ) : (
