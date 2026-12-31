@@ -305,7 +305,7 @@ function ExprEditor({
             event.dataTransfer.effectAllowed = 'copy'
           }}
         >
-          {t('判断式')}
+          {t('条件')}
         </button>
         {EXPR_MODULES.map((item) => (
           <button
@@ -322,7 +322,7 @@ function ExprEditor({
             {item.label}
           </button>
         ))}
-        <span className="muted">{t('点击或拖入判断式、括号、and、or')}</span>
+        <span className="muted">{t('点击或拖入条件、括号、and、or')}</span>
       </div>
       <div
         className={[

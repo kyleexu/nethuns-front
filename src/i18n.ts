@@ -95,8 +95,8 @@ const EN = {
   '+ 添加指标': '+ Add indicator',
   '全部满足': 'Match all',
   '任一满足': 'Match any',
-  '判断式': 'Condition',
-  '点击或拖入判断式、括号、and、or': 'Click or drag a condition, parentheses, and, or',
+  '条件': 'Condition',
+  '点击或拖入条件、括号、and、or': 'Click or drag a condition, parentheses, and, or',
 
   '删除括号': 'Remove parentheses',
   '拖动': 'Drag',
