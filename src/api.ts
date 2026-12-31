@@ -7,6 +7,7 @@ import type {
   FeeTemplate,
   FeeTemplateWrite,
   KlineResponse,
+  PaperChart,
   PaperSession,
   PaperStart,
   Quote,
@@ -257,6 +258,23 @@ export async function startPaperSession(body: PaperStart): Promise<PaperSession>
     throw new Error(await readError(response))
   }
   return paperSession((await response.json()) as PaperSession)
+}
+
+export async function fetchPaperChart(id: string): Promise<PaperChart> {
+  const response = await get(`/api/paper/sessions/${encodeURIComponent(id)}/chart`)
+  if (response.status === 404) {
+    throw new Error(t('这条仿真盘不存在或已被删除'))
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  const body = (await response.json()) as PaperChart
+  return {
+    ...body,
+    candles: body.candles ?? [],
+    indicators: body.indicators ?? [],
+    orders: body.orders ?? [],
+  }
 }
 
 export async function stopPaperSession(id: string): Promise<PaperSession> {

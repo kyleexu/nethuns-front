@@ -154,6 +154,15 @@ export type PaperSession = {
   positions: PaperPosition[]
 }
 
+export type PaperChart = {
+  symbol: string
+  period: string
+  startedAt: number
+  candles: Candle[]
+  indicators: IndicatorSeries[]
+  orders: OrderRow[]
+}
+
 export type PaperStart = {
   strategyId: string
   symbol: string

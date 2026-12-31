@@ -1,13 +1,28 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deletePaperSession, fetchPaperSession, stopPaperSession } from '../api'
+import { deletePaperSession, fetchPaperChart, fetchPaperSession, openMarketStream, stopPaperSession } from '../api'
+import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, priceDigits, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
-import type { PaperSession } from '../types'
+import type { Candle, PaperChart, PaperSession } from '../types'
+
+function mergeLiveCandle(candles: Candle[], live: Candle): Candle[] {
+  if (candles.length === 0) {
+    return candles
+  }
+  const last = candles[candles.length - 1]
+  if (live.t === last.t) {
+    return [...candles.slice(0, -1), live]
+  }
+  if (live.t > last.t) {
+    return [...candles, live]
+  }
+  return candles
+}
 
 function equity(session: PaperSession): number | null {
   if (session.equity != null) {
@@ -24,6 +39,8 @@ export function PaperDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [session, setSession] = useState<PaperSession | null>(null)
+  const [chart, setChart] = useState<PaperChart | null>(null)
+  const [chartError, setChartError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -73,6 +90,52 @@ export function PaperDetailPage() {
     return () => window.clearInterval(timer)
   }, [id, running])
 
+  const chartSymbol = session?.symbol
+  const chartPeriod = session?.period || '1d'
+
+  useEffect(() => {
+    if (!chartSymbol) {
+      return
+    }
+    let cancelled = false
+    let refreshTimer = 0
+    const loadChart = () => {
+      fetchPaperChart(id)
+        .then((next) => {
+          if (!cancelled) {
+            setChart(next)
+            setChartError(null)
+          }
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) {
+            setChartError(err instanceof Error ? err.message : t('无法加载仿真盘'))
+          }
+        })
+    }
+    loadChart()
+    if (!running) {
+      return () => {
+        cancelled = true
+      }
+    }
+    const closeStream = openMarketStream(chartSymbol, chartPeriod, {
+      onQuote: () => {},
+      onKline: (candle) => {
+        setChart((current) => (current ? { ...current, candles: mergeLiveCandle(current.candles, candle) } : current))
+        window.clearTimeout(refreshTimer)
+        refreshTimer = window.setTimeout(loadChart, 800)
+      },
+    })
+    const timer = window.setInterval(loadChart, 3000)
+    return () => {
+      cancelled = true
+      closeStream()
+      window.clearInterval(timer)
+      window.clearTimeout(refreshTimer)
+    }
+  }, [chartPeriod, chartSymbol, id, running])
+
   async function onStop() {
     if (!running || stopping) {
       return
@@ -110,14 +173,14 @@ export function PaperDetailPage() {
 
   if (loading) {
     return (
-      <div className="page narrow">
+      <div className="page full">
         <Loading />
       </div>
     )
   }
   if (error || !session) {
     return (
-      <div className="page narrow">
+      <div className="page full">
         <ErrorNotice
           message={error ?? t('无法加载仿真盘')}
           onRetry={() => {
@@ -133,7 +196,7 @@ export function PaperDetailPage() {
   const value = equity(session)
 
   return (
-    <div className="page narrow">
+    <div className="page full">
       <div className="page-head">
         <div>
           <h1>{session.strategyName || t('仿真盘详情')}</h1>
@@ -220,6 +283,23 @@ export function PaperDetailPage() {
           <dd>{formatDateTime(session.updatedAt)}</dd>
         </div>
       </dl>
+
+      {chartError ? <ErrorNotice message={chartError} /> : null}
+      {chart && chart.candles.length > 0 ? (
+        <LinkedReportCharts
+          candles={chart.candles}
+          orders={chart.orders}
+          equity={[]}
+          buyHoldEquity={[]}
+          indicators={chart.indicators}
+          precision={digits}
+          intraday={(session.period || '1d') !== '1d'}
+        />
+      ) : chart ? (
+        <EmptyState>{t('这段时间没有 K 线数据')}</EmptyState>
+      ) : (
+        <Loading />
+      )}
 
       <section className="section">
         <div className="section-head">

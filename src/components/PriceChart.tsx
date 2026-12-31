@@ -115,12 +115,24 @@ export function PriceChart({
   const fittedCountRef = useRef(0)
   const firstTimeRef = useRef<number | null>(null)
   const candlesRef = useRef(candles)
+  const overlaysRef = useRef(overlays)
+  const panesRef = useRef(panes)
   const onNeedOlderHistoryRef = useRef(onNeedOlderHistory)
   const onHoverCandleRef = useRef(onHoverCandle)
+  const overlayKey = overlays.map((item) => item.name).join('\n')
+  const paneKey = panes.map((group) => group.map((item) => item.name).join(',')).join('\n')
 
   useEffect(() => {
     candlesRef.current = candles
   }, [candles])
+
+  useEffect(() => {
+    overlaysRef.current = overlays
+  }, [overlays])
+
+  useEffect(() => {
+    panesRef.current = panes
+  }, [panes])
 
   useEffect(() => {
     onNeedOlderHistoryRef.current = onNeedOlderHistory
@@ -180,7 +192,7 @@ export function PriceChart({
         }),
       )
     }
-    overlayRefs.current = overlays.map((_, index) =>
+    overlayRefs.current = overlaysRef.current.map((_, index) =>
       chart.addSeries(LineSeries, {
         color: SERIES_COLORS[index % SERIES_COLORS.length],
         lineWidth: 1,
@@ -189,11 +201,13 @@ export function PriceChart({
         priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision },
       }),
     )
-    if (panes.length > 0) {
+    const chartOverlays = overlaysRef.current
+    const chartPanes = panesRef.current
+    if (chartPanes.length > 0) {
       chart.panes()[0]?.setStretchFactor(3)
     }
-    paneSeriesRef.current = panes.flat()
-    panes.forEach((group, index) => {
+    paneSeriesRef.current = chartPanes.flat()
+    chartPanes.forEach((group, index) => {
       chart.addPane()
       const paneIndex = (showVolume ? 1 : 0) + index + 1
       const colorOffset = paneRefs.current.length
@@ -203,7 +217,7 @@ export function PriceChart({
           chart.addSeries(
             LineSeries,
             {
-              color: SERIES_COLORS[(overlays.length + seriesIndex) % SERIES_COLORS.length],
+              color: SERIES_COLORS[(chartOverlays.length + seriesIndex) % SERIES_COLORS.length],
               lineWidth: 1,
               priceLineVisible: false,
               lastValueVisible: group.length === 1,
@@ -229,7 +243,7 @@ export function PriceChart({
           group.forEach((item, lineIndex) => {
             const label = document.createElement('span')
             label.textContent = item.name
-            label.style.color = SERIES_COLORS[(overlays.length + colorOffset + lineIndex) % SERIES_COLORS.length]
+            label.style.color = SERIES_COLORS[(chartOverlays.length + colorOffset + lineIndex) % SERIES_COLORS.length]
             legend.appendChild(label)
           })
           host.appendChild(legend)
@@ -302,7 +316,7 @@ export function PriceChart({
       paneSeriesRef.current = []
       markersRef.current = null
     }
-  }, [onReady, timeVisible, precision, showVolume, showMa, overlays, panes])
+  }, [onReady, timeVisible, precision, showVolume, showMa, overlayKey, paneKey])
 
   useEffect(() => {
     const chart = chartRef.current
