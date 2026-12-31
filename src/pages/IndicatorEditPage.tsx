@@ -125,6 +125,9 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
   }
 
   async function save() {
+    if (!checkOk) {
+      return
+    }
     const { next, invalid } = boundDraft()
     if (invalid) {
       setError(invalid)
@@ -163,7 +166,7 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
           <button type="button" className="btn" onClick={check} disabled={checking || saving}>
             {checking ? t('检查中…') : t('检查')}
           </button>
-          <button type="button" className="btn primary" onClick={save} disabled={saving || checking}>
+          <button type="button" className="btn primary" onClick={save} disabled={saving || checking || !checkOk}>
             {saving ? t('保存中…') : t('保存')}
           </button>
         </div>
