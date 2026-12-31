@@ -203,10 +203,10 @@ export function indicatorRefs(indicators: IndicatorSpec[]): string[] {
       continue
     }
     refs.push(item.id)
-    if (item.type === 'MACD') {
+    if (!item.line && item.type === 'MACD') {
       refs.push(`${item.id}.signal`, `${item.id}.hist`)
     }
-    if (item.type === 'BOLL') {
+    if (!item.line && item.type === 'BOLL') {
       refs.push(`${item.id}.upper`, `${item.id}.lower`)
     }
   }

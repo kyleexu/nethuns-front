@@ -50,6 +50,7 @@ export type IndicatorSpec = {
   slow?: number
   signal?: number
   multiplier?: number
+  line?: string
   formula?: string
   name?: string
   libraryId?: string
@@ -72,6 +73,7 @@ export type IndicatorWrite = {
   slow?: number
   signal?: number
   multiplier?: number
+  line?: string
   formula?: string
   inputs?: IndicatorInput[]
 }

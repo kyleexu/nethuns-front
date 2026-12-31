@@ -21,13 +21,13 @@ import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
 import type { Candle, IndicatorChart, IndicatorSeries, OrderRow, Quote, SavedIndicator, SymbolInfo } from '../types'
 
-const LEGACY_INDICATORS: Record<string, string> = {
-  SMA: 'syssma20',
-  EMA: 'sysema20',
-  BOLL: 'sysboll20',
-  RSI: 'sysrsi14',
-  MACD: 'sysmacd',
-  ATR: 'sysatr14',
+const LEGACY_INDICATORS: Record<string, string[]> = {
+  SMA: ['syssma20'],
+  EMA: ['sysema20'],
+  BOLL: ['sysboll20', 'sysbollupper', 'sysbolllower'],
+  RSI: ['sysrsi14'],
+  MACD: ['sysmacd', 'sysmacdsignal', 'sysmacdhist'],
+  ATR: ['sysatr14'],
 }
 
 const OLDER_EMPTY_RETRIES = 12
@@ -39,7 +39,7 @@ export function MarketPage() {
   const [symbol, setSymbol] = useState(() => readPref('market.symbol', 'QQQUSD'))
   const [period, setPeriod] = useState(() => readPref('market.period', '1d'))
   const [indicators, setIndicators] = useState<string[]>(() =>
-    readPref<string[]>('market.indicators', []).map((id) => LEGACY_INDICATORS[id] ?? id),
+    readPref<string[]>('market.indicators', []).flatMap((id) => LEGACY_INDICATORS[id] ?? [id]),
   )
   const [library, setLibrary] = useState<SavedIndicator[]>([])
   const [charts, setCharts] = useState<IndicatorChart[]>([])

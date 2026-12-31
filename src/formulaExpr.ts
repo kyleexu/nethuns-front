@@ -32,18 +32,6 @@ export function libraryFormulaRefs(library: SavedIndicator[]): FormulaRef[] {
   for (const item of ordered) {
     const group = item.kind === 'COMBO' ? t('组合指标') : t('原始指标')
     refs.push({ value: item.id, label: item.name, group })
-    if (item.kind !== 'COMBO' && item.type === 'MACD') {
-      refs.push(
-        { value: `${item.id}.signal`, label: `${item.name} ${t('信号线')}`, group },
-        { value: `${item.id}.hist`, label: `${item.name} ${t('柱')}`, group },
-      )
-    }
-    if (item.kind !== 'COMBO' && item.type === 'BOLL') {
-      refs.push(
-        { value: `${item.id}.upper`, label: `${item.name} ${t('上轨')}`, group },
-        { value: `${item.id}.lower`, label: `${item.name} ${t('下轨')}`, group },
-      )
-    }
   }
   return refs
 }

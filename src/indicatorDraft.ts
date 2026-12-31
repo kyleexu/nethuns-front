@@ -13,6 +13,7 @@ export type IndicatorDraft = {
   slow: string
   signal: string
   multiplier: string
+  line: string
   formula: string
   inputs: IndicatorInput[]
 }
@@ -31,6 +32,7 @@ export function emptyIndicatorDraft(kind: 'RAW' | 'COMBO' = 'COMBO'): IndicatorD
     slow: '26',
     signal: '9',
     multiplier: '2',
+    line: '',
     formula: '',
     inputs: [{ alias: 'a', indicatorId: '' }],
   }
@@ -47,6 +49,7 @@ export function draftFromIndicator(indicator: SavedIndicator): IndicatorDraft {
     slow: String(indicator.slow ?? 26),
     signal: String(indicator.signal ?? 9),
     multiplier: String(indicator.multiplier ?? 2),
+    line: indicator.line ?? '',
     formula: indicator.formula ?? '',
     inputs: indicator.inputs?.length ? indicator.inputs : [{ alias: 'a', indicatorId: '' }],
   }
@@ -70,6 +73,9 @@ export function toIndicatorWrite(draft: IndicatorDraft): IndicatorWrite {
     write.fast = Number(draft.fast)
     write.slow = Number(draft.slow)
     write.signal = Number(draft.signal)
+    if (draft.line) {
+      write.line = draft.line
+    }
     return write
   }
   if (draft.type === 'PRICE') {
@@ -79,6 +85,9 @@ export function toIndicatorWrite(draft: IndicatorDraft): IndicatorWrite {
   write.period = Number(draft.period)
   if (draft.type === 'BOLL') {
     write.multiplier = Number(draft.multiplier)
+    if (draft.line) {
+      write.line = draft.line
+    }
   }
   if (draft.type === 'SMA' || draft.type === 'EMA') {
     write.source = draft.source || 'close'
