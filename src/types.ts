@@ -34,7 +34,6 @@ export type BacktestJob = {
   startDate: string
   endDate: string
   strategy: string
-  reportId: string | null
   error: string | null
   createdAt: number
   updatedAt: number
@@ -297,6 +296,7 @@ export type ReportSummaryStats = {
 
 export type BacktestReport = {
   id?: string
+  status?: string
   title?: string
   symbol: string
   startDate: string

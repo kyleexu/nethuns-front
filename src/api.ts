@@ -90,7 +90,7 @@ async function get(url: string): Promise<Response> {
 }
 
 export async function fetchReports(): Promise<ReportSummary[]> {
-  const response = await get('/api/reports')
+  const response = await get('/api/backtests')
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -98,7 +98,7 @@ export async function fetchReports(): Promise<ReportSummary[]> {
 }
 
 export async function fetchReport(id: string): Promise<BacktestReport> {
-  const response = await get(`/api/reports/${encodeURIComponent(id)}`)
+  const response = await get(`/api/backtests/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -106,7 +106,7 @@ export async function fetchReport(id: string): Promise<BacktestReport> {
 }
 
 export async function deleteReport(id: string): Promise<void> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await fetch(`/api/backtests/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -370,7 +370,7 @@ function paperSession(body: PaperSession): PaperSession {
 }
 
 export async function fetchPaperSessions(): Promise<PaperSession[]> {
-  const response = await get('/api/paper/sessions')
+  const response = await get('/api/papers')
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -378,7 +378,7 @@ export async function fetchPaperSessions(): Promise<PaperSession[]> {
 }
 
 export async function fetchPaperSession(id: string): Promise<PaperSession> {
-  const response = await get(`/api/paper/sessions/${encodeURIComponent(id)}`)
+  const response = await get(`/api/papers/${encodeURIComponent(id)}`)
   if (response.status === 404) {
     throw new Error(t('这条仿真盘不存在或已被删除'))
   }
@@ -389,7 +389,7 @@ export async function fetchPaperSession(id: string): Promise<PaperSession> {
 }
 
 export async function startPaperSession(body: PaperStart): Promise<PaperSession> {
-  const response = await fetch('/api/paper/sessions', {
+  const response = await fetch('/api/papers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -404,7 +404,7 @@ export async function startPaperSession(body: PaperStart): Promise<PaperSession>
 }
 
 export async function fetchPaperChart(id: string): Promise<PaperChart> {
-  const response = await get(`/api/paper/sessions/${encodeURIComponent(id)}/chart`)
+  const response = await get(`/api/papers/${encodeURIComponent(id)}/chart`)
   if (response.status === 404) {
     throw new Error(t('这条仿真盘不存在或已被删除'))
   }
@@ -421,7 +421,7 @@ export async function fetchPaperChart(id: string): Promise<PaperChart> {
 }
 
 export async function stopPaperSession(id: string): Promise<PaperSession> {
-  const response = await fetch(`/api/paper/sessions/${encodeURIComponent(id)}/stop`, { method: 'POST' })
+  const response = await fetch(`/api/papers/${encodeURIComponent(id)}/stop`, { method: 'POST' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -429,7 +429,7 @@ export async function stopPaperSession(id: string): Promise<PaperSession> {
 }
 
 export async function deletePaperSession(id: string): Promise<void> {
-  const response = await fetch(`/api/paper/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await fetch(`/api/papers/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
