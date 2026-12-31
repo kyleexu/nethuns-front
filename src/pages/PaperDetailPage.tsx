@@ -7,7 +7,6 @@ import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDate, formatDateTime, formatNumber, formatSigned, formatSignedPct, priceDigits, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
-import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
 import type { Candle, PaperChart, PaperSession, SavedStrategy } from '../types'
 
@@ -57,10 +56,6 @@ export function PaperDetailPage() {
   const [stopping, setStopping] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const running = session?.status === 'RUNNING'
-  const crumb = session
-    ? [session.strategyName, session.symbol ? displaySymbol(session.symbol) : ''].filter(Boolean).join(' · ')
-    : t('仿真盘详情')
-  useCrumbs([{ label: crumb }], [crumb])
 
   useEffect(() => {
     let cancelled = false
@@ -231,6 +226,8 @@ export function PaperDetailPage() {
         <div>
           <h1>{session.strategyName || t('仿真盘详情')}</h1>
           <div className="sub">
+            <span className="run-id">{session.id || id}</span>
+            {' · '}
             {session.symbol ? displaySymbol(session.symbol) : t('未知标的')} · {periodLabel(session.period || '1d')} ·{' '}
             {running ? t('运行中') : t('已停止')}
           </div>

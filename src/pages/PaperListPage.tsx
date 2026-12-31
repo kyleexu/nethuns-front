@@ -219,9 +219,10 @@ export function PaperListPage() {
 
       {visible.length > 0 ? (
         <div className="table-scroll">
-          <table className="report-table">
+          <table className="report-table paper-table">
             <thead>
               <tr>
+                <th>{t('ID')}</th>
                 <th>{t('策略')}</th>
                 <th>{t('标的')}</th>
                 <th>{t('周期')}</th>
@@ -245,6 +246,7 @@ export function PaperListPage() {
                       }
                     }}
                   >
+                    <td className="run-id muted" data-label={t('ID')}>{session.id || '-'}</td>
                     <td className="strong wrap">
                       {session.id ? (
                         <Link className="plain-link" to={`/paper/${session.id}`}>
