@@ -96,7 +96,7 @@ const EN = {
   '全部满足': 'Match all',
   '任一满足': 'Match any',
   '条件': 'Condition',
-  '点击或拖入条件、括号、and、or': 'Click or drag a condition, parentheses, and, or',
+  '点击或拖入：': 'Click or drag:',
 
   '删除括号': 'Remove parentheses',
   '拖动': 'Drag',

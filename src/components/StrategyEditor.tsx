@@ -290,6 +290,7 @@ function ExprEditor({
           {title}
         </h2>
         <div className="expr-palette">
+          <span className="muted">{t('点击或拖入：')}</span>
           <button
             type="button"
             className="expr-mod expr-mod-cond"
@@ -317,7 +318,6 @@ function ExprEditor({
               {item.label}
             </button>
           ))}
-          <span className="muted">{t('点击或拖入条件、括号、and、or')}</span>
         </div>
       </div>
       <div
