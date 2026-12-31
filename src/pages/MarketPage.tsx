@@ -376,16 +376,7 @@ export function MarketPage() {
             </div>
           ) : null}
         </div>
-        {quote ? (
-          <div className="market-status" title={t('更新于 {0}', quoteTime)}>
-            <span className={isLive ? 'live-dot' : ''}>{statusLabel}</span>
-            <span>{quoteTime}</span>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="market-chart-panel">
-        <div className="market-chart-toolbar">
+        <div className="market-periods">
           <div className="segmented plain" role="group" aria-label={t('周期')}>
             {periods.map((item) => (
               <button
@@ -399,10 +390,16 @@ export function MarketPage() {
               </button>
             ))}
           </div>
-          <span className="market-chart-note" role="status">
-            {loadingOlder ? t('正在加载更早的 K 线…') : olderExhausted ? t('已到最早的 K 线') : ''}
-          </span>
         </div>
+        {quote ? (
+          <div className="market-status" title={t('更新于 {0}', quoteTime)}>
+            <span className={isLive ? 'live-dot' : ''}>{statusLabel}</span>
+            <span>{quoteTime}</span>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="market-chart-panel">
         {candles.length === 0 && !loading ? (
           <EmptyState
             action={
@@ -416,6 +413,11 @@ export function MarketPage() {
         ) : (
           <div className="market-chart-stage" style={{ ['--market-extra-panes' as string]: String(panes.length) }}>
             {loading ? <Loading /> : null}
+            {loadingOlder || olderExhausted ? (
+              <span className="market-chart-note" role="status">
+                {loadingOlder ? t('正在加载更早的 K 线…') : t('已到最早的 K 线')}
+              </span>
+            ) : null}
             <div className="chart-legend">
               {activeCandle ? (
                 <>

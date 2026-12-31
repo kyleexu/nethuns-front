@@ -880,10 +880,13 @@ input.num {
   line-height: 1.1;
 }
 
+.market-periods {
+  margin-left: auto;
+}
+
 .market-status {
   display: flex;
   gap: 10px;
-  margin-left: auto;
   color: var(--muted);
   font-size: 15px;
 }
@@ -907,19 +910,15 @@ input.num {
   border-top: 1.25px solid var(--line);
 }
 
-.market-chart-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 10px 15px;
-}
-
 .market-chart-note {
-  padding-right: 10px;
+  position: absolute;
+  top: 8px;
+  right: 112px;
+  z-index: 3;
   color: var(--muted);
   font-size: 15px;
   white-space: nowrap;
+  pointer-events: none;
 }
 
 .market-chart-stage {
@@ -1684,17 +1683,20 @@ tbody tr:hover {
     flex-direction: column;
     align-items: flex-end;
     gap: 0;
+    margin-left: 0;
   }
 
-  .market-chart-toolbar {
-    padding: 7.5px 10px;
+  .market-periods {
+    grid-column: 1 / -1;
+    margin-left: 0;
   }
 
-  .market-chart-toolbar .segmented {
-    flex: 1;
+  .market-periods .segmented {
+    display: flex;
+    width: 100%;
   }
 
-  .market-chart-toolbar .segmented button {
+  .market-periods .segmented button {
     flex: 1;
     padding: 0 5px;
   }
