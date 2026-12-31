@@ -18,6 +18,10 @@ export type StrategyDraft = {
   exit: ConditionDraft[]
   stopLossPct: string
   takeProfitPct: string
+  buyPct: string
+  sellPct: string
+  maxPositionPct: string
+  trailStopPct: string
 }
 
 export const INDICATOR_TYPES = [
@@ -67,6 +71,10 @@ export function emptyDraft(): StrategyDraft {
     exit: [defaultCondition('crossUp', 'rsi', '70')],
     stopLossPct: '',
     takeProfitPct: '',
+    buyPct: '100',
+    sellPct: '100',
+    maxPositionPct: '100',
+    trailStopPct: '',
   }
 }
 
@@ -82,6 +90,10 @@ export function draftFromStrategy(strategy: SavedStrategy): StrategyDraft {
     exit: exit.rules,
     stopLossPct: strategy.stopLossPct == null ? '' : String(strategy.stopLossPct),
     takeProfitPct: strategy.takeProfitPct == null ? '' : String(strategy.takeProfitPct),
+    buyPct: strategy.buyPct == null ? '100' : String(strategy.buyPct),
+    sellPct: strategy.sellPct == null ? '100' : String(strategy.sellPct),
+    maxPositionPct: strategy.maxPositionPct == null ? '100' : String(strategy.maxPositionPct),
+    trailStopPct: strategy.trailStopPct == null ? '' : String(strategy.trailStopPct),
   }
 }
 
@@ -93,6 +105,10 @@ export function toStrategyWrite(draft: StrategyDraft): StrategyWrite {
     exit: toRuleGroup(draft.exitOp, draft.exit),
     stopLossPct: optionalNumber(draft.stopLossPct),
     takeProfitPct: optionalNumber(draft.takeProfitPct),
+    buyPct: optionalNumber(draft.buyPct) ?? 100,
+    sellPct: optionalNumber(draft.sellPct) ?? 100,
+    maxPositionPct: optionalNumber(draft.maxPositionPct) ?? 100,
+    trailStopPct: optionalNumber(draft.trailStopPct),
   }
 }
 
@@ -117,6 +133,10 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
       exit: [defaultCondition('crossDown', 'fast', undefined, 'slow')],
       stopLossPct: '',
       takeProfitPct: '',
+      buyPct: '100',
+      sellPct: '100',
+      maxPositionPct: '100',
+      trailStopPct: '',
     }
   }
   return {
@@ -128,6 +148,10 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
     exit: [defaultCondition('crossDown', 'macd', undefined, 'macd.signal')],
     stopLossPct: '',
     takeProfitPct: '',
+    buyPct: '100',
+    sellPct: '100',
+    maxPositionPct: '100',
+    trailStopPct: '',
   }
 }
 
@@ -264,9 +288,20 @@ export function validateDraft(draft: StrategyDraft): string | null {
   for (const [label, raw] of [
     [t('止损'), draft.stopLossPct],
     [t('止盈'), draft.takeProfitPct],
+    [t('移动止损'), draft.trailStopPct],
   ]) {
     if (raw.trim() && !(Number(raw) > 0)) {
       return t('{0}需要是大于 0 的数字', label)
+    }
+  }
+  for (const [label, raw] of [
+    [t('买入仓位'), draft.buyPct],
+    [t('卖出仓位'), draft.sellPct],
+    [t('仓位上限'), draft.maxPositionPct],
+  ] as const) {
+    const value = Number(raw)
+    if (!raw.trim() || !Number.isInteger(value) || value < 5 || value > 100 || value % 5 !== 0) {
+      return t('{0}需要是 5 到 100 且为 5 的倍数', label)
     }
   }
   return null
@@ -373,11 +408,15 @@ function fromRule(spec: RuleSpec): ConditionDraft {
 export function riskSummary(strategy: StrategyWrite): string {
   return (
     [
+      t('买入仓位 {0}%', strategy.buyPct ?? 100),
+      t('卖出仓位 {0}%', strategy.sellPct ?? 100),
+      t('仓位上限 {0}%', strategy.maxPositionPct ?? 100),
       strategy.stopLossPct != null ? t('止损 {0}%', strategy.stopLossPct) : '',
       strategy.takeProfitPct != null ? t('止盈 {0}%', strategy.takeProfitPct) : '',
+      strategy.trailStopPct != null ? t('移动止损 {0}%', strategy.trailStopPct) : '',
     ]
       .filter(Boolean)
-      .join(t('，')) || t('未设置')
+      .join(t('，'))
   )
 }
 

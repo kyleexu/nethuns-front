@@ -68,6 +68,10 @@ export type StrategyWrite = {
   exit: RuleSpec
   stopLossPct?: number
   takeProfitPct?: number
+  buyPct?: number
+  sellPct?: number
+  maxPositionPct?: number
+  trailStopPct?: number
 }
 
 export type SavedStrategy = StrategyWrite & {
@@ -82,6 +86,45 @@ export type BacktestSubmit = {
   startDate: string
   endDate: string
   period: string
+}
+
+export type PaperOrder = {
+  orderId: number
+  t: number
+  side: 'BUY' | 'SELL' | string
+  price: number
+  quantity: number
+}
+
+export type PaperPosition = {
+  orderId: number
+  price: number
+  quantity: number
+  buyFee: number
+  t: number
+}
+
+export type PaperSession = {
+  id?: string
+  status: string
+  symbol?: string | null
+  strategyId?: string | null
+  strategyName?: string | null
+  pollSeconds?: number | null
+  balance?: number | null
+  quantity?: number | null
+  lastPrice?: number | null
+  lastTimestamp?: number | null
+  startedAt?: number | null
+  updatedAt?: number | null
+  orders: PaperOrder[]
+  positions: PaperPosition[]
+}
+
+export type PaperStart = {
+  strategyId: string
+  symbol: string
+  pollSeconds?: number
 }
 
 export type ReportSummary = {

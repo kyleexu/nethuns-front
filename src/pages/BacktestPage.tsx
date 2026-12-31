@@ -270,14 +270,12 @@ export function BacktestPage() {
               <dt><i className="dot sell" />{t('卖出')}</dt>
               <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
             </div>
-            {strategy.stopLossPct != null || strategy.takeProfitPct != null ? (
-              <div>
-                <dt><i className="dot" />{t('风控')}</dt>
-                <dd>
-                  {riskSummary(strategy)}
-                </dd>
-              </div>
-            ) : null}
+            <div>
+              <dt><i className="dot" />{t('风控')}</dt>
+              <dd>
+                {riskSummary(strategy)}
+              </dd>
+            </div>
           </dl>
           {rangeError ? <div className="form-hint neg">{rangeError}</div> : null}
           {tooLong ? (

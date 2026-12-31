@@ -5,6 +5,8 @@ import type {
   BacktestSubmit,
   Candle,
   KlineResponse,
+  PaperSession,
+  PaperStart,
   Quote,
   ReportSummary,
   SavedStrategy,
@@ -211,4 +213,43 @@ export async function submitBacktest(body: BacktestSubmit): Promise<BacktestJob>
     throw new Error(await readError(response))
   }
   return (await response.json()) as BacktestJob
+}
+
+function paperSession(body: PaperSession): PaperSession {
+  return {
+    ...body,
+    orders: body.orders ?? [],
+    positions: body.positions ?? [],
+  }
+}
+
+export async function fetchPaperSession(): Promise<PaperSession> {
+  const response = await get('/api/paper/session')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return paperSession((await response.json()) as PaperSession)
+}
+
+export async function startPaperSession(body: PaperStart): Promise<PaperSession> {
+  const response = await fetch('/api/paper/session/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (response.status === 404) {
+    throw new Error(t('这条策略不存在或已被删除'))
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return paperSession((await response.json()) as PaperSession)
+}
+
+export async function stopPaperSession(): Promise<PaperSession> {
+  const response = await fetch('/api/paper/session/stop', { method: 'POST' })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return paperSession((await response.json()) as PaperSession)
 }

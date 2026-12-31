@@ -56,6 +56,9 @@ export function StrategyDetailPage() {
               <Link className="btn" to={`/strategies/${strategy.id}/edit`}>
                 {t('编辑')}
               </Link>
+              <Link className="btn" to={`/paper?strategy=${encodeURIComponent(strategy.id)}`}>
+                {t('去仿真盘')}
+              </Link>
               <Link className="btn primary" to={`/strategies/${strategy.id}/backtest`}>
                 {t('去回测')}
               </Link>
@@ -79,9 +82,21 @@ export function StrategyDetailPage() {
           <Rules title={t('卖出条件')} tone="sell" spec={strategy.exit} indicators={indicators} />
           <section className="section">
             <div className="section-head">
-              <h2>{t('止损止盈')}</h2>
+              <h2>{t('仓位与风控')}</h2>
             </div>
             <dl className="rules">
+              <div>
+                <dt>{t('买入仓位')}</dt>
+                <dd>{`${strategy.buyPct ?? 100}%`}</dd>
+              </div>
+              <div>
+                <dt>{t('卖出仓位')}</dt>
+                <dd>{`${strategy.sellPct ?? 100}%`}</dd>
+              </div>
+              <div>
+                <dt>{t('仓位上限')}</dt>
+                <dd>{`${strategy.maxPositionPct ?? 100}%`}</dd>
+              </div>
               <div>
                 <dt>{t('止损')}</dt>
                 <dd>{strategy.stopLossPct != null ? `${strategy.stopLossPct}%` : t('未设置')}</dd>
@@ -89,6 +104,10 @@ export function StrategyDetailPage() {
               <div>
                 <dt>{t('止盈')}</dt>
                 <dd>{strategy.takeProfitPct != null ? `${strategy.takeProfitPct}%` : t('未设置')}</dd>
+              </div>
+              <div>
+                <dt>{t('移动止损')}</dt>
+                <dd>{strategy.trailStopPct != null ? `${strategy.trailStopPct}%` : t('未设置')}</dd>
               </div>
             </dl>
           </section>

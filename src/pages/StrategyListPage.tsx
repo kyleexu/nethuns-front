@@ -110,6 +110,7 @@ export function StrategyListPage() {
                   <td className="muted">{formatDateTime(item.updatedAt)}</td>
                   <td className="row-actions">
                     <Link to={`/strategies/${item.id}/backtest`}>{t('去回测')}</Link>
+                    <Link to={`/paper?strategy=${encodeURIComponent(item.id)}`}>{t('去仿真盘')}</Link>
                     <Link to={`/strategies/${item.id}`}>{t('查看')}</Link>
                     <Link to={`/strategies/${item.id}/edit`}>{t('编辑')}</Link>
                     <button

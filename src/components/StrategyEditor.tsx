@@ -173,7 +173,16 @@ export function StrategyEditor({
 
       <section className="section">
         <div className="section-head">
-          <h2>{t('止损止盈')}</h2>
+          <h2>{t('仓位与风控')}</h2>
+        </div>
+        <div className="row">
+          <PercentField label={t('买入仓位')} value={draft.buyPct} onChange={(buyPct) => patch({ buyPct })} />
+          <PercentField label={t('卖出仓位')} value={draft.sellPct} onChange={(sellPct) => patch({ sellPct })} />
+          <PercentField
+            label={t('仓位上限')}
+            value={draft.maxPositionPct}
+            onChange={(maxPositionPct) => patch({ maxPositionPct })}
+          />
         </div>
         <div className="row">
           <PercentField label={t('止损')} value={draft.stopLossPct} onChange={(stopLossPct) => patch({ stopLossPct })} />
@@ -181,6 +190,11 @@ export function StrategyEditor({
             label={t('止盈')}
             value={draft.takeProfitPct}
             onChange={(takeProfitPct) => patch({ takeProfitPct })}
+          />
+          <PercentField
+            label={t('移动止损')}
+            value={draft.trailStopPct}
+            onChange={(trailStopPct) => patch({ trailStopPct })}
           />
         </div>
       </section>

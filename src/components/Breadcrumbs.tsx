@@ -7,6 +7,7 @@ export type Crumb = { label: string; to?: string; onClick?: () => void; group?: 
 const SECTIONS: Record<string, Crumb> = {
   '': { label: '行情' },
   strategies: { label: '策略列表', to: '/strategies' },
+  paper: { label: '仿真盘', to: '/paper' },
   reports: { label: '报告列表', to: '/reports' },
 }
 
