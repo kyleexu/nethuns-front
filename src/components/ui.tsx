@@ -53,7 +53,7 @@ export function EllipsisCell({
     const node = ref.current
     if (node && node.scrollWidth > node.clientWidth) {
       const rect = node.getBoundingClientRect()
-      setTip({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 368)), top: rect.bottom + 6 })
+      setTip({ left: Math.max(10, Math.min(rect.left, window.innerWidth - 460)), top: rect.bottom + 7.5 })
     }
   }
 

@@ -43,11 +43,11 @@ const MA_PERIODS = [
   { period: 20, color: '#42a5f5' },
 ] as const
 
-const VOLUME_PANE_HEIGHT = 112
-const MOBILE_VOLUME_PANE_HEIGHT = 84
+const VOLUME_PANE_HEIGHT = 140
+const MOBILE_VOLUME_PANE_HEIGHT = 105
 
 function volumePaneHeight() {
-  return window.matchMedia('(max-width: 800px)').matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
+  return window.matchMedia('(max-width: 1000px)').matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
 }
 
 function pinVolumeBaseline(scale: IPriceScaleApi) {
@@ -136,14 +136,14 @@ export function PriceChart({
       layout: {
         background: { type: ColorType.Solid, color: '#0e1116' },
         textColor: '#8a93a1',
-        fontSize: 11,
+        fontSize: 14,
         panes: { separatorColor: '#232933', separatorHoverColor: '#2c333e' },
       },
       grid: {
         vertLines: { visible: false },
         horzLines: { color: '#191e26' },
       },
-      rightPriceScale: { borderVisible: false, minimumWidth: onReady ? 76 : 0 },
+      rightPriceScale: { borderVisible: false, minimumWidth: onReady ? 95 : 0 },
       timeScale: { borderColor: '#232933', timeVisible, secondsVisible: false },
       crosshair: {
         vertLine: { color: '#758696', labelBackgroundColor: '#2b3139' },

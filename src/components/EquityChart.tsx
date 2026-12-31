@@ -43,14 +43,14 @@ export function EquityChart({ equity, buyHoldEquity, timeVisible = false, onRead
       layout: {
         background: { type: ColorType.Solid, color: '#0e1116' },
         textColor: '#8a93a1',
-        fontSize: 11,
+        fontSize: 14,
         panes: { separatorColor: '#232933', separatorHoverColor: '#2c333e' },
       },
       grid: {
         vertLines: { visible: false },
         horzLines: { color: '#191e26' },
       },
-      rightPriceScale: { borderVisible: false, minimumWidth: 76 },
+      rightPriceScale: { borderVisible: false, minimumWidth: 95 },
       timeScale: { borderColor: '#232933', timeVisible, secondsVisible: false },
     })
     equityRef.current = chart.addSeries(LineSeries, {

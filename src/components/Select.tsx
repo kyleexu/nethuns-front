@@ -60,17 +60,17 @@ export function Select({ value, options, onChange, label, className = '', search
       if (!rect) {
         return
       }
-      const below = window.innerHeight - rect.bottom - 12
-      const above = rect.top - 12
+      const below = window.innerHeight - rect.bottom - 15
+      const above = rect.top - 15
       const list = listRef.current
-      const needed = Math.min(340, (list?.scrollHeight ?? 0) + (searchRef.current?.offsetHeight ?? 0) + 2)
+      const needed = Math.min(425, (list?.scrollHeight ?? 0) + (searchRef.current?.offsetHeight ?? 0) + 2)
       const up = below < needed && above > below
-      const width = Math.min(Math.max(rect.width, menuRef.current?.offsetWidth ?? 0), window.innerWidth - 16)
+      const width = Math.min(Math.max(rect.width, menuRef.current?.offsetWidth ?? 0), window.innerWidth - 20)
       setStyle({
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+        left: Math.max(10, Math.min(rect.left, window.innerWidth - width - 10)),
         minWidth: rect.width,
-        maxHeight: Math.min(340, up ? above : below),
-        ...(up ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+        maxHeight: Math.min(425, up ? above : below),
+        ...(up ? { bottom: window.innerHeight - rect.top + 5 } : { top: rect.bottom + 5 }),
       })
     }
     place()

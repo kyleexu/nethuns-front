@@ -152,7 +152,7 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
           panes={panes}
           precision={precision}
           timeVisible={intraday}
-          height={340 + panes.length * 100}
+          height={425 + panes.length * 125}
           onReady={onPriceReady}
           onHoverCandle={setHovered}
         />
