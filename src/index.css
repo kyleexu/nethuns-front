@@ -715,6 +715,18 @@ input.num {
   border-radius: 50%;
 }
 
+.expr-cond .remove-corner,
+.formula-score .remove-corner {
+  top: -9px;
+  right: -9px;
+  width: 20px;
+  height: 20px;
+  font-size: 15px;
+  background: var(--surface);
+  border: 1.25px solid var(--line-strong);
+  border-radius: 50%;
+}
+
 .usage-links {
   display: flex;
   flex-wrap: wrap;
