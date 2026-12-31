@@ -452,9 +452,9 @@ export function PaperDetailPage() {
                 <tr>
                   <th>{t('时间')}</th>
                   <th>{t('方向')}</th>
+                  <th className="right">{t('手续费')}</th>
                   <th className="right">{t('价格')}</th>
                   <th className="right">{t('数量')}</th>
-                  <th className="right">{t('手续费')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -462,9 +462,9 @@ export function PaperDetailPage() {
                   <tr key={order.orderId}>
                     <td>{formatDateTime(order.t)}</td>
                     <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side === 'BUY' ? t('买入') : t('卖出')}</td>
+                    <td className="right">{formatNumber(order.fee)}</td>
                     <td className="right">{formatNumber(order.price, digits)}</td>
                     <td className="right">{formatNumber(order.quantity, 4)}</td>
-                    <td className="right">{formatNumber(order.fee)}</td>
                   </tr>
                 ))}
               </tbody>
