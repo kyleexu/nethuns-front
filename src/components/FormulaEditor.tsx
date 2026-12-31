@@ -113,7 +113,9 @@ export function FormulaEditor({
         </div>
       ) : null}
       <div
-        className={['expr', overGap === tokens.length ? 'over-end' : '', valid ? '' : 'invalid'].filter(Boolean).join(' ')}
+        className={['expr', overGap === tokens.length ? 'over-end' : '', tokens.length === 0 || valid ? '' : 'invalid']
+          .filter(Boolean)
+          .join(' ')}
         onDragOver={(event) => {
           event.preventDefault()
           setOverGap(tokens.length)

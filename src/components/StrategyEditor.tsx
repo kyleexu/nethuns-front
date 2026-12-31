@@ -19,14 +19,12 @@ import {
   type ExprToken,
 } from '../ruleExpr'
 import {
-  INDICATOR_TYPES,
   PRESETS,
+  PRESET_LIBRARY_IDS,
   PRICE_LABELS,
   RULE_TYPES,
   applyPreset,
   defaultCondition,
-  defaultIndicator,
-  defaultPeriod,
   indicatorLabel,
   indicatorRefs,
   refLabel,
@@ -74,12 +72,6 @@ export function StrategyEditor({
     onChange({ ...draft, ...next })
   }
 
-  function updateIndicator(index: number, next: Partial<IndicatorSpec>) {
-    patch({
-      indicators: draft.indicators.map((item, rowIndex) => (rowIndex === index ? { ...item, ...next } : item)),
-    })
-  }
-
   function replaceIndicator(index: number, next: IndicatorSpec | null) {
     const removed = next ? null : draft.indicators[index]
     const indicators = pruneBroken(
@@ -102,13 +94,29 @@ export function StrategyEditor({
     })
   }
 
-  function loadPreset(name: PresetName) {
+  async function loadPreset(name: PresetName) {
     if (confirmPreset && !window.confirm(t('套用模板会替换当前的指标和条件，继续吗？'))) {
       return
     }
-    const presetNames = PRESETS.map((item) => applyPreset(item.value).name)
-    const keepName = draft.name.trim() && !presetNames.includes(draft.name) ? draft.name : ''
-    onChange(applyPreset(name, keepName))
+    setAddError(null)
+    try {
+      const snapshots = await Promise.all(PRESET_LIBRARY_IDS[name].map((id) => fetchIndicatorSnapshot(id)))
+      const indicators: IndicatorSpec[] = []
+      const seen = new Set<string>()
+      for (const snapshot of snapshots) {
+        for (const item of snapshot) {
+          if (item.id && !seen.has(item.id)) {
+            seen.add(item.id)
+            indicators.push(item)
+          }
+        }
+      }
+      const presetNames = PRESETS.map((item) => applyPreset(item.value, []).name)
+      const keepName = draft.name.trim() && !presetNames.includes(draft.name) ? draft.name : ''
+      onChange(applyPreset(name, indicators, keepName))
+    } catch (err: unknown) {
+      setAddError(err instanceof Error ? err.message : t('无法加入指标'))
+    }
   }
 
   return (
@@ -126,68 +134,13 @@ export function StrategyEditor({
           </div>
         </div>
         <div className="rows">
-          {draft.indicators.map((item, index) =>
-            item.libraryId ? (
-              <div className="row editor-card" key={item.id || index}>
-                <span className="strong">{indicatorLabel(item)}</span>
-                <span className="muted">{item.type === 'FORMULA' ? t('组合指标') : item.type}</span>
-                <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
-              </div>
-            ) : (
+          {draft.indicators.map((item, index) => (
             <div className="row editor-card" key={item.id || index}>
-              <Select
-                label={t('指标类型')}
-                value={item.type}
-                options={INDICATOR_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
-                onChange={(type) => replaceIndicator(index, defaultIndicator(item.id, type))}
-              />
-              {item.type === 'MACD' ? (
-                <>
-                  <NumberField label={t('快线')} value={item.fast ?? 12} onChange={(fast) => updateIndicator(index, { fast })} />
-                  <NumberField label={t('慢线')} value={item.slow ?? 26} onChange={(slow) => updateIndicator(index, { slow })} />
-                  <NumberField
-                    label={t('信号')}
-                    value={item.signal ?? 9}
-                    onChange={(signal) => updateIndicator(index, { signal })}
-                  />
-                </>
-              ) : item.type === 'PRICE' ? (
-                <Select
-                  label={t('价格类型')}
-                  value={(item.source ?? 'CLOSE').toUpperCase()}
-                  options={Object.entries(PRICE_LABELS).map(([value, label]) => ({ value: value.toUpperCase(), label: t(label) }))}
-                  onChange={(source) => updateIndicator(index, { source })}
-                />
-              ) : (
-                <NumberField
-                  label={t('指标周期')}
-                  value={item.period ?? defaultPeriod(item.type)}
-                  onChange={(period) => updateIndicator(index, { period })}
-                />
-              )}
-              {item.type === 'BOLL' ? (
-                <NumberField
-                  label={t('倍数')}
-                  value={item.multiplier ?? 2}
-                  onChange={(multiplier) => updateIndicator(index, { multiplier })}
-                />
-              ) : null}
-              {item.type === 'SMA' || item.type === 'EMA' ? (
-                <div className="inline-field">
-                  <span>{t('基于')}</span>
-                  <RefSelect
-                    label={t('计算来源')}
-                    value={item.source ?? 'close'}
-                    refs={indicatorRefs(draft.indicators.slice(0, index))}
-                    indicators={draft.indicators}
-                    onChange={(source) => updateIndicator(index, { source })}
-                  />
-                </div>
-              ) : null}
+              <span className="strong">{indicatorLabel(item)}</span>
+              <span className="muted">{item.type === 'FORMULA' ? t('组合指标') : item.type}</span>
               <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
             </div>
-            ),
-          )}
+          ))}
         </div>
         <div className="row">
           <Select
@@ -390,7 +343,7 @@ function ExprEditor({
         className={[
           'expr',
           overGap === tokens.length ? 'over-end' : '',
-          exprValid(tokens) ? '' : 'invalid',
+          tokens.length === 0 || exprValid(tokens) ? '' : 'invalid',
         ]
           .filter(Boolean)
           .join(' ')}
@@ -466,7 +419,7 @@ function ExprEditor({
           <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
         ])}
       </div>
-      {exprValid(tokens) ? null : (
+      {tokens.length === 0 || exprValid(tokens) ? null : (
         <p className="expr-error" role="alert">
           {t('表达式不合法')}
         </p>
@@ -657,22 +610,3 @@ function pruneBroken(indicators: IndicatorSpec[], removed: IndicatorSpec | null 
   return current
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  // Keep the raw text while typing so the field can be cleared or hold "2.".
-  const [text, setText] = useState<string | null>(null)
-  return (
-    <label className="inline-field">
-      <span>{label}</span>
-      <input
-        className="num"
-        inputMode="decimal"
-        value={text ?? String(value)}
-        onChange={(event) => {
-          setText(event.target.value)
-          onChange(Number(event.target.value) || 0)
-        }}
-        onBlur={() => setText(null)}
-      />
-    </label>
-  )
-}

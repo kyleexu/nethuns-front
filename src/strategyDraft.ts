@@ -71,9 +71,9 @@ export const RULE_TYPES = [
 export function emptyDraft(): StrategyDraft {
   return {
     name: '',
-    indicators: [defaultIndicator('rsi', 'RSI')],
-    entry: singleExpr(defaultCondition('crossDown', 'rsi', '30')),
-    exit: singleExpr(defaultCondition('crossUp', 'rsi', '70')),
+    indicators: [],
+    entry: [],
+    exit: [],
     stopLossPct: '',
     takeProfitPct: '',
     buyPct: '100',
@@ -87,7 +87,7 @@ export function emptyDraft(): StrategyDraft {
 export function draftFromStrategy(strategy: SavedStrategy): StrategyDraft {
   return {
     name: strategy.name,
-    indicators: strategy.indicators?.length ? strategy.indicators : [defaultIndicator('rsi', 'RSI')],
+    indicators: strategy.indicators ?? [],
     entry: tokensFromSpec(strategy.entry, defaultCondition('gt', 'close', '0')),
     exit: tokensFromSpec(strategy.exit, defaultCondition('gt', 'close', '0')),
     stopLossPct: strategy.stopLossPct == null ? '' : String(strategy.stopLossPct),
@@ -124,40 +124,44 @@ export function draftKey(draft: StrategyDraft): string {
   }
 }
 
-export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
+export const PRESET_LIBRARY_IDS: Record<PresetName, string[]> = {
+  rsi: ['sysrsi14'],
+  sma: ['sysema20', 'syssma20'],
+  macd: ['sysmacd', 'sysmacdsignal'],
+}
+
+export function applyPreset(name: PresetName, indicators: IndicatorSpec[], currentName = ''): StrategyDraft {
+  const base = {
+    ...emptyDraft(),
+    name: currentName,
+    indicators,
+  }
   if (name === 'rsi') {
+    const rsi = indicators.find((item) => item.libraryId === 'sysrsi14')?.id ?? indicators[0]?.id ?? 'close'
     return {
-      ...emptyDraft(),
+      ...base,
       name: currentName || t('RSI 下穿30买、上穿70卖'),
+      entry: singleExpr(defaultCondition('crossDown', rsi, '30')),
+      exit: singleExpr(defaultCondition('crossUp', rsi, '70')),
     }
   }
   if (name === 'sma') {
+    const fast = indicators.find((item) => item.libraryId === 'sysema20')?.id ?? indicators[0]?.id ?? 'close'
+    const slow = indicators.find((item) => item.libraryId === 'syssma20')?.id ?? indicators[1]?.id ?? 'close'
     return {
-      name: currentName || t('SMA5 上穿 SMA20'),
-      indicators: [defaultIndicator('fast', 'SMA', 5), defaultIndicator('slow', 'SMA', 20)],
-      entry: singleExpr(defaultCondition('crossUp', 'fast', undefined, 'slow')),
-      exit: singleExpr(defaultCondition('crossDown', 'fast', undefined, 'slow')),
-      stopLossPct: '',
-      takeProfitPct: '',
-      buyPct: '100',
-      addPct: '100',
-      sellPct: '100',
-      maxPositionPct: '100',
-      trailStopPct: '',
+      ...base,
+      name: currentName || t('EMA20 上穿 SMA20'),
+      entry: singleExpr(defaultCondition('crossUp', fast, undefined, slow)),
+      exit: singleExpr(defaultCondition('crossDown', fast, undefined, slow)),
     }
   }
+  const macd = indicators.find((item) => item.libraryId === 'sysmacd')?.id ?? indicators[0]?.id ?? 'close'
+  const signal = indicators.find((item) => item.libraryId === 'sysmacdsignal')?.id ?? indicators[1]?.id ?? 'close'
   return {
+    ...base,
     name: currentName || t('MACD 上穿信号线'),
-    indicators: [defaultIndicator('macd', 'MACD')],
-    entry: singleExpr(defaultCondition('crossUp', 'macd', undefined, 'macd.signal')),
-    exit: singleExpr(defaultCondition('crossDown', 'macd', undefined, 'macd.signal')),
-    stopLossPct: '',
-    takeProfitPct: '',
-    buyPct: '100',
-    addPct: '100',
-    sellPct: '100',
-    maxPositionPct: '100',
-    trailStopPct: '',
+    entry: singleExpr(defaultCondition('crossUp', macd, undefined, signal)),
+    exit: singleExpr(defaultCondition('crossDown', macd, undefined, signal)),
   }
 }
 

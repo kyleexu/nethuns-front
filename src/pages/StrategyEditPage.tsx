@@ -6,7 +6,7 @@ import { StrategyEditor } from '../components/StrategyEditor'
 import { ErrorNotice, Loading } from '../components/ui'
 import { useCrumbs } from '../sideMenu'
 import { exprValid } from '../ruleExpr'
-import { applyPreset, draftFromStrategy, draftKey, toStrategyWrite, validateDraft, type StrategyDraft } from '../strategyDraft'
+import { draftFromStrategy, draftKey, emptyDraft, toStrategyWrite, validateDraft, type StrategyDraft } from '../strategyDraft'
 import type { SavedStrategy } from '../types'
 import { useStrategy } from '../useStrategy'
 
@@ -28,7 +28,7 @@ export function StrategyEditPage() {
 
 function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
   const navigate = useNavigate()
-  const [draft, setDraft] = useState<StrategyDraft>(() => (strategy ? draftFromStrategy(strategy) : applyPreset('rsi')))
+  const [draft, setDraft] = useState<StrategyDraft>(() => (strategy ? draftFromStrategy(strategy) : emptyDraft()))
   const [savedKey] = useState(() => draftKey(draft))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
