@@ -696,35 +696,58 @@ input.num {
 
 .remove-corner {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 0;
+  right: 0;
   z-index: 1;
-  width: 24px;
-  height: 24px;
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  transform: translate(50%, -50%);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.expr-op .remove-corner {
-  top: -8px;
-  right: -8px;
-  width: 18px;
-  height: 18px;
-  font-size: 14px;
-  background: var(--surface-2);
-  border: 1.25px solid var(--line);
-  border-radius: 50%;
+.remove-corner:hover {
+  color: var(--down);
+  background: none;
 }
 
 .expr-cond .remove-corner,
-.formula-score .remove-corner {
-  top: -9px;
-  right: -9px;
-  width: 20px;
-  height: 20px;
-  font-size: 15px;
-  background: var(--surface);
-  border: 1.25px solid var(--line-strong);
-  border-radius: 50%;
+.formula-score .remove-corner,
+.expr-op .remove-corner,
+.expr-paren .remove-corner {
+  top: -1.25px;
+  right: -1.25px;
+}
+
+.expr-cond:hover .remove-corner,
+.expr-cond:focus-within .remove-corner,
+.formula-score:hover .remove-corner,
+.formula-score:focus-within .remove-corner,
+.expr-op:hover .remove-corner,
+.expr-op:focus-within .remove-corner,
+.expr-paren:hover .remove-corner,
+.expr-paren:focus-within .remove-corner,
+.editor-card:hover .remove-corner,
+.editor-card:focus-within .remove-corner {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .remove-corner {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .usage-links {
