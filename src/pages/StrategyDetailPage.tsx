@@ -59,7 +59,7 @@ export function StrategyDetailPage() {
               <Link className="btn" to={`/paper/new?strategy=${encodeURIComponent(strategy.id)}`}>
                 {t('去仿真盘')}
               </Link>
-              <Link className="btn primary" to={`/strategies/${strategy.id}/backtest`}>
+              <Link className="btn primary" to={`/backtests/new?strategy=${encodeURIComponent(strategy.id)}`}>
                 {t('去回测')}
               </Link>
             </div>

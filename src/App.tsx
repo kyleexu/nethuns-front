@@ -19,7 +19,12 @@ import { IndicatorListPage } from './pages/IndicatorListPage'
 function BacktestRedirect() {
   const [params] = useSearchParams()
   const strategy = params.get('strategy')
-  return <Navigate to={strategy ? `/strategies/${encodeURIComponent(strategy)}/backtest` : '/backtests'} replace />
+  return <Navigate to={strategy ? `/backtests/new?strategy=${encodeURIComponent(strategy)}` : '/backtests/new'} replace />
+}
+
+function StrategyBacktestRedirect() {
+  const { id } = useParams()
+  return <Navigate to={id ? `/backtests/new?strategy=${encodeURIComponent(id)}` : '/backtests/new'} replace />
 }
 
 function ReportRedirect() {
@@ -51,7 +56,7 @@ function App() {
           <Route path="/strategies/new" element={<StrategyEditPage key="new" />} />
           <Route path="/strategies/:id" element={<StrategyDetailPage />} />
           <Route path="/strategies/:id/edit" element={<StrategyEditPage />} />
-          <Route path="/strategies/:id/backtest" element={<BacktestPage />} />
+          <Route path="/strategies/:id/backtest" element={<StrategyBacktestRedirect />} />
           <Route path="/backtest" element={<BacktestRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

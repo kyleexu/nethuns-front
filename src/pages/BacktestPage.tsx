@@ -79,14 +79,7 @@ export function BacktestPage() {
   const periods = activeSymbol?.periods ?? []
   const periodKey = periods.join(',')
 
-  useCrumbs(
-    picking
-      ? [{ label: t('新建回测') }]
-      : strategy
-        ? [{ label: strategy.name, to: `/strategies/${strategy.id}` }, { label: t('回测') }]
-        : [{ label: t('回测') }],
-    [picking, strategy?.id, strategy?.name],
-  )
+  useCrumbs([{ label: t('新建回测') }], [])
 
   useEffect(() => {
     if (!picking) {
