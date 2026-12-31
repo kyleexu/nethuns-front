@@ -7,13 +7,14 @@ import {
   createChart,
   createSeriesMarkers,
   type IChartApi,
+  type IPriceScaleApi,
   type ISeriesApi,
   type ISeriesMarkersPluginApi,
   type MouseEventParams,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import type { Candle, OrderRow } from '../types'
+import type { Candle, IndicatorSeries, OrderRow } from '../types'
 
 type Props = {
   candles: Candle[]
@@ -27,13 +28,38 @@ type Props = {
   precision?: number
   showVolume?: boolean
   showMa?: boolean
+  overlays?: IndicatorSeries[]
+  panes?: IndicatorSeries[]
 }
+
+const SERIES_COLORS = ['#f0b90b', '#42a5f5', '#e040fb', '#0ecb81', '#ff8a65', '#26c6da']
+const EMPTY_SERIES: IndicatorSeries[] = []
 
 const MA_PERIODS = [
   { period: 5, color: '#f0b90b' },
   { period: 10, color: '#e040fb' },
   { period: 20, color: '#42a5f5' },
 ] as const
+
+const VOLUME_PANE_HEIGHT = 112
+const MOBILE_VOLUME_PANE_HEIGHT = 84
+
+function volumePaneHeight() {
+  return window.matchMedia('(max-width: 800px)').matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
+}
+
+function pinVolumeBaseline(scale: IPriceScaleApi) {
+  const range = scale.getVisibleRange()
+  if (!range) {
+    return
+  }
+  const span = range.to - range.from
+  if (!(span > 0) || Math.abs(range.from) < 1e-8) {
+    return
+  }
+  scale.setAutoScale(false)
+  scale.setVisibleRange({ from: 0, to: span })
+}
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
@@ -66,12 +92,16 @@ export function PriceChart({
   precision = 2,
   showVolume = false,
   showMa = false,
+  overlays = EMPTY_SERIES,
+  panes = EMPTY_SERIES,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const maRefs = useRef<ISeriesApi<'Line'>[]>([])
+  const overlayRefs = useRef<ISeriesApi<'Line'>[]>([])
+  const paneRefs = useRef<ISeriesApi<'Line'>[]>([])
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const fittedTokenRef = useRef<string | null>(null)
   const fittedCountRef = useRef(0)
@@ -100,15 +130,16 @@ export function PriceChart({
     const chart = createChart(container, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: showVolume || showMa ? '#0b0e11' : '#10161d' },
-        textColor: '#8b98a8',
+        background: { type: ColorType.Solid, color: '#0b0e11' },
+        textColor: '#848e9c',
+        fontSize: 11,
       },
       grid: {
         vertLines: { color: '#1e2329' },
         horzLines: { color: '#1e2329' },
       },
-      rightPriceScale: { borderColor: '#2a3441' },
-      timeScale: { borderColor: '#2a3441', timeVisible, secondsVisible: false },
+      rightPriceScale: { borderColor: '#2b3139' },
+      timeScale: { borderColor: '#2b3139', timeVisible, secondsVisible: false },
       crosshair: {
         vertLine: { color: '#758696', labelBackgroundColor: '#2b3139' },
         horzLine: { color: '#758696', labelBackgroundColor: '#2b3139' },
@@ -140,6 +171,32 @@ export function PriceChart({
         }),
       )
     }
+    overlayRefs.current = overlays.map((item, index) =>
+      chart.addSeries(LineSeries, {
+        color: SERIES_COLORS[index % SERIES_COLORS.length],
+        lineWidth: 1,
+        priceLineVisible: false,
+        lastValueVisible: true,
+        title: item.name,
+      }),
+    )
+    panes.forEach((item, index) => {
+      chart.addPane()
+      const paneIndex = (showVolume ? 1 : 0) + index + 1
+      paneRefs.current[index] = chart.addSeries(
+        LineSeries,
+        {
+          color: SERIES_COLORS[(overlays.length + index) % SERIES_COLORS.length],
+          lineWidth: 1,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          title: item.name,
+        },
+        paneIndex,
+      )
+      chart.panes()[paneIndex]?.setHeight(72)
+    })
+    let stopVolumeLock = () => {}
     if (showVolume) {
       chart.addPane()
       volumeRef.current = chart.addSeries(
@@ -148,10 +205,17 @@ export function PriceChart({
           priceFormat: { type: 'volume' },
           priceLineVisible: false,
           lastValueVisible: false,
+          base: 0,
         },
         1,
       )
-      chart.panes()[1]?.setHeight(168)
+      const volumeScale = volumeRef.current.priceScale()
+      volumeScale.applyOptions({
+        autoScale: true,
+        scaleMargins: { top: 0.12, bottom: 0 },
+      })
+      chart.panes()[1]?.setHeight(volumePaneHeight())
+      stopVolumeLock = lockVolumePane(chart, volumeScale)
     }
     const onRange = (range: { from: number; to: number } | null) => {
       if (range && range.from <= 8) {
@@ -171,18 +235,28 @@ export function PriceChart({
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange)
     chart.subscribeCrosshairMove(onCrosshair)
+    const onResize = () => {
+      if (showVolume) {
+        chart.panes()[1]?.setHeight(volumePaneHeight())
+      }
+    }
+    window.addEventListener('resize', onResize)
     onReady?.(chart, series)
     return () => {
+      window.removeEventListener('resize', onResize)
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
       chart.unsubscribeCrosshairMove(onCrosshair)
+      stopVolumeLock()
       chart.remove()
       chartRef.current = null
       seriesRef.current = null
       volumeRef.current = null
       maRefs.current = []
+      overlayRefs.current = []
+      paneRefs.current = []
       markersRef.current = null
     }
-  }, [onReady, timeVisible, precision, showVolume, showMa])
+  }, [onReady, timeVisible, precision, showVolume, showMa, overlays, panes])
 
   useEffect(() => {
     const chart = chartRef.current
@@ -208,6 +282,22 @@ export function PriceChart({
         maRefs.current[index]?.setData(movingAverage(candles, item.period))
       })
     }
+    overlays.forEach((item, index) => {
+      overlayRefs.current[index]?.setData(
+        item.values.map((point) => ({
+          time: toUtc(point.t),
+          value: point.v,
+        })),
+      )
+    })
+    panes.forEach((item, index) => {
+      paneRefs.current[index]?.setData(
+        item.values.map((point) => ({
+          time: toUtc(point.t),
+          value: point.v,
+        })),
+      )
+    })
     volumeRef.current?.setData(
       candles.map((candle) => ({
         time: toUtc(candle.t),
@@ -216,7 +306,11 @@ export function PriceChart({
       })),
     )
     if (showVolume) {
-      chart.panes()[1]?.setHeight(168)
+      chart.panes()[1]?.setHeight(volumePaneHeight())
+      const volumeSeries = volumeRef.current
+      if (volumeSeries) {
+        pinVolumeBaseline(volumeSeries.priceScale())
+      }
     }
     markers.setMarkers(
       orders.map((order) => ({
@@ -239,7 +333,66 @@ export function PriceChart({
     }
     fittedCountRef.current = candles.length
     firstTimeRef.current = candles[0]?.t ?? null
-  }, [candles, orders, fitToken, showMa])
+  }, [candles, orders, fitToken, showMa, overlays, panes])
 
   return <div className={className ? `chart ${className}` : 'chart'} ref={containerRef} />
+}
+
+function lockVolumePane(chart: IChartApi, scale: IPriceScaleApi): () => void {
+  const pane = chart.panes()[1]
+  const element = pane?.getHTMLElement()
+  if (!element) {
+    return () => {}
+  }
+
+  let startX = 0
+  let startY = 0
+  let tracking = false
+
+  const onPointerDown = (event: PointerEvent) => {
+    tracking = true
+    startX = event.clientX
+    startY = event.clientY
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (!tracking || (event.buttons & 1) === 0) {
+      return
+    }
+    const rect = element.getBoundingClientRect()
+    const onAxis = event.clientX >= rect.right - scale.width() - 2
+    if (onAxis) {
+      pinVolumeBaseline(scale)
+      return
+    }
+    const dx = Math.abs(event.clientX - startX)
+    const dy = Math.abs(event.clientY - startY)
+    if (dy > dx && dy > 2) {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    pinVolumeBaseline(scale)
+  }
+
+  const onPointerUp = () => {
+    tracking = false
+    pinVolumeBaseline(scale)
+  }
+
+  const onWheel = () => {
+    pinVolumeBaseline(scale)
+  }
+
+  element.addEventListener('pointerdown', onPointerDown, true)
+  element.addEventListener('pointermove', onPointerMove, true)
+  element.addEventListener('pointerup', onPointerUp, true)
+  element.addEventListener('pointercancel', onPointerUp, true)
+  element.addEventListener('wheel', onWheel, { capture: true, passive: true })
+  return () => {
+    element.removeEventListener('pointerdown', onPointerDown, true)
+    element.removeEventListener('pointermove', onPointerMove, true)
+    element.removeEventListener('pointerup', onPointerUp, true)
+    element.removeEventListener('pointercancel', onPointerUp, true)
+    element.removeEventListener('wheel', onWheel, true)
+  }
 }

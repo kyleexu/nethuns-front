@@ -64,9 +64,12 @@ export function olderRange(period: string, oldestTs: number): { start: string; e
   return { start: yyyymmddUtc(startDay), end: yyyymmddUtc(endDay) }
 }
 
-export function quotePollMs(source: string | undefined): number {
+export function quotePollMs(source: string | undefined, quote?: string): number {
   if (source === 'BINANCE') {
     return 2000
+  }
+  if (quote === 'HKD') {
+    return isHkCashSession() ? 3000 : 15000
   }
   return isUsCashSession() ? 3000 : 15000
 }
@@ -87,6 +90,26 @@ export function isUsCashSession(now = new Date()): boolean {
   }
   const minutes = hour * 60 + minute
   return minutes >= 9 * 60 + 30 && minutes < 16 * 60
+}
+
+export function isHkCashSession(now = new Date()): boolean {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Hong_Kong',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const weekday = parts.find((part) => part.type === 'weekday')?.value
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value)
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value)
+  if (!weekday || weekday === 'Sat' || weekday === 'Sun') {
+    return false
+  }
+  const minutes = hour * 60 + minute
+  const morning = minutes >= 9 * 60 + 30 && minutes < 12 * 60
+  const afternoon = minutes >= 13 * 60 && minutes < 16 * 60
+  return morning || afternoon
 }
 
 export function toApiDate(value: string): string {

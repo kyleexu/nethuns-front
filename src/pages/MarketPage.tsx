@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
-import { formatNumber, formatPct, priceDigits, signedClass } from '../format'
+import { displayPair, formatNumber, formatPct, priceDigits, signedClass } from '../format'
 import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import type { Candle, Quote, SymbolInfo } from '../types'
 
@@ -207,7 +207,10 @@ export function MarketPage() {
       window.clearInterval(timer)
       timer = window.setInterval(
         tick,
-        quotePollMs(quote?.source ?? visibleSymbols.find((item) => item.symbol === symbol)?.source),
+        quotePollMs(
+          quote?.source ?? visibleSymbols.find((item) => item.symbol === symbol)?.source,
+          visibleSymbols.find((item) => item.symbol === symbol)?.quote,
+        ),
       )
     }
     arm()
@@ -274,22 +277,33 @@ export function MarketPage() {
     <div className="page market-page">
       <section className="market-ticker">
         <div className="market-ticker-main">
-          <label className="market-symbol-select">
-            <select value={source} onChange={(event) => setSource(event.target.value)}>
-              <option value="ALL">全部</option>
-              <option value="FUTU">Futu</option>
-              <option value="BINANCE">Binance</option>
-            </select>
-          </label>
-          <label className="market-symbol-select">
-            <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
-              {visibleSymbols.map((item) => (
-                <option key={item.symbol} value={item.symbol}>
-                  {item.symbol}
-                </option>
+          <div className="market-ticker-controls">
+            <div className="source-switch" role="group" aria-label="行情来源">
+              {[
+                ['ALL', '全部'],
+                ['FUTU', '富途'],
+                ['BINANCE', '币安'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={source === value ? 'source-chip active' : 'source-chip'}
+                  onClick={() => setSource(value)}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+            <label className="market-symbol-select">
+              <select value={symbol} onChange={(event) => setSymbol(event.target.value)} aria-label="交易对">
+                {visibleSymbols.map((item) => (
+                  <option key={item.symbol} value={item.symbol}>
+                    {displayPair(item.base, item.quote)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {quote ? (
             <div className="market-last">
               <div className={`market-price ${signedClass(quote.change)}`.trim()}>

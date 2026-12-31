@@ -40,15 +40,16 @@ export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
     const chart = createChart(container, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#10161d' },
-        textColor: '#8b98a8',
+        background: { type: ColorType.Solid, color: '#0b0e11' },
+        textColor: '#848e9c',
+        fontSize: 11,
       },
       grid: {
-        vertLines: { color: '#243140' },
-        horzLines: { color: '#243140' },
+        vertLines: { color: '#1e2329' },
+        horzLines: { color: '#1e2329' },
       },
-      rightPriceScale: { borderColor: '#2a3441' },
-      timeScale: { borderColor: '#2a3441', timeVisible: false },
+      rightPriceScale: { borderColor: '#2b3139' },
+      timeScale: { borderColor: '#2b3139', timeVisible: false },
     })
     equityRef.current = chart.addSeries(LineSeries, {
       color: '#60a5fa',

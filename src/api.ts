@@ -1,12 +1,15 @@
-import type { BacktestJob, BacktestReport, Candle, KlineResponse, Quote, ReportSummary, SymbolInfo } from './types'
+import type {
+  BacktestJob,
+  BacktestReport,
+  BacktestSubmit,
+  Candle,
+  KlineResponse,
+  Quote,
+  ReportSummary,
+  SymbolInfo,
+} from './types'
 
 async function readError(response: Response): Promise<string> {
-  if (response.status === 404) {
-    return '找不到这份报告'
-  }
-  if (response.status === 400) {
-    return '报告编号无效'
-  }
   try {
     const body = (await response.json()) as { error?: string }
     if (body.error) {
@@ -14,6 +17,12 @@ async function readError(response: Response): Promise<string> {
     }
   } catch {
     // Fall through to status text.
+  }
+  if (response.status === 404) {
+    return '找不到这份报告'
+  }
+  if (response.status === 400) {
+    return '请求无效'
   }
   return `${response.status} ${response.statusText}`
 }
@@ -109,12 +118,7 @@ export async function fetchBacktest(id: string): Promise<BacktestJob> {
   return (await response.json()) as BacktestJob
 }
 
-export async function submitBacktest(body: {
-  symbol: string
-  startDate: string
-  endDate: string
-  period: string
-}): Promise<BacktestJob> {
+export async function submitBacktest(body: BacktestSubmit): Promise<BacktestJob> {
   const response = await fetch('/api/backtests', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

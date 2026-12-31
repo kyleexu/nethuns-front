@@ -39,6 +39,39 @@ export type BacktestJob = {
   updatedAt: number
 }
 
+export type IndicatorSpec = {
+  id: string
+  type: string
+  source?: string
+  period?: number
+  fast?: number
+  slow?: number
+  signal?: number
+  multiplier?: number
+}
+
+export type RuleSpec = {
+  op?: string
+  rules?: RuleSpec[]
+  rule?: RuleSpec
+  type?: string
+  left?: string | number
+  right?: string | number
+}
+
+export type BacktestSubmit = {
+  symbol: string
+  startDate: string
+  endDate: string
+  period: string
+  strategy: string
+  indicators: IndicatorSpec[]
+  entry: RuleSpec
+  exit: RuleSpec
+  stopLossPct?: number
+  takeProfitPct?: number
+}
+
 export type ReportSummary = {
   id: string
   fileName: string
@@ -120,6 +153,8 @@ export type BacktestReport = {
   startDate: string
   endDate: string
   period?: string | null
+  strategy?: string | null
+  params?: Record<string, unknown> | null
   summary: ReportSummaryStats
   candles: Candle[]
   orders: OrderRow[]

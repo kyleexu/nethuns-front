@@ -9,7 +9,7 @@ function reportSubtitle(report: BacktestReport | null): string {
   if (!report) {
     return '加载报告详情'
   }
-  const parts = [report.symbol, report.period].filter(Boolean)
+  const parts = [report.symbol, report.period, report.strategy].filter(Boolean)
   parts.push(`${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`)
   return parts.join(' · ')
 }
@@ -102,6 +102,7 @@ export function ReportDetailPage() {
             orders={report.orders}
             equity={equity}
             buyHoldEquity={buyHoldEquity}
+            indicators={report.indicators ?? []}
           />
 
           <section className="panel">
@@ -109,26 +110,28 @@ export function ReportDetailPage() {
             {report.orders.length === 0 ? (
               <div className="empty">无数据</div>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>时间</th>
-                    <th>方向</th>
-                    <th>价格</th>
-                    <th>数量</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.orders.map((order) => (
-                    <tr key={`${order.t}-${order.side}-${order.price}`}>
-                      <td>{formatDate(order.date)}</td>
-                      <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side}</td>
-                      <td>{formatNumber(order.price)}</td>
-                      <td>{formatNumber(order.quantity, 4)}</td>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>方向</th>
+                      <th>价格</th>
+                      <th>数量</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {report.orders.map((order) => (
+                      <tr key={`${order.t}-${order.side}-${order.price}`}>
+                        <td>{formatDate(order.date)}</td>
+                        <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side}</td>
+                        <td>{formatNumber(order.price)}</td>
+                        <td>{formatNumber(order.quantity, 4)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
@@ -137,34 +140,36 @@ export function ReportDetailPage() {
             {report.trades.length === 0 ? (
               <div className="empty">无数据</div>
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>买入</th>
-                    <th>卖出</th>
-                    <th>买价</th>
-                    <th>卖价</th>
-                    <th>数量</th>
-                    <th>盈亏</th>
-                    <th>收益率</th>
-                    <th>持有天数</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.trades.map((trade) => (
-                    <tr key={`${trade.buyDate}-${trade.sellDate}-${trade.buyPrice}`}>
-                      <td>{formatDate(trade.buyDate)}</td>
-                      <td>{formatDate(trade.sellDate)}</td>
-                      <td>{formatNumber(trade.buyPrice)}</td>
-                      <td>{formatNumber(trade.sellPrice)}</td>
-                      <td>{formatNumber(trade.quantity, 4)}</td>
-                      <td className={signedClass(trade.profit)}>{formatNumber(trade.profit)}</td>
-                      <td className={signedClass(trade.profitRate)}>{formatPct(trade.profitRate)}</td>
-                      <td>{trade.holdDays ?? '-'}</td>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>买入</th>
+                      <th>卖出</th>
+                      <th>买价</th>
+                      <th>卖价</th>
+                      <th>数量</th>
+                      <th>盈亏</th>
+                      <th>收益率</th>
+                      <th>持有天数</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {report.trades.map((trade) => (
+                      <tr key={`${trade.buyDate}-${trade.sellDate}-${trade.buyPrice}`}>
+                        <td>{formatDate(trade.buyDate)}</td>
+                        <td>{formatDate(trade.sellDate)}</td>
+                        <td>{formatNumber(trade.buyPrice)}</td>
+                        <td>{formatNumber(trade.sellPrice)}</td>
+                        <td>{formatNumber(trade.quantity, 4)}</td>
+                        <td className={signedClass(trade.profit)}>{formatNumber(trade.profit)}</td>
+                        <td className={signedClass(trade.profitRate)}>{formatPct(trade.profitRate)}</td>
+                        <td>{trade.holdDays ?? '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </>

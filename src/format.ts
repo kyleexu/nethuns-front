@@ -43,3 +43,10 @@ export function signedClass(value: number | null | undefined): string {
   }
   return value > 0 ? 'pos' : 'neg'
 }
+
+export function displayPair(base: string, quote: string): string {
+  if (quote === 'HKD' && base.startsWith('HK')) {
+    return base.slice(2)
+  }
+  return `${base}/${quote}`
+}

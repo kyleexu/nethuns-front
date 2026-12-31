@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { syncChartCrosshairs, syncChartTimeScales } from '../chartSync'
-import type { Candle, OrderRow, SeriesPoint } from '../types'
+import type { Candle, IndicatorSeries, OrderRow, SeriesPoint } from '../types'
 import { EquityChart } from './EquityChart'
 import { PriceChart } from './PriceChart'
 
@@ -10,13 +10,20 @@ type Props = {
   orders: OrderRow[]
   equity: SeriesPoint[]
   buyHoldEquity: SeriesPoint[]
+  indicators?: IndicatorSeries[]
+}
+
+function isOverlay(name: string): boolean {
+  return /SMA|EMA|BOLL|CLOSE|OPEN|HIGH|LOW/i.test(name) && !/RSI|MACD|ATR|VOLUME/i.test(name)
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
 }
 
-export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity }: Props) {
+export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, indicators = [] }: Props) {
+  const overlays = useMemo(() => indicators.filter((item) => isOverlay(item.name)), [indicators])
+  const panes = useMemo(() => indicators.filter((item) => !isOverlay(item.name)), [indicators])
   const priceRef = useRef<{ chart: IChartApi; series: ISeriesApi<'Candlestick'> } | null>(null)
   const equityRef = useRef<{ chart: IChartApi; series: ISeriesApi<'Line'> } | null>(null)
   const unsyncRef = useRef<(() => void) | null>(null)
@@ -98,11 +105,19 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity }: P
 
       <section className="panel">
         <h2>K 线与成交</h2>
-        <PriceChart candles={candles} orders={orders} onReady={onPriceReady} />
+        <PriceChart
+          candles={candles}
+          orders={orders}
+          overlays={overlays}
+          panes={panes}
+          className={indicators.length > 0 ? 'report-chart' : undefined}
+          onReady={onPriceReady}
+        />
         <div className="hint">
           滚轮缩放，拖动平移。
           {equity.length > 0 ? '资金曲线和 K 线的时间轴、十字光标会一起变化。' : ''}
           绿色标记买入，橙色标记卖出。
+          {indicators.length > 0 ? '主图叠加均线和布林带，RSI、MACD、ATR 画在副图。' : ''}
         </div>
       </section>
     </>
