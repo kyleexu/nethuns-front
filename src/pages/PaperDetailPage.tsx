@@ -228,8 +228,6 @@ export function PaperDetailPage() {
         <div>
           <h1>{session.strategyName || t('仿真盘详情')}</h1>
           <div className="sub">
-            <span className="run-id">{session.id || id}</span>
-            {' · '}
             {session.symbol ? displaySymbol(session.symbol) : t('未知标的')} · {periodLabel(session.period || '1d')} ·{' '}
             {running ? t('运行中') : t('已停止')}
           </div>

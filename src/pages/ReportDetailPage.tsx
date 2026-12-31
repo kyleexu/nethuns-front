@@ -81,7 +81,7 @@ export function ReportDetailPage() {
           }}
         />
       ) : null}
-      {current?.report ? <ReportBody key={id} id={id} report={current.report} onDelete={onDelete} /> : null}
+      {current?.report ? <ReportBody key={id} report={current.report} onDelete={onDelete} /> : null}
     </div>
   )
 }
@@ -96,7 +96,7 @@ function feeNote(report: BacktestReport): string | null {
   return `${feeModeLabel(mode)} ${feeValueLabel(mode, value)}`
 }
 
-function ReportBody({ id, report, onDelete }: { id: string; report: BacktestReport; onDelete: () => void }) {
+function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: () => void }) {
   const [tab, setTab] = useState<'trades' | 'orders'>(report.trades.length > 0 ? 'trades' : 'orders')
   const summary = report.summary
   const digits = priceDigits(report.candles[report.candles.length - 1]?.close)
@@ -109,10 +109,7 @@ function ReportBody({ id, report, onDelete }: { id: string; report: BacktestRepo
       <div className="page-head">
         <div>
           <h1>{report.strategy || symbol || report.title || t('回测报告')}</h1>
-          <div className="sub">
-            <span className="run-id">{report.id || id}</span>
-            {meta.filter(Boolean).length > 0 ? ` · ${meta.filter(Boolean).join(' · ')}` : ''}
-          </div>
+          <div className="sub">{meta.filter(Boolean).join(' · ')}</div>
         </div>
         <button type="button" className="btn quiet danger" onClick={onDelete}>
           {t('删除')}
