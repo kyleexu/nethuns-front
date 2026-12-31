@@ -5,7 +5,7 @@ import { EmptyState, ErrorNotice, Loading, SymbolOptions } from '../components/u
 import { displaySymbol, formatDate, formatRange, formatSignedPct, signedClass } from '../format'
 import { PERIOD_LABELS, PERIODS, periodLabel, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
-import { useSideMenu } from '../sideMenu'
+import { useCrumbs, useSideMenu } from '../sideMenu'
 import { ruleSummary, strategySummary } from '../strategyDraft'
 import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
 
@@ -54,6 +54,8 @@ export function BacktestPage() {
   const activeIds = jobs.filter(isActive).map((job) => job.id).join(',')
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
+
+  useCrumbs([{ label: selected?.name ?? '' }], [selected?.name])
 
   useSideMenu(
     {
@@ -333,7 +335,7 @@ export function BacktestPage() {
       ) : (
         <EmptyState
           action={
-            <Link className="btn primary" to="/strategies">
+            <Link className="btn primary" to="/strategies/new">
               创建策略
             </Link>
           }

@@ -210,10 +210,89 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
 }
 
+.shell-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .shell-main {
+  flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: auto;
+}
+
+.breadcrumbs {
+  flex: none;
+  padding: 10px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.breadcrumbs ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.shell-content:has(.page) .breadcrumbs {
+  padding: 20px 32px 0;
+  border-bottom: 0;
+}
+
+.shell-content:has(.page) .breadcrumbs ol {
+  max-width: 1136px;
+  margin: 0 auto;
+}
+
+.shell-content:has(.page.narrow) .breadcrumbs ol {
+  max-width: 896px;
+}
+
+.shell-content:has(.page.wide) .breadcrumbs ol {
+  max-width: 1336px;
+}
+
+.breadcrumbs li {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.breadcrumbs li:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.breadcrumbs li + li::before {
+  content: '/';
+  margin: 0 8px;
+  color: #4d5563;
+}
+
+.breadcrumbs a,
+.breadcrumbs button {
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.breadcrumbs a:hover,
+.breadcrumbs button:hover {
+  color: var(--text);
+}
+
+.breadcrumbs [aria-current='page'] {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
 }
 
 .shell-sider {
@@ -492,7 +571,7 @@ input.num {
 .page {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 28px 32px 48px;
+  padding: 16px 32px 48px;
 }
 
 .page.narrow {
@@ -546,14 +625,6 @@ input.num {
   gap: 8px 16px;
   min-height: 34px;
   margin-bottom: 12px;
-}
-
-.back-link {
-  margin-bottom: 8px;
-  padding: 0;
-  color: var(--muted);
-  background: none;
-  border: 0;
 }
 
 .mobile-only {
@@ -770,11 +841,8 @@ input.num {
   field-sizing: content;
   min-width: 120px;
   height: 40px;
-  margin-left: -10px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  background: transparent;
-  border-color: transparent;
 }
 
 .title-input:focus {
@@ -815,6 +883,95 @@ input.num {
 .joiner {
   width: 16px;
   color: var(--muted);
+}
+
+/* Strategy list and detail */
+
+.item-list {
+  display: grid;
+  gap: 12px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.item:hover {
+  border-color: var(--line-strong);
+}
+
+.item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.item-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-title:hover {
+  color: var(--accent);
+}
+
+.item .rules {
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.item .actions {
+  flex: none;
+}
+
+.item-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.btn.danger {
+  color: var(--down);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  padding: 4px 10px;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+
+.rule-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rule-lines li {
+  display: flex;
+  gap: 10px;
 }
 
 /* Backtest */
@@ -1077,12 +1234,18 @@ a.report-row:hover {
     border: 0;
   }
 
-  .shell.show-sider .shell-sider {
-    display: flex;
+  .breadcrumbs,
+  .shell-content:has(.page) .breadcrumbs {
+    padding: 10px 16px;
   }
 
-  .shell.show-sider .shell-main {
-    display: none;
+  .shell-content:has(.page) .breadcrumbs {
+    padding-bottom: 0;
+  }
+
+  /* The side menu is hidden here, so filtering it has no visible effect. */
+  .shell-content:has(.market-page) .breadcrumbs button {
+    pointer-events: none;
   }
 
   .sider-item {
@@ -1116,9 +1279,6 @@ a.report-row:hover {
 
   .title-input {
     flex: 1;
-    font-size: 18px;
-    border-color: var(--line);
-    margin-left: 0;
   }
 
   .market-page {
@@ -1189,7 +1349,7 @@ a.report-row:hover {
 
   .chart.market-chart {
     flex: none;
-    height: max(340px, calc(100dvh - 430px));
+    height: max(340px, calc(100dvh - 466px));
   }
 
   .row select {
@@ -1262,6 +1422,17 @@ a.report-row:hover {
 
   table.stack td:nth-child(6) {
     grid-area: 3 / 3;
+  }
+
+  .item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .item .actions .btn {
+    flex: 1;
   }
 
   .report-row {

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type DependencyList, type ReactNode } from 'react'
+import type { Crumb } from './components/Breadcrumbs'
 
 export type SideMenuItem = {
   key: string
@@ -26,18 +27,19 @@ export type SideMenuModel = {
 type SideMenuState = {
   menu: SideMenuModel | null
   setMenu: (menu: SideMenuModel | null) => void
-  mobileShowContent: boolean
-  setMobileShowContent: (value: boolean) => void
+  trail: Crumb[]
+  setTrail: (trail: Crumb[]) => void
 }
+
 
 const SideMenuContext = createContext<SideMenuState | null>(null)
 
 export function SideMenuProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<SideMenuModel | null>(null)
-  const [mobileShowContent, setMobileShowContent] = useState(true)
+  const [trail, setTrail] = useState<Crumb[]>([])
   const value = useMemo(
-    () => ({ menu, setMenu, mobileShowContent, setMobileShowContent }),
-    [menu, mobileShowContent],
+    () => ({ menu, setMenu, trail, setTrail }),
+    [menu, trail],
   )
   return <SideMenuContext.Provider value={value}>{children}</SideMenuContext.Provider>
 }
@@ -60,10 +62,12 @@ export function useSideMenu(menu: SideMenuModel | null, deps: DependencyList) {
   }, deps)
 }
 
-export function useMobileContent(show: boolean) {
-  const { setMobileShowContent } = useSideMenuState()
+export function useCrumbs(crumbs: Crumb[], deps: DependencyList) {
+  const { setTrail } = useSideMenuState()
   useEffect(() => {
-    setMobileShowContent(show)
-    return () => setMobileShowContent(true)
-  }, [setMobileShowContent, show])
+    setTrail(crumbs)
+    return () => setTrail([])
+    // Pages pass the values that should rebuild the trail.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
 }

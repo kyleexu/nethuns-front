@@ -9,13 +9,14 @@ import {
   formatSigned,
   formatSignedPct,
   groupSymbols,
+  marketOf,
   priceDigits,
   signedClass,
   symbolParts,
 } from '../format'
 import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import { readPref, writePref } from '../prefs'
-import { useSideMenu } from '../sideMenu'
+import { useCrumbs, useSideMenu } from '../sideMenu'
 import type { Candle, OrderRow, Quote, SymbolInfo } from '../types'
 
 const OLDER_EMPTY_RETRIES = 12
@@ -43,6 +44,10 @@ export function MarketPage() {
     writePref('market.symbol', symbol)
     writePref('market.period', period)
   }, [symbol, period])
+
+  const activeSymbol = symbols.find((item) => item.symbol === symbol)
+  const market = activeSymbol ? marketOf(activeSymbol) : ''
+  useCrumbs([{ label: market, group: market }, { label: displaySymbol(symbol) }], [market, symbol])
 
   useSideMenu(
     {

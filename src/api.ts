@@ -149,6 +149,17 @@ export async function fetchStrategies(): Promise<SavedStrategy[]> {
   return (await response.json()) as SavedStrategy[]
 }
 
+export async function fetchStrategy(id: string): Promise<SavedStrategy> {
+  const response = await get(`/api/strategies/${encodeURIComponent(id)}`)
+  if (response.status === 404) {
+    throw new Error('这条策略不存在或已被删除')
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedStrategy
+}
+
 export async function createStrategy(body: StrategyWrite): Promise<SavedStrategy> {
   const response = await fetch('/api/strategies', {
     method: 'POST',

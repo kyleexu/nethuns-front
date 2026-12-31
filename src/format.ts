@@ -112,3 +112,12 @@ export function groupSymbols(symbols: SymbolInfo[]): { market: string; items: Sy
     (group) => group.items.length > 0,
   )
 }
+
+export function formatDateTime(t: number | null | undefined): string {
+  if (!t) {
+    return '-'
+  }
+  const date = new Date(t)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}

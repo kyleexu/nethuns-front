@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { fetchReport } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import {
   displaySymbol,
   formatDate,
+  formatDateTime,
   formatNumber,
   formatPct,
   formatRange,
@@ -15,7 +16,7 @@ import {
   signedClass,
 } from '../format'
 import { periodLabel } from '../marketTime'
-import { useSideMenu } from '../sideMenu'
+import { useCrumbs, useSideMenu } from '../sideMenu'
 import type { BacktestReport } from '../types'
 import { useReports } from '../useReports'
 
@@ -30,8 +31,6 @@ export function ReportDetailPage() {
   useSideMenu(
     {
       title: '报告',
-      actionLabel: '全部',
-      actionTo: '/reports',
       empty: listLoading ? '加载中…' : '还没有报告',
       items: reports.map((item) => ({
         key: item.id,
@@ -65,12 +64,16 @@ export function ReportDetailPage() {
   }, [id, attempt])
 
   const current = loaded?.id === id ? loaded : null
+  const listed = reports.find((item) => item.id === id)
+  const crumbSymbol = current?.report?.symbol ?? listed?.symbol
+  const crumbStrategy = current?.report?.strategy ?? listed?.strategy
+  const crumb = crumbSymbol
+    ? [displaySymbol(crumbSymbol), crumbStrategy].filter(Boolean).join(' · ')
+    : '报告详情'
+  useCrumbs([{ label: crumb }], [crumb])
 
   return (
     <div className="page wide">
-      <Link className="back-link mobile-only" to="/reports">
-        ‹ 全部报告
-      </Link>
       {!current ? <Loading /> : null}
       {current?.error ? (
         <ErrorNotice
@@ -203,7 +206,7 @@ function ReportBody({ report }: { report: BacktestReport }) {
               <tbody>
                 {report.orders.map((order, index) => (
                   <tr key={index}>
-                    <td>{intraday ? formatTime(order.t) : formatDate(order.date)}</td>
+                    <td>{intraday ? formatDateTime(order.t) : formatDate(order.date)}</td>
                     <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side === 'BUY' ? '买入' : '卖出'}</td>
                     <td className="right">{formatNumber(order.price, digits)}</td>
                     <td className="right">{formatNumber(order.quantity, 4)}</td>
@@ -216,12 +219,6 @@ function ReportBody({ report }: { report: BacktestReport }) {
       </section>
     </>
   )
-}
-
-function formatTime(t: number): string {
-  const date = new Date(t)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function Metric({

@@ -362,3 +362,23 @@ function fromRule(spec: RuleSpec): ConditionDraft {
     rightValue: right == null || rightIsRef ? '0' : String(right),
   }
 }
+
+export function riskSummary(strategy: StrategyWrite): string {
+  return (
+    [
+      strategy.stopLossPct != null ? `止损 ${strategy.stopLossPct}%` : '',
+      strategy.takeProfitPct != null ? `止盈 ${strategy.takeProfitPct}%` : '',
+    ]
+      .filter(Boolean)
+      .join('，') || '未设置'
+  )
+}
+
+export function ruleList(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []) {
+  const grouped = !!spec?.op && !!spec.rules?.length
+  const rules = grouped ? (spec?.rules ?? []) : spec ? [spec] : []
+  return {
+    joiner: spec?.op === 'any' || spec?.op === 'or' ? '或' : '且',
+    items: rules.map((rule) => ruleSummary(rule, indicators)),
+  }
+}

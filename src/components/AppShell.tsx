@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { Breadcrumbs } from './Breadcrumbs'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuModel } from '../sideMenu'
 
 const tabs = [
   { to: '/', label: '行情', end: true },
-  { to: '/strategies', label: '策略', end: true },
+  { to: '/strategies', label: '策略', end: false },
   { to: '/backtest', label: '回测', end: true },
   { to: '/reports', label: '报告', end: false },
 ]
@@ -80,9 +81,12 @@ function matches(item: SideMenuItem, query: string): boolean {
   return text.includes(query)
 }
 
-function SideMenu({ menu }: { menu: SideMenuModel }) {
-  const [search, setSearch] = useState('')
-  const [group, setGroup] = useState('')
+type Filter = { search: string; group: string }
+
+function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Filter; setFilter: (f: Filter) => void }) {
+  const { search, group } = filter
+  const setSearch = (value: string) => setFilter({ search: value, group })
+  const setGroup = (value: string) => setFilter({ search, group: value })
   const groups = [...new Set(menu.items.map((item) => item.group).filter((item): item is string => !!item))]
   const query = search.trim().toLowerCase()
   const items = menu.items.filter((item) => (!group || item.group === group) && (!query || matches(item, query)))
@@ -152,8 +156,12 @@ function SideMenu({ menu }: { menu: SideMenuModel }) {
 }
 
 function ShellFrame() {
-  const { menu, mobileShowContent } = useSideMenuState()
+  const { menu, trail } = useSideMenuState()
   const { pathname } = useLocation()
+  const [filter, setFilter] = useState<Filter>({ search: '', group: '' })
+  const crumbs = trail.map((crumb) =>
+    crumb.group ? { ...crumb, onClick: () => setFilter({ search: '', group: crumb.group ?? '' }) } : crumb,
+  )
   const mainRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -162,7 +170,7 @@ function ShellFrame() {
   }, [pathname])
 
   return (
-    <div className={`shell${mobileShowContent ? '' : ' show-sider'}`}>
+    <div className="shell">
       <header className="shell-header">
         <div className="shell-header-inner">
           <div className="brand">
@@ -175,10 +183,16 @@ function ShellFrame() {
         </div>
       </header>
       <div className={menu ? 'shell-body' : 'shell-body no-sider'}>
-        {menu ? <SideMenu key={pathname.split('/')[1]} menu={menu} /> : null}
-        <main className="shell-main" ref={mainRef}>
-          <Outlet />
-        </main>
+        {menu ? <SideMenu key={pathname.split('/')[1]} menu={menu} filter={filter} setFilter={setFilter} /> : null}
+        <div className="shell-content">
+          <Breadcrumbs
+            trail={crumbs}
+            onSection={pathname === '/' ? () => setFilter({ search: '', group: '' }) : undefined}
+          />
+          <main className="shell-main" ref={mainRef}>
+            <Outlet />
+          </main>
+        </div>
       </div>
       <nav className="tabs tabs-mobile" aria-label="手机导航">
         <TabLinks />
