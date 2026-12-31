@@ -40,7 +40,11 @@ function SideItem({ item }: { item: SideMenuItem }) {
       <span className="sider-text">
         <span className="sider-label">
           {item.label}
-          {item.code ? <small>{item.code}</small> : null}
+          {item.code ? (
+            <small className={item.code.startsWith('/') ? undefined : 'joined'}>
+              {item.code.startsWith('/') ? item.code : `·${item.code}`}
+            </small>
+          ) : null}
         </span>
         {item.hint ? <span className="sider-hint">{item.hint}</span> : null}
       </span>

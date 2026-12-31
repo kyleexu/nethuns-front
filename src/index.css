@@ -410,6 +410,10 @@ button:disabled {
   font-size: 15px;
 }
 
+.sider-label small.joined {
+  margin-left: 0;
+}
+
 .sider-hint {
   color: var(--muted);
   font-size: 15px;

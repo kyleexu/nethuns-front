@@ -160,7 +160,7 @@ export function displaySymbol(symbol: string | null | undefined): string {
   if (!SYMBOL_NAMES[symbol]) {
     return `${name}${code}`
   }
-  return !code || name.toUpperCase().endsWith(code.toUpperCase()) ? name : `${name} ${code}`
+  return code ? `${name}·${code}` : name
 }
 
 export const MARKETS = ['美股', '港股', '加密货币'] as const
