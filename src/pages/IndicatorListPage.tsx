@@ -107,14 +107,16 @@ export function IndicatorListPage() {
                   <td className="row-actions">
                     <Link to={`/indicators/${item.id}`}>{t('查看')}</Link>
                     <Link to={`/indicators/${item.id}/edit`}>{t('编辑')}</Link>
-                    <button
-                      type="button"
-                      className="link-btn danger"
-                      disabled={deleting === item.id}
-                      onClick={() => remove(item)}
-                    >
-                      {t('删除')}
-                    </button>
+                    {item.builtin ? null : (
+                      <button
+                        type="button"
+                        className="link-btn danger"
+                        disabled={deleting === item.id}
+                        onClick={() => remove(item)}
+                      >
+                        {t('删除')}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -64,9 +64,11 @@ export function IndicatorDetailPage() {
               </div>
             </div>
             <div className="actions">
-              <button type="button" className="btn danger" onClick={remove}>
-                {t('删除')}
-              </button>
+              {indicator.builtin ? null : (
+                <button type="button" className="btn danger" onClick={remove}>
+                  {t('删除')}
+                </button>
+              )}
               <Link className="btn primary" to={`/indicators/${indicator.id}/edit`}>
                 {t('编辑')}
               </Link>

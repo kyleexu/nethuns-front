@@ -16,6 +16,7 @@ import type {
   SavedStrategy,
   StrategyWrite,
   SymbolInfo,
+  IndicatorChart,
   IndicatorSpec,
   IndicatorWrite,
 } from './types'
@@ -207,6 +208,24 @@ export async function deleteStrategy(id: string): Promise<void> {
   if (!response.ok) {
     throw new Error(await readError(response))
   }
+}
+
+export async function fetchIndicatorSeries(
+  symbol: string,
+  period: string,
+  start: string,
+  end: string,
+  ids: string[],
+): Promise<IndicatorChart[]> {
+  if (ids.length === 0) {
+    return []
+  }
+  const query = new URLSearchParams({ symbol, period, start, end, ids: ids.join(',') })
+  const response = await get(`/api/indicators/series?${query.toString()}`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as IndicatorChart[]
 }
 
 export async function fetchIndicators(): Promise<SavedIndicator[]> {

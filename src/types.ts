@@ -78,8 +78,16 @@ export type IndicatorWrite = {
 
 export type SavedIndicator = IndicatorWrite & {
   id: string
+  builtin?: boolean
   createdAt: number
   updatedAt: number
+}
+
+export type IndicatorChart = {
+  id: string
+  name: string
+  overlay: boolean
+  lines: IndicatorSeries[]
 }
 
 export type RuleSpec = {

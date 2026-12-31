@@ -1,18 +1,22 @@
 import { t, useLang } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
-import { MARKET_INDICATORS, type MarketIndicatorId } from '../marketIndicators'
+import type { SavedIndicator } from '../types'
 
 export function MarketIndicatorBar({
+  library,
   selected,
   onChange,
 }: {
-  selected: MarketIndicatorId[]
-  onChange: (next: MarketIndicatorId[]) => void
+  library: SavedIndicator[]
+  selected: string[]
+  onChange: (next: string[]) => void
 }) {
   useLang()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const labels = MARKET_INDICATORS.filter((item) => selected.includes(item.id)).map((item) => item.label)
+  const labels = library.filter((item) => selected.includes(item.id)).map((item) => item.name)
+  const raw = library.filter((item) => item.kind !== 'COMBO')
+  const combo = library.filter((item) => item.kind === 'COMBO')
 
   useEffect(() => {
     if (!open) {
@@ -36,7 +40,7 @@ export function MarketIndicatorBar({
     }
   }, [open])
 
-  function toggle(id: MarketIndicatorId) {
+  function toggle(id: string) {
     onChange(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])
   }
 
@@ -56,24 +60,40 @@ export function MarketIndicatorBar({
       {labels.length > 0 ? <span className="market-indicator-labels">{labels.join(' · ')}</span> : null}
       {open ? (
         <div className="indicator-menu" role="menu" aria-label={t('选择指标')}>
-          {MARKET_INDICATORS.map((item) => {
-            const checked = selected.includes(item.id)
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={checked}
-                className={checked ? 'active' : ''}
-                onClick={() => toggle(item.id)}
-              >
-                <span className="indicator-check" aria-hidden="true" />
-                {item.label}
-              </button>
-            )
-          })}
+          {raw.length > 0 ? <div className="indicator-menu-group">{t('原始指标')}</div> : null}
+          {raw.map((item) => (
+            <IndicatorChoice key={item.id} item={item} checked={selected.includes(item.id)} onToggle={toggle} />
+          ))}
+          {combo.length > 0 ? <div className="indicator-menu-group">{t('组合指标')}</div> : null}
+          {combo.map((item) => (
+            <IndicatorChoice key={item.id} item={item} checked={selected.includes(item.id)} onToggle={toggle} />
+          ))}
+          {library.length === 0 ? <div className="indicator-menu-empty">{t('还没有指标')}</div> : null}
         </div>
       ) : null}
     </div>
+  )
+}
+
+function IndicatorChoice({
+  item,
+  checked,
+  onToggle,
+}: {
+  item: SavedIndicator
+  checked: boolean
+  onToggle: (id: string) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      className={checked ? 'active' : ''}
+      onClick={() => onToggle(item.id)}
+    >
+      <span className="indicator-check" aria-hidden="true" />
+      {item.name}
+    </button>
   )
 }

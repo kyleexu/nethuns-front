@@ -1052,6 +1052,13 @@ input.num {
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
+.indicator-menu-group,
+.indicator-menu-empty {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: 13.75px;
+}
+
 .indicator-menu button {
   display: flex;
   align-items: center;

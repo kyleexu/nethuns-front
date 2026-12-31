@@ -1,6 +1,6 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
+import { fetchIndicatorSeries, fetchIndicators, fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { MarketIndicatorBar } from '../components/MarketIndicatorBar'
 import { PriceChart } from '../components/PriceChart'
 import { EmptyState, Loading, SymbolSelect } from '../components/ui'
@@ -16,15 +16,19 @@ import {
   signedClass,
   symbolParts,
 } from '../format'
-import { defaultRange, olderRange, periodLabel, quotePollMs, utcDayStart } from '../marketTime'
-import {
-  isMarketIndicatorId,
-  marketIndicatorSeries,
-  type MarketIndicatorId,
-} from '../marketIndicators'
+import { defaultRange, olderRange, periodLabel, quotePollMs, utcDayStart, yyyymmddUtc } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
-import type { Candle, IndicatorSeries, OrderRow, Quote, SymbolInfo } from '../types'
+import type { Candle, IndicatorChart, IndicatorSeries, OrderRow, Quote, SavedIndicator, SymbolInfo } from '../types'
+
+const LEGACY_INDICATORS: Record<string, string> = {
+  SMA: 'syssma20',
+  EMA: 'sysema20',
+  BOLL: 'sysboll20',
+  RSI: 'sysrsi14',
+  MACD: 'sysmacd',
+  ATR: 'sysatr14',
+}
 
 const OLDER_EMPTY_RETRIES = 12
 const NO_ORDERS: OrderRow[] = []
@@ -34,9 +38,11 @@ export function MarketPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [symbol, setSymbol] = useState(() => readPref('market.symbol', 'QQQUSD'))
   const [period, setPeriod] = useState(() => readPref('market.period', '1d'))
-  const [indicators, setIndicators] = useState<MarketIndicatorId[]>(() =>
-    readPref<string[]>('market.indicators', []).filter(isMarketIndicatorId),
+  const [indicators, setIndicators] = useState<string[]>(() =>
+    readPref<string[]>('market.indicators', []).map((id) => LEGACY_INDICATORS[id] ?? id),
   )
+  const [library, setLibrary] = useState<SavedIndicator[]>([])
+  const [charts, setCharts] = useState<IndicatorChart[]>([])
   const [quote, setQuote] = useState<Quote | null>(null)
   const [candles, setCandles] = useState<Candle[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -53,6 +59,52 @@ export function MarketPage() {
     writePref('market.period', period)
     writePref('market.indicators', indicators)
   }, [symbol, period, indicators])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchIndicators()
+      .then((items) => {
+        if (!cancelled) {
+          setLibrary(items)
+          setIndicators((current) => current.filter((id) => items.some((item) => item.id === id)))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLibrary([])
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (candles.length === 0 || indicators.length === 0) {
+      setCharts([])
+      return
+    }
+    let cancelled = false
+    const start = yyyymmddUtc(candles[0].t)
+    const end = yyyymmddUtc(candles[candles.length - 1].t)
+    const timer = window.setTimeout(() => {
+      fetchIndicatorSeries(symbol, period, start, end, indicators)
+        .then((items) => {
+          if (!cancelled) {
+            setCharts(items)
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setCharts([])
+          }
+        })
+    }, 200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [candles, indicators, symbol, period])
 
   const activeSymbol = symbols.find((item) => item.symbol === symbol)
   const periods = activeSymbol?.periods ?? []
@@ -350,9 +402,8 @@ export function MarketPage() {
     activeCandle && activeCandle.open ? ((activeCandle.high - activeCandle.low) / activeCandle.open) * 100 : null
   const maValues = [5, 10, 20].map((periodSize) => movingAverageAt(candles, activeIndex, periodSize))
   const barClass = activeCandle ? signedClass(activeCandle.close - activeCandle.open) : ''
-  const indicatorSeries = useMemo(() => marketIndicatorSeries(candles, indicators), [candles, indicators])
-  const overlays = indicatorSeries.filter((item) => isOverlay(item.name))
-  const panes = groupPanes(indicatorSeries.filter((item) => !isOverlay(item.name)))
+  const overlays = charts.filter((item) => item.overlay).flatMap((item) => item.lines)
+  const panes = charts.filter((item) => !item.overlay).map((item) => item.lines)
   const overlayValue = (item: IndicatorSeries) => {
     const point = activeCandle ? item.values.find((value) => value.t === activeCandle.t) : item.values[item.values.length - 1]
     return point?.v
@@ -459,7 +510,7 @@ export function MarketPage() {
               showMa
               overlays={overlays}
               panes={panes}
-              paneBar={<MarketIndicatorBar selected={indicators} onChange={setIndicators} />}
+              paneBar={<MarketIndicatorBar library={library} selected={indicators} onChange={setIndicators} />}
               volumeBar={activeCandle ? <>{t('成交量')} {formatVolume(activeCandle.volume)}</> : null}
             />
           </div>
@@ -511,22 +562,6 @@ function mergeLiveCandle(candles: Candle[], next: Candle, period: string): Candl
 
 function sameUtcDay(left: number, right: number): boolean {
   return Math.floor(left / 86_400_000) === Math.floor(right / 86_400_000)
-}
-
-function isOverlay(name: string): boolean {
-  return /^(SMA|EMA|BOLL)/i.test(name)
-}
-
-function groupPanes(items: IndicatorSeries[]): IndicatorSeries[][] {
-  const groups: IndicatorSeries[][] = []
-  for (const item of items) {
-    if (item.name.includes('MACD') && groups[groups.length - 1]?.[0]?.name.includes('MACD')) {
-      groups[groups.length - 1].push(item)
-      continue
-    }
-    groups.push([item])
-  }
-  return groups
 }
 
 function movingAverageAt(candles: Candle[], index: number, period: number): number | null {
