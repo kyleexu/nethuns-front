@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
+import { useState, type DragEvent } from 'react'
 import {
   appendOperator,
   conditionsOf,
@@ -236,35 +236,7 @@ function ExprEditor({
   onChange: (tokens: ExprToken[]) => void
 }) {
   const [overGap, setOverGap] = useState<number | null>(null)
-  const [rowBreaks, setRowBreaks] = useState<number[]>([])
-  const exprRef = useRef<HTMLDivElement>(null)
   const conditionCount = conditionsOf(tokens).length
-
-  useLayoutEffect(() => {
-    const root = exprRef.current
-    if (!root) {
-      return
-    }
-    const node = root
-    function measure() {
-      const items = [...node.querySelectorAll<HTMLElement>('[data-expr-index]')]
-      const next: number[] = []
-      for (let i = 1; i < items.length; i += 1) {
-        const previous = items[i - 1].getBoundingClientRect()
-        const current = items[i].getBoundingClientRect()
-        if (current.top > previous.bottom - 1) {
-          next.push(Number(items[i].dataset.exprIndex))
-        }
-      }
-      setRowBreaks((breaks) =>
-        breaks.length === next.length && breaks.every((value, index) => value === next[index]) ? breaks : next,
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [tokens])
   const fallback = indicators[0]?.id ?? 'close'
   const fresh = () => defaultCondition('gt', fallback, '0')
 
@@ -349,7 +321,6 @@ function ExprEditor({
         </div>
       </div>
       <div
-        ref={exprRef}
         className={[
           'expr',
           overGap === tokens.length ? 'over-end' : '',
@@ -373,7 +344,6 @@ function ExprEditor({
           token.kind === 'cond' ? (
             <ConditionRow
               key={token.id}
-              index={index}
               rule={token.rule}
               refs={refs}
               indicators={indicators}
@@ -388,7 +358,6 @@ function ExprEditor({
             <span
               className="expr-op"
               key={`${token.kind}-${index}`}
-              data-expr-index={index}
               draggable
               onDragStart={(event) => startTokenDrag(index, event)}
               onDragOver={(event) => {
@@ -413,7 +382,6 @@ function ExprEditor({
               key={`${token.kind}-${index}`}
               type="button"
               className="expr-paren"
-              data-expr-index={index}
               draggable
               aria-label={t('删除括号')}
               title={t('删除括号')}
@@ -429,7 +397,6 @@ function ExprEditor({
               {token.kind === 'lparen' ? '(' : ')'}
             </button>
           ),
-          rowBreaks.includes(index + 1) ? <div key={`break-${index + 1}`} className="expr-break" aria-hidden="true" /> : null,
           <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
         ])}
       </div>
@@ -468,7 +435,6 @@ function ExprGap({
 }
 
 function ConditionRow({
-  index,
   rule,
   refs,
   indicators,
@@ -479,7 +445,6 @@ function ConditionRow({
   onDropAfter,
   onOverAfter,
 }: {
-  index: number
   rule: ConditionDraft
   refs: string[]
   indicators: IndicatorSpec[]
@@ -493,7 +458,6 @@ function ConditionRow({
   return (
     <div
       className="row expr-cond"
-      data-expr-index={index}
       onDragOver={(event) => {
         event.preventDefault()
         event.stopPropagation()
