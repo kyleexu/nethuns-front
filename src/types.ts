@@ -59,17 +59,27 @@ export type RuleSpec = {
   right?: string | number
 }
 
-export type BacktestSubmit = {
-  symbol: string
-  startDate: string
-  endDate: string
-  period: string
-  strategy: string
+export type StrategyWrite = {
+  name: string
   indicators: IndicatorSpec[]
   entry: RuleSpec
   exit: RuleSpec
   stopLossPct?: number
   takeProfitPct?: number
+}
+
+export type SavedStrategy = StrategyWrite & {
+  id: string
+  createdAt: number
+  updatedAt: number
+}
+
+export type BacktestSubmit = {
+  strategyId: string
+  symbol: string
+  startDate: string
+  endDate: string
+  period: string
 }
 
 export type ReportSummary = {

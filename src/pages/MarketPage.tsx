@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
 import { displayPair, formatNumber, formatPct, priceDigits, signedClass } from '../format'
+import { useSideMenu } from '../sideMenu'
 import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import type { Candle, Quote, SymbolInfo } from '../types'
 
@@ -22,6 +23,34 @@ export function MarketPage() {
   const [hoverCandle, setHoverCandle] = useState<Candle | null>(null)
   const range = useMemo(() => defaultRange(period), [period])
   const visibleSymbols = symbols.filter((item) => source === 'ALL' || item.source === source)
+  const activeSymbol = symbols.find((item) => item.symbol === symbol)
+
+  useSideMenu(
+    {
+      title: '交易对',
+      empty: '暂无交易对',
+      items: [
+        { key: 'src-ALL', label: '全部', group: '来源', active: source === 'ALL', onClick: () => setSource('ALL') },
+        { key: 'src-FUTU', label: '富途', group: '来源', active: source === 'FUTU', onClick: () => setSource('FUTU') },
+        {
+          key: 'src-BINANCE',
+          label: '币安',
+          group: '来源',
+          active: source === 'BINANCE',
+          onClick: () => setSource('BINANCE'),
+        },
+        ...visibleSymbols.map((item) => ({
+          key: item.symbol,
+          label: displayPair(item.base, item.quote),
+          hint: item.source,
+          group: '标的',
+          active: item.symbol === symbol,
+          onClick: () => setSymbol(item.symbol),
+        })),
+      ],
+    },
+    [source, symbol, symbols],
+  )
   const historyKey = `${symbol}-${period}-${range.start}-${range.end}`
   const historyKeyRef = useRef('')
   const pendingCandleRef = useRef<Candle | null>(null)
@@ -303,6 +332,9 @@ export function MarketPage() {
                 ))}
               </select>
             </label>
+            <div className="market-symbol-label">
+              {activeSymbol ? displayPair(activeSymbol.base, activeSymbol.quote) : symbol}
+            </div>
           </div>
           {quote ? (
             <div className="market-last">

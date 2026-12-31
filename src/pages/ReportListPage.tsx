@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchReports } from '../api'
 import { formatDate, formatPct, signedClass } from '../format'
+import { useSideMenu } from '../sideMenu'
 import type { ReportSummary } from '../types'
 
 export function ReportListPage() {
@@ -32,6 +33,20 @@ export function ReportListPage() {
       cancelled = true
     }
   }, [])
+
+  useSideMenu(
+    {
+      title: '报告列表',
+      empty: '还没有报告',
+      items: reports.map((report) => ({
+        key: report.id,
+        label: `${report.symbol || '未知标的'} ${formatPct(report.returnPct)}`,
+        hint: report.exportedAt || `${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`,
+        to: `/reports/${report.id}`,
+      })),
+    },
+    [reports],
+  )
 
   return (
     <div className="page">

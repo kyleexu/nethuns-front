@@ -6,6 +6,8 @@ import type {
   KlineResponse,
   Quote,
   ReportSummary,
+  SavedStrategy,
+  StrategyWrite,
   SymbolInfo,
 } from './types'
 
@@ -116,6 +118,47 @@ export async function fetchBacktest(id: string): Promise<BacktestJob> {
     throw new Error(await readError(response))
   }
   return (await response.json()) as BacktestJob
+}
+
+export async function fetchStrategies(): Promise<SavedStrategy[]> {
+  const response = await fetch('/api/strategies')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedStrategy[]
+}
+
+export async function createStrategy(body: StrategyWrite): Promise<SavedStrategy> {
+  const response = await fetch('/api/strategies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedStrategy
+}
+
+export async function updateStrategy(id: string, body: StrategyWrite): Promise<SavedStrategy> {
+  const response = await fetch(`/api/strategies/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedStrategy
+}
+
+export async function deleteStrategy(id: string): Promise<void> {
+  const response = await fetch(`/api/strategies/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
 }
 
 export async function submitBacktest(body: BacktestSubmit): Promise<BacktestJob> {

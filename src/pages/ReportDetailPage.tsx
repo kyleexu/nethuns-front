@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchReport } from '../api'
+import { fetchReport, fetchReports } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { formatDate, formatNumber, formatPct, signedClass } from '../format'
-import type { BacktestReport } from '../types'
+import { useSideMenu } from '../sideMenu'
+import type { BacktestReport, ReportSummary } from '../types'
 
 function reportSubtitle(report: BacktestReport | null): string {
   if (!report) {
@@ -17,8 +18,32 @@ function reportSubtitle(report: BacktestReport | null): string {
 export function ReportDetailPage() {
   const { id } = useParams()
   const [report, setReport] = useState<BacktestReport | null>(null)
+  const [reports, setReports] = useState<ReportSummary[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchReports()
+      .then(setReports)
+      .catch(() => {
+        setReports([])
+      })
+  }, [])
+
+  useSideMenu(
+    {
+      title: '报告列表',
+      empty: '还没有报告',
+      items: reports.map((item) => ({
+        key: item.id,
+        label: `${item.symbol || '未知标的'} ${formatPct(item.returnPct)}`,
+        hint: item.exportedAt || `${formatDate(item.startDate)} ~ ${formatDate(item.endDate)}`,
+        to: `/reports/${item.id}`,
+        active: item.id === id,
+      })),
+    },
+    [reports, id],
+  )
 
   useEffect(() => {
     if (!id) {
