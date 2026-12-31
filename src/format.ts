@@ -87,6 +87,17 @@ export function signedClass(value: number | null | undefined): string {
 }
 
 const SYMBOL_NAMES: Record<string, string> = {
+  QQQUSD: '纳指100',
+  TQQQUSD: '三倍做多纳指',
+  SQQQUSD: '三倍做空纳指',
+  SPYUSD: '标普500',
+  AAPLUSD: '苹果',
+  MSFTUSD: '微软',
+  NVDAUSD: '英伟达',
+  TSLAUSD: '特斯拉',
+  AMZNUSD: '亚马逊',
+  GOOGLUSD: '谷歌',
+  METAUSD: 'Meta',
   HK00700HKD: '腾讯控股',
   HK09988HKD: '阿里巴巴',
   HK03690HKD: '美团',
@@ -99,6 +110,17 @@ const SYMBOL_NAMES: Record<string, string> = {
 }
 
 const SYMBOL_NAMES_EN: Record<string, string> = {
+  QQQUSD: 'Nasdaq-100',
+  TQQQUSD: 'UltraPro',
+  SQQQUSD: 'UltraPro Short',
+  SPYUSD: 'S&P 500',
+  AAPLUSD: 'Apple',
+  MSFTUSD: 'Microsoft',
+  NVDAUSD: 'NVIDIA',
+  TSLAUSD: 'Tesla',
+  AMZNUSD: 'Amazon',
+  GOOGLUSD: 'Alphabet',
+  METAUSD: 'Meta',
   HK00700HKD: 'Tencent',
   HK09988HKD: 'Alibaba',
   HK03690HKD: 'Meituan',
@@ -110,11 +132,21 @@ const SYMBOL_NAMES_EN: Record<string, string> = {
   HK02800HKD: 'Tracker Fund',
 }
 
+function stockCode(symbol: string): string {
+  if (symbol.startsWith('HK') && symbol.endsWith('HKD') && symbol.length > 5) {
+    return symbol.slice(2, 7)
+  }
+  if (symbol.endsWith('USD') && !symbol.endsWith('USDT') && symbol.length > 3) {
+    return symbol.slice(0, -3)
+  }
+  return symbol
+}
+
 /** Splits a symbol into a primary label and a secondary code or quote currency. */
 export function symbolParts(symbol: string): { name: string; code: string } {
   const name = SYMBOL_NAMES[symbol]
   if (name) {
-    return { name: getLang() === 'en' ? SYMBOL_NAMES_EN[symbol] : name, code: symbol.slice(2, 7) }
+    return { name: getLang() === 'en' ? SYMBOL_NAMES_EN[symbol] : name, code: stockCode(symbol) }
   }
   const quote = ['USDT', 'USD', 'HKD'].find((item) => symbol.endsWith(item) && symbol.length > item.length)
   return quote ? { name: symbol.slice(0, -quote.length), code: `/${quote}` } : { name: symbol, code: '' }
@@ -125,7 +157,10 @@ export function displaySymbol(symbol: string | null | undefined): string {
     return ''
   }
   const { name, code } = symbolParts(symbol)
-  return SYMBOL_NAMES[symbol] ? `${name} ${code}` : `${name}${code}`
+  if (!SYMBOL_NAMES[symbol]) {
+    return `${name}${code}`
+  }
+  return !code || name.toUpperCase().endsWith(code.toUpperCase()) ? name : `${name} ${code}`
 }
 
 export const MARKETS = ['美股', '港股', '加密货币'] as const
