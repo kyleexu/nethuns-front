@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { fetchBacktest, fetchBacktests, fetchReports, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
-import { EmptyState, ErrorNotice, Loading, SymbolOptions } from '../components/ui'
-import { displaySymbol, formatDate, formatRange, formatSignedPct, signedClass } from '../format'
-import { PERIOD_LABELS, PERIODS, periodLabel, recentRange, toApiDate } from '../marketTime'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { fetchBacktest, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
+import { Select } from '../components/Select'
+import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
+import { PERIOD_LABELS, PERIODS, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
 import { ruleSummary, strategySummary } from '../strategyDraft'
@@ -35,6 +35,7 @@ function errorText(err: unknown, fallback: string) {
 }
 
 export function BacktestPage() {
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const requested = params.get('strategy')
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
@@ -43,15 +44,15 @@ export function BacktestPage() {
     const saved = { ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }
     return requested ? { ...saved, strategyId: requested } : saved
   })
-  const [jobs, setJobs] = useState<BacktestJob[]>([])
-  const [returns, setReturns] = useState<Record<string, number | null>>({})
+  const [job, setJob] = useState<BacktestJob | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const selected = strategies.find((item) => item.id === form.strategyId) ?? strategies[0] ?? null
-  const activeIds = jobs.filter(isActive).map((job) => job.id).join(',')
+  const activeId = job && isActive(job) ? job.id : ''
+  const busy = submitting || !!activeId
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
 
@@ -76,14 +77,13 @@ export function BacktestPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchSymbols(), fetchStrategies(), fetchBacktests()])
-      .then(([nextSymbols, nextStrategies, nextJobs]) => {
+    Promise.all([fetchSymbols(), fetchStrategies()])
+      .then(([nextSymbols, nextStrategies]) => {
         if (cancelled) {
           return
         }
         setSymbols(nextSymbols)
         setStrategies(nextStrategies)
-        setJobs(nextJobs)
         setLoadError(null)
         setForm((current) =>
           nextSymbols.length > 0 && !nextSymbols.some((item) => item.symbol === current.symbol)
@@ -106,41 +106,34 @@ export function BacktestPage() {
     }
   }, [attempt])
 
-  const finished = jobs.filter((job) => job.reportId).length
   useEffect(() => {
-    if (finished === 0) {
-      return
-    }
-    fetchReports()
-      .then((items) => setReturns(Object.fromEntries(items.map((item) => [item.id, item.returnPct]))))
-      .catch(() => {
-        // Returns are supplementary here.
-      })
-  }, [finished])
-
-  useEffect(() => {
-    if (!activeIds) {
+    if (!activeId) {
       return
     }
     let cancelled = false
     const timer = window.setInterval(() => {
-      for (const id of activeIds.split(',')) {
-        fetchBacktest(id)
-          .then((job) => {
-            if (!cancelled) {
-              setJobs((current) => current.map((item) => (item.id === job.id ? job : item)))
-            }
-          })
-          .catch(() => {
-            // Try again on the next tick.
-          })
-      }
-    }, 1000)
+      fetchBacktest(activeId)
+        .then((next) => {
+          if (cancelled || isActive(next)) {
+            return
+          }
+          cancelled = true
+          setJob(next)
+          if (next.status === 'SUCCEEDED' && next.reportId) {
+            navigate(`/reports/${next.reportId}`)
+          } else {
+            setError(next.error ? `回测失败：${next.error}` : '回测失败，请重试')
+          }
+        })
+        .catch(() => {
+          // Try again on the next tick.
+        })
+    }, 800)
     return () => {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [activeIds])
+  }, [activeId, navigate])
 
   const days = Math.round((Date.parse(form.end) - Date.parse(form.start)) / 86_400_000)
   const rangeError = !form.start || !form.end ? '请选择起止日期' : days <= 0 ? '结束日期需要晚于开始日期' : ''
@@ -151,41 +144,19 @@ export function BacktestPage() {
   function changePeriod(period: string) {
     const options = RANGE_PRESETS[period] ?? RANGE_PRESETS['1d']
     const limit = options[options.length - 1][1]
-    const outOfRange = period !== '1d' ? !(days <= limit) : days < 90
+    const outOfRange = period !== '1d' ? !(days <= limit) : !(days >= options[0][1])
     patch(outOfRange ? { period, ...recentRange(options[Math.min(1, options.length - 1)][1]) } : { period })
-  }
-
-  function reuse(job: BacktestJob) {
-    let strategyId = form.strategyId
-    try {
-      const parsed = JSON.parse(job.paramsJson ?? '{}') as { strategyId?: string }
-      if (parsed.strategyId && strategies.some((item) => item.id === parsed.strategyId)) {
-        strategyId = parsed.strategyId
-      }
-    } catch {
-      // Keep the current strategy.
-    }
-    setForm({
-      strategyId,
-      symbol: job.symbol,
-      period: job.period,
-      start: formatDate(job.startDate),
-      end: formatDate(job.endDate),
-    })
-    setError(null)
-    document.querySelector('.shell-main')?.scrollTo({ top: 0, behavior: 'smooth' })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!selected || rangeError) {
+    if (!selected || rangeError || busy) {
       return
     }
     setSubmitting(true)
     setError(null)
     try {
-      const job = await submitBacktest({
+      const next = await submitBacktest({
         strategyId: selected.id,
         symbol: form.symbol,
         period: form.period,
@@ -193,7 +164,7 @@ export function BacktestPage() {
         endDate: toApiDate(form.end),
       })
       writePref('backtest.form', { ...form, strategyId: selected.id })
-      setJobs((current) => [job, ...current.filter((item) => item.id !== job.id)])
+      setJob(next)
     } catch (err: unknown) {
       setError(errorText(err, '提交回测失败'))
     } finally {
@@ -227,18 +198,13 @@ export function BacktestPage() {
       <div className="page-head">
         <h1 className={selected ? 'desktop-only' : ''}>{selected ? selected.name : '回测'}</h1>
         {selected ? (
-          <select
+          <Select
             className="mobile-only"
-            aria-label="策略"
+            label="策略"
             value={selected.id}
-            onChange={(event) => patch({ strategyId: event.target.value })}
-          >
-            {strategies.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            options={strategies.map((item) => ({ value: item.id, label: item.name }))}
+            onChange={(strategyId) => patch({ strategyId })}
+          />
         ) : null}
       </div>
 
@@ -269,22 +235,19 @@ export function BacktestPage() {
           </dl>
 
           <div className="backtest-form">
-            <label className="field">
+            <div className="field symbol-field">
               <span>标的</span>
-              <select value={form.symbol} onChange={(event) => patch({ symbol: event.target.value })}>
-                <SymbolOptions symbols={symbols} />
-              </select>
-            </label>
-            <label className="field">
+              <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
+            </div>
+            <div className="field">
               <span>周期</span>
-              <select value={form.period} onChange={(event) => changePeriod(event.target.value)}>
-                {PERIODS.map((item) => (
-                  <option key={item} value={item}>
-                    {PERIOD_LABELS[item]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <Select
+                label="周期"
+                value={form.period}
+                options={PERIODS.map((item) => ({ value: item, label: PERIOD_LABELS[item] }))}
+                onChange={changePeriod}
+              />
+            </div>
             <div className="field range-field">
               <span>时间范围</span>
               <div className="range-inputs">
@@ -322,13 +285,18 @@ export function BacktestPage() {
                 )
               })}
             </div>
-            <button type="submit" className="btn primary" disabled={submitting || !!rangeError}>
-              {submitting ? '提交中…' : '开始回测'}
+            <button type="submit" className="btn primary" disabled={busy || !!rangeError}>
+              {busy ? '回测中…' : '开始回测'}
             </button>
           </div>
           {rangeError ? <div className="form-hint neg">{rangeError}</div> : null}
           {tooLong ? (
             <div className="form-hint warn">币安单次最多取 1000 根 K 线，超出的后半段不会参与回测。</div>
+          ) : null}
+          {activeId ? (
+            <div className="form-hint muted" role="status">
+              正在回测，完成后会自动打开报告。
+            </div>
           ) : null}
           {error ? <ErrorNotice message={error} /> : null}
         </form>
@@ -344,59 +312,6 @@ export function BacktestPage() {
         </EmptyState>
       )}
 
-      <section className="section">
-        <div className="section-head">
-          <h2>回测记录</h2>
-        </div>
-        {jobs.length === 0 ? (
-          <EmptyState>还没有回测记录</EmptyState>
-        ) : (
-          <div className="table-scroll">
-            <table className="stack">
-              <thead>
-                <tr>
-                  <th>标的</th>
-                  <th>策略</th>
-                  <th>周期</th>
-                  <th>时间范围</th>
-                  <th className="right">收益率</th>
-                  <th className="right" aria-label="操作" />
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((job) => {
-                  const value = job.reportId ? returns[job.reportId] : null
-                  return (
-                    <tr key={job.id}>
-                      <td className="strong">{displaySymbol(job.symbol)}</td>
-                      <td>{job.strategy}</td>
-                      <td>{periodLabel(job.period)}</td>
-                      <td className="muted">{formatRange(job.startDate, job.endDate)}</td>
-                      <td className={`right ${signedClass(value)}`}>
-                        {job.status === 'SUCCEEDED' ? (
-                          formatSignedPct(value)
-                        ) : job.status === 'FAILED' ? (
-                          <span className="neg" title={job.error ?? ''}>
-                            失败{job.error ? `：${job.error}` : ''}
-                          </span>
-                        ) : (
-                          <span className="muted">{job.status === 'QUEUED' ? '排队中…' : '运行中…'}</span>
-                        )}
-                      </td>
-                      <td className="right row-actions">
-                        <button type="button" className="link-btn muted" onClick={() => reuse(job)}>
-                          复用
-                        </button>
-                        {job.reportId ? <Link to={`/reports/${job.reportId}`}>查看报告</Link> : null}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   )
 }

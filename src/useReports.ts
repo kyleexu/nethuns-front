@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchBacktests, fetchReports } from './api'
+import { fetchReports, fetchStrategies } from './api'
 import type { ReportSummary } from './types'
 
-export type ReportItem = ReportSummary & { strategy?: string; period?: string }
+/** `strategyKey` groups reports of one saved strategy even after it is renamed. */
+export type ReportItem = ReportSummary & { strategyKey: string }
 
 export function useReports() {
   const [reports, setReports] = useState<ReportItem[]>([])
@@ -12,17 +13,17 @@ export function useReports() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchReports(), fetchBacktests().catch(() => [])])
-      .then(([items, jobs]) => {
+    Promise.all([fetchReports(), fetchStrategies().catch(() => [])])
+      .then(([items, strategies]) => {
         if (cancelled) {
           return
         }
-        const byReport = new Map(jobs.filter((job) => job.reportId).map((job) => [job.reportId, job]))
+        const names = new Map(strategies.map((item) => [item.id, item.name]))
         setReports(
           items.map((item) => ({
             ...item,
-            strategy: byReport.get(item.id)?.strategy,
-            period: byReport.get(item.id)?.period,
+            strategy: (item.strategyId && names.get(item.strategyId)) || item.strategy,
+            strategyKey: item.strategyId || item.strategy || 'unknown',
           })),
         )
         setError(null)

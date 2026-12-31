@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
-import { EmptyState, Loading, SymbolOptions } from '../components/ui'
+import { EmptyState, Loading, SymbolSelect } from '../components/ui'
 import {
   displaySymbol,
   formatNumber,
@@ -334,15 +334,12 @@ export function MarketPage() {
     <div className="market-page">
       <section className="market-ticker">
         <div className="market-symbol-label">{displaySymbol(symbol)}</div>
-        <select
+        <SymbolSelect
           className="market-symbol-select"
+          symbols={symbols}
           value={symbol}
-          onChange={(event) => setSymbol(event.target.value)}
-          aria-label="标的"
-        >
-          {symbols.length === 0 ? <option value={symbol}>{displaySymbol(symbol)}</option> : null}
-          <SymbolOptions symbols={symbols} />
-        </select>
+          onChange={setSymbol}
+        />
         <div className={`market-last ${signedClass(quote?.change)}`.trim()}>
           <div className="market-price">{formatNumber(quote?.last, digits)}</div>
           {quote ? (

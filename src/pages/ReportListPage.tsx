@@ -1,36 +1,74 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Select, type SelectOption } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatRange, formatSignedPct, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
-import { useReports } from '../useReports'
+import { useReports, type ReportItem } from '../useReports'
+
+function filterOptions(all: string, reports: ReportItem[], pick: (item: ReportItem) => [string, string] | null) {
+  const counts = new Map<string, { label: string; count: number }>()
+  for (const item of reports) {
+    const picked = pick(item)
+    if (picked) {
+      const entry = counts.get(picked[0]) ?? { label: picked[1], count: 0 }
+      entry.count += 1
+      counts.set(picked[0], entry)
+    }
+  }
+  const options: SelectOption[] = [{ value: '', label: all }]
+  counts.forEach((entry, value) => options.push({ value, label: entry.label, hint: String(entry.count) }))
+  return options
+}
 
 export function ReportListPage() {
   const { reports, error, loading, retry } = useReports()
-  const [filter, setFilter] = useState('')
+  const [params, setParams] = useSearchParams()
   const [byReturn, setByReturn] = useState(false)
-  const symbols = [...new Set(reports.map((item) => item.symbol).filter((item): item is string => !!item))]
-  const visible = reports.filter((item) => !filter || item.symbol === filter)
+  const strategy = params.get('strategy') ?? ''
+  const symbol = params.get('symbol') ?? ''
+
+  const strategyOptions = filterOptions('全部策略', reports, (item) => [item.strategyKey, item.strategy || '未知策略'])
+  const symbolOptions = filterOptions('全部标的', reports, (item) =>
+    item.symbol ? [item.symbol, displaySymbol(item.symbol)] : null,
+  )
+  const visible = reports.filter(
+    (item) => (!strategy || item.strategyKey === strategy) && (!symbol || item.symbol === symbol),
+  )
   if (byReturn) {
     visible.sort((left, right) => (right.returnPct ?? -Infinity) - (left.returnPct ?? -Infinity))
+  }
+
+  function setFilter(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) {
+      next.set(key, value)
+    } else {
+      next.delete(key)
+    }
+    setParams(next, { replace: true })
   }
 
   return (
     <div className="page">
       <div className="page-head">
         <h1>报告</h1>
-        {reports.length > 1 ? (
+        {reports.length > 0 ? (
           <div className="actions">
-            {symbols.length > 1 ? (
-              <select aria-label="按标的筛选" value={filter} onChange={(event) => setFilter(event.target.value)}>
-                <option value="">全部标的</option>
-                {symbols.map((item) => (
-                  <option key={item} value={item}>
-                    {displaySymbol(item)}
-                  </option>
-                ))}
-              </select>
-            ) : null}
+            <Select
+              label="按策略筛选"
+              placeholder="全部策略"
+              value={strategy}
+              options={strategyOptions}
+              onChange={(value) => setFilter('strategy', value)}
+            />
+            <Select
+              label="按标的筛选"
+              placeholder="全部标的"
+              value={symbol}
+              options={symbolOptions}
+              onChange={(value) => setFilter('symbol', value)}
+            />
             <div className="segmented" role="group" aria-label="排序">
               <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>
                 最新
@@ -54,6 +92,17 @@ export function ReportListPage() {
           }
         >
           还没有报告
+        </EmptyState>
+      ) : null}
+      {reports.length > 0 && visible.length === 0 ? (
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+              清除筛选
+            </button>
+          }
+        >
+          没有符合条件的报告
         </EmptyState>
       ) : null}
 

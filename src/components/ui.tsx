@@ -1,21 +1,26 @@
 import type { ReactNode } from 'react'
 import { displaySymbol, groupSymbols } from '../format'
 import type { SymbolInfo } from '../types'
+import { Select } from './Select'
 
-export function SymbolOptions({ symbols }: { symbols: SymbolInfo[] }) {
-  return (
-    <>
-      {groupSymbols(symbols).map((group) => (
-        <optgroup key={group.market} label={group.market}>
-          {group.items.map((item) => (
-            <option key={item.symbol} value={item.symbol}>
-              {displaySymbol(item.symbol)}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </>
-  )
+export function SymbolSelect({
+  symbols,
+  value,
+  onChange,
+  className,
+}: {
+  symbols: SymbolInfo[]
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}) {
+  const options =
+    symbols.length === 0
+      ? [{ value, label: displaySymbol(value) }]
+      : groupSymbols(symbols).flatMap((group) =>
+          group.items.map((item) => ({ value: item.symbol, label: displaySymbol(item.symbol), group: group.market })),
+        )
+  return <Select label="标的" className={className} value={value} options={options} onChange={onChange} searchable />
 }
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {

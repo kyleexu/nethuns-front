@@ -48,6 +48,9 @@ export function StrategyDetailPage() {
               <button type="button" className="btn quiet danger" onClick={remove}>
                 删除
               </button>
+              <Link className="btn quiet" to={`/reports?strategy=${encodeURIComponent(strategy.id)}`}>
+                报告
+              </Link>
               <Link className="btn" to={`/strategies/${strategy.id}/edit`}>
                 编辑
               </Link>

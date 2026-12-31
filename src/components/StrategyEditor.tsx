@@ -16,6 +16,7 @@ import {
   type StrategyDraft,
 } from '../strategyDraft'
 import type { IndicatorSpec } from '../types'
+import { Select } from './Select'
 
 export function StrategyEditor({
   draft,
@@ -84,17 +85,12 @@ export function StrategyEditor({
         <div className="rows">
           {draft.indicators.map((item, index) => (
             <div className="row" key={item.id || index}>
-              <select
-                aria-label="指标类型"
+              <Select
+                label="指标类型"
                 value={item.type}
-                onChange={(event) => replaceIndicator(index, defaultIndicator(item.id, event.target.value))}
-              >
-                {INDICATOR_TYPES.map((type) => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
-                  </option>
-                ))}
-              </select>
+                options={[...INDICATOR_TYPES]}
+                onChange={(type) => replaceIndicator(index, defaultIndicator(item.id, type))}
+              />
               {item.type === 'MACD' ? (
                 <>
                   <NumberField label="快线" value={item.fast ?? 12} onChange={(fast) => updateIndicator(index, { fast })} />
@@ -106,17 +102,12 @@ export function StrategyEditor({
                   />
                 </>
               ) : item.type === 'PRICE' ? (
-                <select
-                  aria-label="价格类型"
+                <Select
+                  label="价格类型"
                   value={(item.source ?? 'CLOSE').toUpperCase()}
-                  onChange={(event) => updateIndicator(index, { source: event.target.value })}
-                >
-                  {Object.entries(PRICE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value.toUpperCase()}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                  options={Object.entries(PRICE_LABELS).map(([value, label]) => ({ value: value.toUpperCase(), label }))}
+                  onChange={(source) => updateIndicator(index, { source })}
+                />
               ) : (
                 <NumberField
                   label="周期"
@@ -132,15 +123,16 @@ export function StrategyEditor({
                 />
               ) : null}
               {item.type === 'SMA' || item.type === 'EMA' ? (
-                <label className="inline-field">
+                <div className="inline-field">
                   <span>基于</span>
                   <RefSelect
+                    label="计算来源"
                     value={item.source ?? 'close'}
                     refs={indicatorRefs(draft.indicators.slice(0, index))}
                     indicators={draft.indicators}
                     onChange={(source) => updateIndicator(index, { source })}
                   />
-                </label>
+                </div>
               ) : null}
               <RemoveButton label="删除指标" onClick={() => replaceIndicator(index, null)} />
             </div>
@@ -246,17 +238,12 @@ function RuleEditor({
               indicators={indicators}
               onChange={(left) => updateRule(index, { left })}
             />
-            <select
-              aria-label="关系"
+            <Select
+              label="关系"
               value={rule.type}
-              onChange={(event) => updateRule(index, { type: event.target.value })}
-            >
-              {RULE_TYPES.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              options={[...RULE_TYPES]}
+              onChange={(type) => updateRule(index, { type })}
+            />
             {rule.type === 'rising' || rule.type === 'falling' ? null : (
               <>
                 <RefSelect
@@ -305,27 +292,21 @@ function RefSelect({
   fixedOption,
   onChange,
 }: {
-  label?: string
+  label: string
   value: string
   refs: string[]
   indicators: IndicatorSpec[]
   fixedOption?: string
   onChange: (value: string) => void
 }) {
-  const option = (ref: string) => (
-    <option key={ref} value={ref}>
-      {refLabel(ref, indicators)}
-    </option>
-  )
-  const custom = refs.filter((ref) => !PRICE_LABELS[ref])
-  return (
-    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-      {fixedOption ? <option value="">{fixedOption}</option> : null}
-      {value && !refs.includes(value) ? option(value) : null}
-      {custom.length > 0 ? <optgroup label="指标">{custom.map(option)}</optgroup> : null}
-      <optgroup label="行情">{refs.filter((ref) => PRICE_LABELS[ref]).map(option)}</optgroup>
-    </select>
-  )
+  const option = (ref: string, group?: string) => ({ value: ref, label: refLabel(ref, indicators), group })
+  const options = [
+    ...(fixedOption ? [{ value: '', label: fixedOption }] : []),
+    ...(value && !refs.includes(value) ? [option(value)] : []),
+    ...refs.filter((ref) => !PRICE_LABELS[ref]).map((ref) => option(ref, '指标')),
+    ...refs.filter((ref) => PRICE_LABELS[ref]).map((ref) => option(ref, '行情')),
+  ]
+  return <Select label={label} value={value} options={options} onChange={onChange} />
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {

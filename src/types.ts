@@ -97,6 +97,9 @@ export type ReportSummary = {
   orderCount: number | null
   exportedAt: string | null
   modifiedAt: number
+  strategy?: string | null
+  strategyId?: string | null
+  period?: string | null
 }
 
 export type Candle = {
