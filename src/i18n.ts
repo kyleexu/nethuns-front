@@ -63,6 +63,7 @@ const EN = {
   '或': 'or',
   '且': 'and',
   '指标': 'Indicators',
+  '选择指标': 'Choose indicators',
   '指标类型': 'Indicator type',
   '快线': 'Fast',
   '慢线': 'Slow',

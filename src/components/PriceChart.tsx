@@ -1,5 +1,5 @@
 import { t, useLang } from '../i18n'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -33,6 +33,8 @@ type Props = {
   overlays?: IndicatorSeries[]
   panes?: IndicatorSeries[][]
   height?: number
+  paneBar?: ReactNode
+  volumeBar?: ReactNode
 }
 
 const EMPTY_SERIES: IndicatorSeries[] = []
@@ -47,10 +49,34 @@ const MA_PERIODS = [
 
 const VOLUME_PANE_HEIGHT = 140
 const MOBILE_VOLUME_PANE_HEIGHT = 105
+const INDICATOR_PANE_HEIGHT = 120
+const MOBILE_INDICATOR_PANE_HEIGHT = 96
 const PORTRAIT_LAYOUT = '(max-aspect-ratio: 4/5)'
 
 function volumePaneHeight() {
   return window.matchMedia(PORTRAIT_LAYOUT).matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
+}
+
+function indicatorPaneHeight() {
+  return window.matchMedia(PORTRAIT_LAYOUT).matches ? MOBILE_INDICATOR_PANE_HEIGHT : INDICATOR_PANE_HEIGHT
+}
+
+function applyPaneLayout(chart: IChartApi, indicatorCount: number, showVolume: boolean) {
+  const panes = chart.panes()
+  const total = panes.reduce((sum, pane) => sum + pane.getHeight(), 0)
+  if (total <= 0) {
+    return
+  }
+  const volume = showVolume ? volumePaneHeight() : 0
+  const indicators = indicatorCount * indicatorPaneHeight()
+  const price = Math.max(180, total - volume - indicators)
+  panes[0]?.setStretchFactor(price)
+  for (let index = 0; index < indicatorCount; index += 1) {
+    panes[index + 1]?.setStretchFactor(indicatorPaneHeight())
+  }
+  if (showVolume) {
+    panes[indicatorCount + 1]?.setStretchFactor(volume)
+  }
 }
 
 function pinVolumeBaseline(scale: IPriceScaleApi) {
@@ -100,16 +126,20 @@ export function PriceChart({
   overlays = EMPTY_SERIES,
   panes = EMPTY_PANES,
   height,
+  paneBar,
+  volumeBar,
 }: Props) {
   const lang = useLang()
+  const shellRef = useRef<HTMLDivElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const [pricePaneBottom, setPricePaneBottom] = useState(0)
+  const [volumePaneTop, setVolumePaneTop] = useState(0)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
   const maRefs = useRef<ISeriesApi<'Line'>[]>([])
   const overlayRefs = useRef<ISeriesApi<'Line'>[]>([])
   const paneRefs = useRef<ISeriesApi<'Line'>[]>([])
-  const paneSeriesRef = useRef<IndicatorSeries[]>([])
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const fittedTokenRef = useRef<string | null>(null)
   const fittedCountRef = useRef(0)
@@ -206,10 +236,9 @@ export function PriceChart({
     if (chartPanes.length > 0) {
       chart.panes()[0]?.setStretchFactor(3)
     }
-    paneSeriesRef.current = chartPanes.flat()
     chartPanes.forEach((group, index) => {
       chart.addPane()
-      const paneIndex = (showVolume ? 1 : 0) + index + 1
+      const paneIndex = index + 1
       const colorOffset = paneRefs.current.length
       group.forEach((item) => {
         const seriesIndex = paneRefs.current.length
@@ -252,6 +281,7 @@ export function PriceChart({
         requestAnimationFrame(attachLegend)
       }
     })
+    const volumePaneIndex = chartPanes.length + 1
     let stopVolumeLock = () => {}
     if (showVolume) {
       chart.addPane()
@@ -263,15 +293,18 @@ export function PriceChart({
           lastValueVisible: false,
           base: 0,
         },
-        1,
+        volumePaneIndex,
       )
       const volumeScale = volumeRef.current.priceScale()
       volumeScale.applyOptions({
         autoScale: true,
         scaleMargins: { top: 0.12, bottom: 0 },
       })
-      chart.panes()[1]?.setHeight(volumePaneHeight())
-      stopVolumeLock = lockVolumePane(chart, volumeScale)
+      chart.panes()[volumePaneIndex]?.setHeight(volumePaneHeight())
+      if (chartPanes.length > 0) {
+        applyPaneLayout(chart, chartPanes.length, true)
+      }
+      stopVolumeLock = lockVolumePane(chart, volumeScale, volumePaneIndex)
     }
     const onRange = (range: { from: number; to: number } | null) => {
       if (range && range.from <= 8) {
@@ -291,13 +324,32 @@ export function PriceChart({
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(onRange)
     chart.subscribeCrosshairMove(onCrosshair)
+    const measurePane = () => {
+      const shell = shellRef.current
+      const pricePane = chart.panes()[0]?.getHTMLElement()
+      if (!pricePane || !shell) {
+        return
+      }
+      const shellTop = shell.getBoundingClientRect().top
+      const nextPriceBottom = pricePane.getBoundingClientRect().bottom - shellTop
+      setPricePaneBottom((current) => (Math.abs(current - nextPriceBottom) < 1 ? current : nextPriceBottom))
+      const volumePane = showVolume ? chart.panes()[volumePaneIndex]?.getHTMLElement() : null
+      const nextVolumeTop = volumePane ? volumePane.getBoundingClientRect().top - shellTop : 0
+      setVolumePaneTop((current) => (Math.abs(current - nextVolumeTop) < 1 ? current : nextVolumeTop))
+    }
     const onResize = () => {
       if (showVolume) {
-        chart.panes()[1]?.setHeight(volumePaneHeight())
+        chart.panes()[volumePaneIndex]?.setHeight(volumePaneHeight())
+        if (chartPanes.length > 0) {
+          applyPaneLayout(chart, chartPanes.length, true)
+        }
       }
+      measurePane()
     }
     const observer = new ResizeObserver(onResize)
     observer.observe(container)
+    measurePane()
+    requestAnimationFrame(measurePane)
     window.addEventListener('resize', onResize)
     onReady?.(chart, series)
     return () => {
@@ -310,10 +362,11 @@ export function PriceChart({
       chartRef.current = null
       seriesRef.current = null
       volumeRef.current = null
+      setPricePaneBottom(0)
+      setVolumePaneTop(0)
       maRefs.current = []
       overlayRefs.current = []
       paneRefs.current = []
-      paneSeriesRef.current = []
       markersRef.current = null
     }
   }, [onReady, timeVisible, precision, showVolume, showMa, overlayKey, paneKey])
@@ -350,7 +403,7 @@ export function PriceChart({
         })),
       )
     })
-    paneSeriesRef.current.forEach((item, index) => {
+    panes.flat().forEach((item, index) => {
       paneRefs.current[index]?.setData(
         item.values.map((point) => ({
           time: toUtc(point.t),
@@ -366,7 +419,10 @@ export function PriceChart({
       })),
     )
     if (showVolume) {
-      chart.panes()[1]?.setHeight(volumePaneHeight())
+      chart.panes()[panes.length + 1]?.setHeight(volumePaneHeight())
+      if (panes.length > 0) {
+        applyPaneLayout(chart, panes.length, true)
+      }
       const volumeSeries = volumeRef.current
       if (volumeSeries) {
         pinVolumeBaseline(volumeSeries.priceScale())
@@ -395,11 +451,29 @@ export function PriceChart({
     firstTimeRef.current = candles[0]?.t ?? null
   }, [candles, orders, fitToken, showMa, showVolume, overlays, panes, onReady, timeVisible, precision, lang])
 
-  return <div className={className ? `chart ${className}` : 'chart'} style={height ? { height } : undefined} ref={containerRef} />
+  return (
+    <div
+      className={className ? `chart ${className}` : 'chart'}
+      style={height ? { height } : undefined}
+      ref={shellRef}
+    >
+      <div className="chart-canvas" ref={containerRef} />
+      {paneBar && pricePaneBottom > 0 ? (
+        <div className="chart-pane-bar" style={{ top: pricePaneBottom }}>
+          {paneBar}
+        </div>
+      ) : null}
+      {volumeBar && volumePaneTop > 0 ? (
+        <div className="chart-volume-bar" style={{ top: volumePaneTop }}>
+          {volumeBar}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
-function lockVolumePane(chart: IChartApi, scale: IPriceScaleApi): () => void {
-  const pane = chart.panes()[1]
+function lockVolumePane(chart: IChartApi, scale: IPriceScaleApi, paneIndex: number): () => void {
+  const pane = chart.panes()[paneIndex]
   const element = pane?.getHTMLElement()
   if (!element) {
     return () => {}

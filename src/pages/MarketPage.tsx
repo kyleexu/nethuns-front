@@ -1,6 +1,7 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
+import { MarketIndicatorBar } from '../components/MarketIndicatorBar'
 import { PriceChart } from '../components/PriceChart'
 import { EmptyState, Loading, SymbolSelect } from '../components/ui'
 import {
@@ -16,9 +17,14 @@ import {
   symbolParts,
 } from '../format'
 import { defaultRange, olderRange, periodLabel, quotePollMs, utcDayStart } from '../marketTime'
+import {
+  isMarketIndicatorId,
+  marketIndicatorSeries,
+  type MarketIndicatorId,
+} from '../marketIndicators'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
-import type { Candle, OrderRow, Quote, SymbolInfo } from '../types'
+import type { Candle, IndicatorSeries, OrderRow, Quote, SymbolInfo } from '../types'
 
 const OLDER_EMPTY_RETRIES = 12
 const NO_ORDERS: OrderRow[] = []
@@ -28,6 +34,9 @@ export function MarketPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [symbol, setSymbol] = useState(() => readPref('market.symbol', 'QQQUSD'))
   const [period, setPeriod] = useState(() => readPref('market.period', '1d'))
+  const [indicators, setIndicators] = useState<MarketIndicatorId[]>(() =>
+    readPref<string[]>('market.indicators', []).filter(isMarketIndicatorId),
+  )
   const [quote, setQuote] = useState<Quote | null>(null)
   const [candles, setCandles] = useState<Candle[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +51,8 @@ export function MarketPage() {
   useEffect(() => {
     writePref('market.symbol', symbol)
     writePref('market.period', period)
-  }, [symbol, period])
+    writePref('market.indicators', indicators)
+  }, [symbol, period, indicators])
 
   const activeSymbol = symbols.find((item) => item.symbol === symbol)
   const periods = activeSymbol?.periods ?? []
@@ -340,6 +350,13 @@ export function MarketPage() {
     activeCandle && activeCandle.open ? ((activeCandle.high - activeCandle.low) / activeCandle.open) * 100 : null
   const maValues = [5, 10, 20].map((periodSize) => movingAverageAt(candles, activeIndex, periodSize))
   const barClass = activeCandle ? signedClass(activeCandle.close - activeCandle.open) : ''
+  const indicatorSeries = useMemo(() => marketIndicatorSeries(candles, indicators), [candles, indicators])
+  const overlays = indicatorSeries.filter((item) => isOverlay(item.name))
+  const panes = groupPanes(indicatorSeries.filter((item) => !isOverlay(item.name)))
+  const overlayValue = (item: IndicatorSeries) => {
+    const point = activeCandle ? item.values.find((value) => value.t === activeCandle.t) : item.values[item.values.length - 1]
+    return point?.v
+  }
 
   return (
     <div className="market-page">
@@ -403,7 +420,7 @@ export function MarketPage() {
             {error ?? t('这段时间没有 K 线数据')}
           </EmptyState>
         ) : (
-          <div className="market-chart-stage">
+          <div className="market-chart-stage" style={{ ['--market-extra-panes' as string]: String(panes.length) }}>
             {loading ? <Loading /> : null}
             <div className="chart-legend">
               {activeCandle ? (
@@ -423,11 +440,15 @@ export function MarketPage() {
                     <span className="ma5">MA5 {formatNumber(maValues[0], digits)}</span>
                     <span className="ma10">MA10 {formatNumber(maValues[1], digits)}</span>
                     <span className="ma20">MA20 {formatNumber(maValues[2], digits)}</span>
+                    {overlays.map((item) => (
+                      <span key={item.name}>
+                        {item.name} {formatNumber(overlayValue(item), digits)}
+                      </span>
+                    ))}
                   </div>
                 </>
               ) : null}
             </div>
-            {activeCandle ? <div className="volume-legend">{t('成交量')} {formatVolume(activeCandle.volume)}</div> : null}
             <PriceChart
               key={historyKey}
               candles={candles}
@@ -440,6 +461,10 @@ export function MarketPage() {
               precision={digits}
               showVolume
               showMa
+              overlays={overlays}
+              panes={panes}
+              paneBar={<MarketIndicatorBar selected={indicators} onChange={setIndicators} />}
+              volumeBar={activeCandle ? <>{t('成交量')} {formatVolume(activeCandle.volume)}</> : null}
             />
           </div>
         )}
@@ -499,6 +524,22 @@ function QuoteStat({ label, value }: { label: string; value: string }) {
       <div className="value">{value}</div>
     </div>
   )
+}
+
+function isOverlay(name: string): boolean {
+  return /^(SMA|EMA|BOLL)/i.test(name)
+}
+
+function groupPanes(items: IndicatorSeries[]): IndicatorSeries[][] {
+  const groups: IndicatorSeries[][] = []
+  for (const item of items) {
+    if (item.name.includes('MACD') && groups[groups.length - 1]?.[0]?.name.includes('MACD')) {
+      groups[groups.length - 1].push(item)
+      continue
+    }
+    groups.push([item])
+  }
+  return groups
 }
 
 function movingAverageAt(candles: Candle[], index: number, period: number): number | null {
