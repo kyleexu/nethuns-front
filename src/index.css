@@ -1594,6 +1594,10 @@ form {
   color: var(--accent);
 }
 
+.form-hint.ok {
+  color: var(--up);
+}
+
 .formula-editor.nested {
   flex: 1 1 280px;
   min-width: 220px;

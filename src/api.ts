@@ -25,7 +25,7 @@ async function readError(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: string }
     if (body.error) {
-      return body.error
+      return translateApiError(body.error)
     }
   } catch {
     // Fall through to status text.
@@ -40,6 +40,35 @@ async function readError(response: Response): Promise<string> {
     return t('服务暂时不可用（{0}），请稍后重试', response.status)
   }
   return t('请求失败（{0}）', response.status)
+}
+
+function translateApiError(message: string): string {
+  if (message === 'indicator reference cycle' || message.startsWith('indicator reference cycle:')) {
+    const path = message.slice('indicator reference cycle'.length).replace(/^:\s*/, '')
+    return path ? t('指标循环引用：{0}', path) : t('指标存在循环引用')
+  }
+  if (message === 'indicator cannot reference itself') {
+    return t('组合指标不能引用自己')
+  }
+  if (message === 'indicator is not grounded in raw indicators') {
+    return t('指标最终没有落到原始指标上')
+  }
+  if (message === 'indicator not found') {
+    return t('这条指标不存在或已被删除')
+  }
+  if (message === 'formula is required') {
+    return t('请填写组合公式')
+  }
+  if (message === 'indicator name is required') {
+    return t('请填写指标名称')
+  }
+  if (message === 'combo indicator needs at least one input') {
+    return t('组合指标至少需要一个输入')
+  }
+  if (message.startsWith('invalid formula:')) {
+    return t('计算式不合法')
+  }
+  return message
 }
 
 // Reads are safe to repeat, so retry brief gateway failures.
@@ -266,6 +295,24 @@ export async function fetchIndicatorSnapshot(id: string): Promise<IndicatorSpec[
     throw new Error(await readError(response))
   }
   return (await response.json()) as IndicatorSpec[]
+}
+
+export type IndicatorCheck = {
+  ok: boolean
+  raw: { id: string; name: string }[]
+}
+
+export async function checkIndicator(body: IndicatorWrite, id?: string): Promise<IndicatorCheck> {
+  const query = id ? `?id=${encodeURIComponent(id)}` : ''
+  const response = await fetch(`/api/indicators/check${query}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as IndicatorCheck
 }
 
 export async function createIndicator(body: IndicatorWrite): Promise<SavedIndicator> {

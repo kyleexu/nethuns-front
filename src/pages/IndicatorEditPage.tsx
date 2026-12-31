@@ -1,7 +1,7 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createIndicator, fetchIndicators, updateIndicator } from '../api'
+import { checkIndicator, createIndicator, fetchIndicators, updateIndicator } from '../api'
 import { FormulaEditor } from '../components/FormulaEditor'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading } from '../components/ui'
@@ -51,7 +51,9 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
   )
   const [library, setLibrary] = useState<SavedIndicator[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [checkOk, setCheckOk] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -73,6 +75,7 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
 
   function patch(next: Partial<IndicatorDraft>) {
     setDraft((current) => ({ ...current, ...next }))
+    setCheckOk(null)
   }
 
   const refs = libraryFormulaRefs(library)
@@ -82,7 +85,7 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
     patch(bindLibraryFormula(next))
   }
 
-  async function save() {
+  function boundDraft() {
     const bound = draft.kind === 'COMBO' ? bindLibraryFormula(tokens) : null
     const next = bound ? { ...draft, ...bound } : draft
     const invalid =
@@ -97,8 +100,35 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
                 ? t('请在公式里选择指标')
                 : null
         : validateIndicatorDraft(next, indicator?.id, refs)
+    return { next, invalid }
+  }
+
+  async function check() {
+    const { next, invalid } = boundDraft()
     if (invalid) {
       setError(invalid)
+      setCheckOk(null)
+      return
+    }
+    setChecking(true)
+    setError(null)
+    setCheckOk(null)
+    try {
+      const result = await checkIndicator(toIndicatorWrite(next), indicator?.id)
+      const names = result.raw.map((item) => item.name).filter(Boolean)
+      setCheckOk(names.length ? t('检查通过，由这些原始指标承接：{0}', names.join('、')) : t('检查通过'))
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('检查指标失败'))
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  async function save() {
+    const { next, invalid } = boundDraft()
+    if (invalid) {
+      setError(invalid)
+      setCheckOk(null)
       return
     }
     setSaving(true)
@@ -130,13 +160,17 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
           <Link className="btn quiet" to={indicator ? `/indicators/${indicator.id}` : '/indicators'}>
             {t('取消')}
           </Link>
-          <button type="button" className="btn primary" onClick={save} disabled={saving}>
+          <button type="button" className="btn" onClick={check} disabled={checking || saving}>
+            {checking ? t('检查中…') : t('检查')}
+          </button>
+          <button type="button" className="btn primary" onClick={save} disabled={saving || checking}>
             {saving ? t('保存中…') : t('保存')}
           </button>
         </div>
       </div>
 
       {error ? <ErrorNotice message={error} /> : null}
+      {checkOk ? <p className="form-hint ok">{checkOk}</p> : null}
 
       {draft.kind === 'RAW' ? (
         <section className="section">
