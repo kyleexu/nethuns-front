@@ -209,8 +209,20 @@ function ShellFrame() {
   const section = pathname.split('/')[1] ?? ''
   const [filter, setFilter] = useState<Filter>({ search: '', group: '' })
   const [collapsed, setCollapsed] = useState(() => readPref('sider.collapsed', false))
+  const openSider = () => {
+    setCollapsed(false)
+    writePref('sider.collapsed', false)
+  }
   const crumbs = trail.map((crumb) =>
-    crumb.group ? { ...crumb, onClick: () => setFilter({ search: '', group: crumb.group ?? '' }) } : crumb,
+    crumb.group
+      ? {
+          ...crumb,
+          onClick: () => {
+            openSider()
+            setFilter({ search: '', group: crumb.group ?? '' })
+          },
+        }
+      : crumb,
   )
   const mainRef = useRef<HTMLElement | null>(null)
 
@@ -228,7 +240,7 @@ function ShellFrame() {
       <header className="shell-header">
         <div className="shell-header-inner">
           <div className="brand">
-            <img className="brand-mark" src="/logo.svg" alt="" width={28} height={28} />
+            <img className="brand-mark" src="/logo.png" alt="" />
             Nethuns
           </div>
           <nav className="tabs tabs-desktop" aria-label={t('主导航')}>
@@ -256,7 +268,14 @@ function ShellFrame() {
         <div className="shell-content">
           <Breadcrumbs
             trail={crumbs}
-            onSection={pathname === '/' ? () => setFilter({ search: '', group: '' }) : undefined}
+            onSection={
+              pathname === '/'
+                ? () => {
+                    openSider()
+                    setFilter({ search: '', group: '' })
+                  }
+                : undefined
+            }
           />
           <main className="shell-main" ref={mainRef}>
             <Outlet />

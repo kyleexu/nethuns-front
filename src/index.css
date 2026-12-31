@@ -152,7 +152,7 @@ button:disabled {
 
 .brand-mark {
   display: block;
-  width: 27.5px;
+  width: auto;
   height: 27.5px;
 }
 
