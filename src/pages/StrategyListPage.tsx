@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchStrategies } from '../api'
-import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { EllipsisCell, EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
 import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
 import type { SavedStrategy } from '../types'
@@ -60,7 +60,7 @@ export function StrategyListPage() {
   )
 
   return (
-    <div className="page">
+    <div className="page full">
       <div className="page-head">
         <h1>策略</h1>
         {strategies.length > 0 ? create : null}
@@ -96,14 +96,14 @@ export function StrategyListPage() {
             <tbody>
               {strategies.map((item) => (
                 <tr key={item.id}>
-                  <td className="strong wrap">
+                  <EllipsisCell className="strong" text={item.name}>
                     <Link className="plain-link" to={`/strategies/${item.id}`}>
                       {item.name}
                     </Link>
-                  </td>
-                  <td className="wrap">{strategySummary(item)}</td>
-                  <td className="wrap" data-label="买入">{ruleSummary(item.entry, item.indicators)}</td>
-                  <td className="wrap" data-label="卖出">{ruleSummary(item.exit, item.indicators)}</td>
+                  </EllipsisCell>
+                  <EllipsisCell text={strategySummary(item)} />
+                  <EllipsisCell label="买入" text={ruleSummary(item.entry, item.indicators)} />
+                  <EllipsisCell label="卖出" text={ruleSummary(item.exit, item.indicators)} />
                   <td className="muted" data-label="风控">{riskSummary(item)}</td>
                   <td className="muted">{formatDateTime(item.updatedAt)}</td>
                   <td className="right row-actions">

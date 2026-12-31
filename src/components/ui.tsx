@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { displaySymbol, groupSymbols } from '../format'
 import type { SymbolInfo } from '../types'
 import { Select } from './Select'
@@ -21,6 +22,48 @@ export function SymbolSelect({
           group.items.map((item) => ({ value: item.symbol, label: displaySymbol(item.symbol), group: group.market })),
         )
   return <Select label="标的" className={className} value={value} options={options} onChange={onChange} searchable />
+}
+
+/** Single-line table cell that truncates with an ellipsis and shows the full text on hover. */
+export function EllipsisCell({
+  text,
+  className = '',
+  label,
+  children,
+}: {
+  text: string
+  className?: string
+  label?: string
+  children?: ReactNode
+}) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [tip, setTip] = useState<{ left: number; top: number } | null>(null)
+
+  useEffect(() => {
+    if (!tip) {
+      return
+    }
+    const hide = () => setTip(null)
+    window.addEventListener('scroll', hide, true)
+    return () => window.removeEventListener('scroll', hide, true)
+  }, [tip])
+
+  function show() {
+    const node = ref.current
+    if (node && node.scrollWidth > node.clientWidth) {
+      const rect = node.getBoundingClientRect()
+      setTip({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 368)), top: rect.bottom + 6 })
+    }
+  }
+
+  return (
+    <td className={`ellipsis ${className}`.trim()} data-label={label}>
+      <span ref={ref} onMouseEnter={show} onMouseLeave={() => setTip(null)} onFocus={show} onBlur={() => setTip(null)}>
+        {children ?? text}
+      </span>
+      {tip ? createPortal(<div className="tooltip" role="tooltip" style={tip}>{text}</div>, document.body) : null}
+    </td>
+  )
 }
 
 export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
