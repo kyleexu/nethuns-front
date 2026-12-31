@@ -219,8 +219,6 @@ export type PaperStart = {
 
 export type ReportSummary = {
   id: string
-  fileName: string
-  relativePath: string
   symbol: string | null
   startDate: string | null
   endDate: string | null
