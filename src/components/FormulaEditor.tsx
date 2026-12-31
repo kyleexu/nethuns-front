@@ -13,9 +13,7 @@ import {
 import { Select } from './Select'
 
 const MODULES: { module: FormulaModule; label: MessageKey | string }[] = [
-  { module: 'ref', label: '输入' },
-  { module: 'num', label: '数值' },
-  { module: 'score', label: '分数' },
+  { module: 'ref', label: '指标' },
   { module: '+', label: '+' },
   { module: '-', label: '-' },
   { module: '*', label: '×' },
@@ -26,7 +24,7 @@ const MODULES: { module: FormulaModule; label: MessageKey | string }[] = [
 ]
 
 function moduleLabel(label: MessageKey | string): string {
-  return label === '输入' || label === '数值' || label === '分数' || label === '负号' ? t(label) : label
+  return label === '指标' || label === '负号' ? t(label) : label
 }
 
 export function FormulaEditor({
@@ -81,7 +79,7 @@ export function FormulaEditor({
               <button
                 key={item.module}
                 type="button"
-                className={item.module === 'ref' || item.module === 'score' ? 'expr-mod expr-mod-cond' : 'expr-mod'}
+                className={item.module === 'ref' ? 'expr-mod expr-mod-cond' : 'expr-mod'}
                 draggable
                 onClick={() => add(item.module)}
                 onDragStart={(event) => {
@@ -202,11 +200,13 @@ function FormulaTokenView({
         </button>
         {token.kind === 'ref' ? (
           <Select
-            label={t('输入')}
+            label={t('指标')}
             value={token.ref}
+            searchable
             options={[
+              { value: '', label: t('请选择') },
               ...(token.ref && !refs.some((item) => item.value === token.ref) ? [{ value: token.ref, label: token.ref }] : []),
-              ...refs.map((item) => ({ value: item.value, label: item.label })),
+              ...refs.map((item) => ({ value: item.value, label: item.label, group: item.group })),
             ]}
             onChange={(ref) => onChange({ ...token, ref })}
           />

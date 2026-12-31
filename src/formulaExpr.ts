@@ -13,7 +13,7 @@ export type FormulaToken =
 
 export type FormulaModule = 'ref' | 'num' | 'score' | 'neg' | 'lparen' | 'rparen' | '+' | '-' | '*' | '/'
 
-export type FormulaRef = { value: string; label: string }
+export type FormulaRef = { value: string; label: string; group?: string }
 
 let nextId = 1
 
@@ -23,30 +23,61 @@ function nid(prefix: string): string {
   return id
 }
 
-export function formulaRefs(inputs: IndicatorInput[], library: SavedIndicator[]): FormulaRef[] {
+export function libraryFormulaRefs(library: SavedIndicator[]): FormulaRef[] {
   const refs: FormulaRef[] = []
-  for (const input of inputs) {
-    const alias = input.alias.trim()
-    if (!alias) {
-      continue
-    }
-    const item = library.find((candidate) => candidate.id === input.indicatorId)
-    const name = item?.name ?? alias
-    refs.push({ value: alias, label: name })
-    if (item?.kind !== 'COMBO' && item?.type === 'MACD') {
-      refs.push({ value: `${alias}.signal`, label: `${name} ${t('信号线')}` }, { value: `${alias}.hist`, label: `${name} ${t('柱')}` })
-    }
-    if (item?.kind !== 'COMBO' && item?.type === 'BOLL') {
+  const ordered = [
+    ...library.filter((item) => item.kind !== 'COMBO'),
+    ...library.filter((item) => item.kind === 'COMBO'),
+  ]
+  for (const item of ordered) {
+    const group = item.kind === 'COMBO' ? t('组合指标') : t('原始指标')
+    refs.push({ value: item.id, label: item.name, group })
+    if (item.kind !== 'COMBO' && item.type === 'MACD') {
       refs.push(
-        { value: `${alias}.upper`, label: `${name} ${t('上轨')}` },
-        { value: `${alias}.lower`, label: `${name} ${t('下轨')}` },
+        { value: `${item.id}.signal`, label: `${item.name} ${t('信号线')}`, group },
+        { value: `${item.id}.hist`, label: `${item.name} ${t('柱')}`, group },
+      )
+    }
+    if (item.kind !== 'COMBO' && item.type === 'BOLL') {
+      refs.push(
+        { value: `${item.id}.upper`, label: `${item.name} ${t('上轨')}`, group },
+        { value: `${item.id}.lower`, label: `${item.name} ${t('下轨')}`, group },
       )
     }
   }
-  for (const [value, label] of Object.entries(PRICE_LABELS)) {
-    refs.push({ value, label: t(label) })
-  }
   return refs
+}
+
+export function tokensFromLibraryFormula(formula: string, inputs: IndicatorInput[]): FormulaToken[] {
+  const tokens = parseFormula(formula)
+  if (!tokens) {
+    return []
+  }
+  const aliasToId = new Map(inputs.map((item) => [item.alias.trim(), item.indicatorId]))
+  return mapFormulaRefs(tokens, (ref) => {
+    const id = indicatorIdOf(ref)
+    const mapped = aliasToId.get(id)
+    return mapped ? `${mapped}${formulaSuffix(ref)}` : ref
+  })
+}
+
+export function bindLibraryFormula(tokens: FormulaToken[]): { formula: string; inputs: IndicatorInput[] } {
+  const ids: string[] = []
+  for (const ref of refsUsed(tokens)) {
+    const id = indicatorIdOf(ref)
+    if (id && !ids.includes(id)) {
+      ids.push(id)
+    }
+  }
+  const aliasOf = new Map(ids.map((id, index) => [id, aliasAt(index)]))
+  const rewritten = mapFormulaRefs(tokens, (ref) => {
+    const alias = aliasOf.get(indicatorIdOf(ref))
+    return alias ? `${alias}${formulaSuffix(ref)}` : ref
+  })
+  return {
+    formula: formulaFromTokens(rewritten),
+    inputs: ids.map((id) => ({ alias: aliasOf.get(id) as string, indicatorId: id })),
+  }
 }
 
 export function emptyFormulaTokens(refs: FormulaRef[]): FormulaToken[] {
@@ -69,7 +100,7 @@ export function formulaValid(tokens: FormulaToken[], refs: FormulaRef[]): boolea
     return false
   }
   const allowed = new Set(refs.map((item) => item.value))
-  return refsUsed(tokens).every((ref) => allowed.has(ref)) && windowsValid(tokens) && numbersValid(tokens)
+  return refsUsed(tokens).every((ref) => ref && allowed.has(ref)) && windowsValid(tokens) && numbersValid(tokens)
 }
 
 export function insertFormulaToken(tokens: FormulaToken[], gap: number, token: FormulaToken): FormulaToken[] {
@@ -108,8 +139,7 @@ export function updateFormulaToken(tokens: FormulaToken[], id: string, patch: Pa
 
 export function newFormulaToken(module: FormulaModule, refs: FormulaRef[]): FormulaToken {
   if (module === 'ref') {
-    const first = refs.find((item) => !PRICE_LABELS[item.value]) ?? refs[0]
-    return { kind: 'ref', id: nid('r'), ref: first?.value ?? '' }
+    return { kind: 'ref', id: nid('r'), ref: refs[0]?.value ?? '' }
   }
   if (module === 'num') {
     return { kind: 'num', id: nid('n'), value: '0' }
@@ -166,6 +196,35 @@ function serialize(tokens: FormulaToken[]): string {
     })
     .join('')
     .replace(/\s+/g, ' ')
+}
+
+function indicatorIdOf(ref: string): string {
+  const dot = ref.indexOf('.')
+  return dot < 0 ? ref : ref.slice(0, dot)
+}
+
+function formulaSuffix(ref: string): string {
+  const dot = ref.indexOf('.')
+  return dot < 0 ? '' : ref.slice(dot)
+}
+
+function aliasAt(index: number): string {
+  if (index < 26) {
+    return String.fromCharCode(97 + index)
+  }
+  return `v${index + 1}`
+}
+
+function mapFormulaRefs(tokens: FormulaToken[], map: (ref: string) => string): FormulaToken[] {
+  return tokens.map((token) => {
+    if (token.kind === 'ref') {
+      return { ...token, ref: map(token.ref) }
+    }
+    if (token.kind === 'score') {
+      return { ...token, inner: mapFormulaRefs(token.inner, map) }
+    }
+    return token
+  })
 }
 
 function refsUsed(tokens: FormulaToken[]): string[] {

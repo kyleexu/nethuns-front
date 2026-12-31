@@ -344,6 +344,7 @@ const EN = {
   '请填写指标名称': 'Enter an indicator name',
   '请选择指标类型': 'Select an indicator type',
   '请填写组合公式': 'Enter a combo formula',
+  '请在公式里选择指标': 'Choose an indicator in the formula',
   '组合指标至少需要一个输入': 'A combo indicator needs at least one input',
   '输入别名需要以字母开头': 'Input alias must start with a letter',
   '输入别名不能使用 {0}': 'Input alias cannot be {0}',

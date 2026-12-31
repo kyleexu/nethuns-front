@@ -6,16 +6,15 @@ import { FormulaEditor } from '../components/FormulaEditor'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading } from '../components/ui'
 import {
-  formulaFromTokens,
-  formulaRefs,
-  renameFormulaRefs,
-  tokensFromFormula,
+  bindLibraryFormula,
+  formulaValid,
+  libraryFormulaRefs,
+  tokensFromLibraryFormula,
   type FormulaToken,
 } from '../formulaExpr'
 import {
   draftFromIndicator,
   emptyIndicatorDraft,
-  nextAlias,
   rawSourceOptions,
   toIndicatorWrite,
   validateIndicatorDraft,
@@ -48,7 +47,7 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
     indicator ? draftFromIndicator(indicator) : emptyIndicatorDraft('COMBO'),
   )
   const [tokens, setTokens] = useState<FormulaToken[]>(() =>
-    indicator?.kind === 'COMBO' ? tokensFromFormula(indicator.formula ?? '', []) : [],
+    indicator?.kind === 'COMBO' ? tokensFromLibraryFormula(indicator.formula ?? '', indicator.inputs ?? []) : [],
   )
   const [library, setLibrary] = useState<SavedIndicator[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -76,15 +75,28 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
     setDraft((current) => ({ ...current, ...next }))
   }
 
-  const refs = formulaRefs(draft.inputs, library)
+  const refs = libraryFormulaRefs(library)
 
   function changeTokens(next: FormulaToken[]) {
     setTokens(next)
-    patch({ formula: formulaFromTokens(next) })
+    patch(bindLibraryFormula(next))
   }
 
   async function save() {
-    const invalid = validateIndicatorDraft(draft, indicator?.id, refs)
+    const bound = draft.kind === 'COMBO' ? bindLibraryFormula(tokens) : null
+    const next = bound ? { ...draft, ...bound } : draft
+    const invalid =
+      next.kind === 'COMBO'
+        ? !next.name.trim()
+          ? t('请填写指标名称')
+          : !bound?.formula
+            ? t('请填写组合公式')
+            : !formulaValid(tokens, refs)
+              ? t('计算式不合法')
+              : bound.inputs.length === 0
+                ? t('请在公式里选择指标')
+                : null
+        : validateIndicatorDraft(next, indicator?.id, refs)
     if (invalid) {
       setError(invalid)
       return
@@ -92,7 +104,7 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
     setSaving(true)
     setError(null)
     try {
-      const body = toIndicatorWrite(draft)
+      const body = toIndicatorWrite(next)
       const saved = indicator ? await updateIndicator(indicator.id, body) : await createIndicator(body)
       navigate(`/indicators/${saved.id}`, { replace: true })
     } catch (err: unknown) {
@@ -189,66 +201,10 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
           </div>
         </section>
       ) : (
-        <>
-          <section className="section">
-            <div className="section-head">
-              <h2>{t('输入')}</h2>
-            </div>
-            <div className="rows">
-              {draft.inputs.map((input, index) => (
-                <div className="row" key={index}>
-                  <label className="inline-field">
-                    <span>{t('别名')}</span>
-                    <input
-                      value={input.alias}
-                      onChange={(event) => {
-                        const alias = event.target.value
-                        const previous = input.alias
-                        patch({
-                          inputs: draft.inputs.map((item, row) => (row === index ? { ...item, alias } : item)),
-                        })
-                        changeTokens(renameFormulaRefs(tokens, previous.trim(), alias.trim()))
-                      }}
-                    />
-                  </label>
-                  <Select
-                    label={t('输入指标')}
-                    value={input.indicatorId}
-                    options={[
-                      { value: '', label: t('请选择') },
-                      ...library.map((item) => ({ value: item.id, label: item.name })),
-                    ]}
-                    onChange={(indicatorId) =>
-                      patch({
-                        inputs: draft.inputs.map((item, row) => (row === index ? { ...item, indicatorId } : item)),
-                      })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t('删除输入')}
-                    onClick={() => patch({ inputs: draft.inputs.filter((_, row) => row !== index) })}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => patch({ inputs: [...draft.inputs, { alias: nextAlias(draft.inputs), indicatorId: '' }] })}
-            >
-              {t('+ 添加输入')}
-            </button>
-            {library.length === 0 ? <p className="form-hint">{t('请先保存至少一个原始指标或组合指标')}</p> : null}
-          </section>
-          <section className="section">
-            <FormulaEditor tokens={tokens} refs={refs} onChange={changeTokens} />
-            <p className="form-hint">{t('分数会把计算结果换成 0 到 100。窗口至少为 2。')}</p>
-          </section>
-        </>
+        <section className="section">
+          <FormulaEditor tokens={tokens} refs={refs} onChange={changeTokens} />
+          {library.length === 0 ? <p className="form-hint">{t('请先保存至少一个原始指标或组合指标')}</p> : null}
+        </section>
       )}
     </>
   )
