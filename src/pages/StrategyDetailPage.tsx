@@ -50,9 +50,6 @@ export function StrategyDetailPage() {
               <button type="button" className="btn danger" onClick={remove}>
                 {t('删除')}
               </button>
-              <Link className="btn" to={`/backtests?strategy=${encodeURIComponent(strategy.id)}`}>
-                {t('回测')}
-              </Link>
               <Link className="btn" to={`/strategies/${strategy.id}/edit`}>
                 {t('编辑')}
               </Link>
