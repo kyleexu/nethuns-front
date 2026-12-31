@@ -140,6 +140,7 @@ const EN = {
   '低': 'L',
   '振幅': 'Range',
   '成交量': 'Volume',
+  '成交额': 'Turnover',
   '重新加载': 'Reload',
   '涨跌': 'Chg',
   '超额 {0}': 'Excess {0}',

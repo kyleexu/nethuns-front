@@ -5,6 +5,23 @@ function missing(value: number | null | undefined): value is null | undefined {
   return value === null || value === undefined || !Number.isFinite(Number(value))
 }
 
+export function formatVolume(value: number | null | undefined): string {
+  if (missing(value)) {
+    return '-'
+  }
+  const amount = Number(value)
+  if (amount >= 1_000_000_000) {
+    return `${(amount / 1_000_000_000).toFixed(2)}B`
+  }
+  if (amount >= 1_000_000) {
+    return `${(amount / 1_000_000).toFixed(2)}M`
+  }
+  if (amount >= 1_000) {
+    return `${(amount / 1_000).toFixed(2)}K`
+  }
+  return formatNumber(amount, amount >= 1 ? 2 : 4)
+}
+
 export function formatNumber(value: number | null | undefined, digits = 2): string {
   if (missing(value)) {
     return '-'

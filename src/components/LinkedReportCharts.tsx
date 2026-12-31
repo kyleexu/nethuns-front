@@ -2,7 +2,7 @@ import { t, useLang, type Lang, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { SERIES_COLORS, syncChartCrosshairs, syncChartTimeScales } from '../chartSync'
-import { formatNumber } from '../format'
+import { formatNumber, formatVolume } from '../format'
 import type { Candle, IndicatorSeries, OrderRow, SeriesPoint } from '../types'
 import { EquityChart } from './EquityChart'
 import { PriceChart } from './PriceChart'
@@ -82,6 +82,7 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
     [indicators, lang],
   )
   const at = hovered?.t
+  const activeCandle = hovered ?? candles[candles.length - 1]
   const valueAt = (points: { t: number; v: number }[]) =>
     (at == null ? points[points.length - 1] : points.find((point) => point.t === at))?.v
   const priceRef = useRef<{ chart: IChartApi; series: ISeriesApi<'Candlestick'> } | null>(null)
@@ -170,19 +171,15 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
       <div className="chart-block">
         <div className="chart-head">
           <h2>{t('K 线与成交')}</h2>
-          <span className="key">{t('收')} {formatNumber((hovered ?? candles[candles.length - 1])?.close, precision)}</span>
+          <span className="key">{t('开')} {formatNumber(activeCandle?.open, precision)}</span>
+          <span className="key">{t('收')} {formatNumber(activeCandle?.close, precision)}</span>
+          <span className="key">{t('高')} {formatNumber(activeCandle?.high, precision)}</span>
+          <span className="key">{t('低')} {formatNumber(activeCandle?.low, precision)}</span>
+          <span className="key">{t('成交量')} {formatVolume(activeCandle?.volume)}</span>
+          <span className="key">{t('成交额')} {formatVolume(activeCandle ? activeCandle.close * activeCandle.volume : null)}</span>
           {overlays.map((item, index) => (
             <span className="key" key={index} style={{ color: SERIES_COLORS[index % SERIES_COLORS.length] }}>
               {item.name} {formatNumber(valueAt(item.values), precision)}
-            </span>
-          ))}
-          {panes.flat().map((item, index) => (
-            <span
-              className="key"
-              key={`${item.name}-${index}`}
-              style={{ color: SERIES_COLORS[(overlays.length + index) % SERIES_COLORS.length] }}
-            >
-              {item.name} {formatNumber(valueAt(item.values), item.name.startsWith('RSI') ? 2 : precision)}
             </span>
           ))}
           <span className="key chart-tip">
