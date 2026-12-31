@@ -1,4 +1,5 @@
 import { t } from './i18n'
+import { formulaValid, parseFormula, type FormulaRef } from './formulaExpr'
 import { INDICATOR_TYPES, PRICE_LABELS, defaultIndicator, defaultPeriod, indicatorLabel } from './strategyDraft'
 import type { IndicatorInput, IndicatorWrite, SavedIndicator } from './types'
 
@@ -85,7 +86,7 @@ export function toIndicatorWrite(draft: IndicatorDraft): IndicatorWrite {
   return write
 }
 
-export function validateIndicatorDraft(draft: IndicatorDraft, selfId?: string): string | null {
+export function validateIndicatorDraft(draft: IndicatorDraft, selfId?: string, refs: FormulaRef[] = []): string | null {
   if (!draft.name.trim()) {
     return t('请填写指标名称')
   }
@@ -115,6 +116,10 @@ export function validateIndicatorDraft(draft: IndicatorDraft, selfId?: string): 
   }
   if (!draft.formula.trim()) {
     return t('请填写组合公式')
+  }
+  const tokens = parseFormula(draft.formula)
+  if (!tokens || !formulaValid(tokens, refs)) {
+    return t('计算式不合法')
   }
   if (draft.inputs.length === 0) {
     return t('组合指标至少需要一个输入')

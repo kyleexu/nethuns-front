@@ -2,8 +2,16 @@ import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createIndicator, fetchIndicators, updateIndicator } from '../api'
+import { FormulaEditor } from '../components/FormulaEditor'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading } from '../components/ui'
+import {
+  formulaFromTokens,
+  formulaRefs,
+  renameFormulaRefs,
+  tokensFromFormula,
+  type FormulaToken,
+} from '../formulaExpr'
 import {
   draftFromIndicator,
   emptyIndicatorDraft,
@@ -37,6 +45,9 @@ export function IndicatorEditPage() {
 function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
   const navigate = useNavigate()
   const [draft, setDraft] = useState<IndicatorDraft>(() => (indicator ? draftFromIndicator(indicator) : emptyIndicatorDraft()))
+  const [tokens, setTokens] = useState<FormulaToken[]>(() =>
+    indicator?.kind === 'COMBO' ? tokensFromFormula(indicator.formula ?? '', []) : [],
+  )
   const [library, setLibrary] = useState<SavedIndicator[]>([])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -63,8 +74,15 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
     setDraft((current) => ({ ...current, ...next }))
   }
 
+  const refs = formulaRefs(draft.inputs, library)
+
+  function changeTokens(next: FormulaToken[]) {
+    setTokens(next)
+    patch({ formula: formulaFromTokens(next) })
+  }
+
   async function save() {
-    const invalid = validateIndicatorDraft(draft, indicator?.id)
+    const invalid = validateIndicatorDraft(draft, indicator?.id, refs)
     if (invalid) {
       setError(invalid)
       return
@@ -195,11 +213,14 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
                     <span>{t('别名')}</span>
                     <input
                       value={input.alias}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        const alias = event.target.value
+                        const previous = input.alias
                         patch({
-                          inputs: draft.inputs.map((item, row) => (row === index ? { ...item, alias: event.target.value } : item)),
+                          inputs: draft.inputs.map((item, row) => (row === index ? { ...item, alias } : item)),
                         })
-                      }
+                        changeTokens(renameFormulaRefs(tokens, previous.trim(), alias.trim()))
+                      }}
                     />
                   </label>
                   <Select
@@ -236,17 +257,8 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
             {library.length === 0 ? <p className="form-hint">{t('请先保存至少一个原始指标或组合指标')}</p> : null}
           </section>
           <section className="section">
-            <div className="section-head">
-              <h2>{t('公式')}</h2>
-            </div>
-            <textarea
-              className="formula-input"
-              rows={4}
-              value={draft.formula}
-              placeholder={t('例如 score(a, 20) 或 (a + b) / 2')}
-              onChange={(event) => patch({ formula: event.target.value })}
-            />
-            <p className="form-hint">{t('可用加减乘除、括号和 score(表达式, 窗口)。窗口至少为 2，结果是 0 到 100 的分数。')}</p>
+            <FormulaEditor tokens={tokens} refs={refs} onChange={changeTokens} />
+            <p className="form-hint">{t('分数会把计算结果换成 0 到 100。窗口至少为 2。')}</p>
           </section>
         </>
       )}

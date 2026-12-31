@@ -383,6 +383,12 @@ const EN = {
   '无法加入指标': 'Could not add indicator',
   '加入中…': 'Adding…',
   '去新建指标': 'Create an indicator',
+  '分数': 'Score',
+  '负号': 'Minus',
+  '窗口': 'Window',
+  '计算': 'Calculation',
+  '计算式不合法': 'The calculation is invalid',
+  '分数会把计算结果换成 0 到 100。窗口至少为 2。': 'Score converts the result to 0–100. Window must be at least 2.',
 } as const
 
 export type MessageKey = keyof typeof EN
