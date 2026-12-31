@@ -48,7 +48,6 @@ export function PaperNewPage() {
   const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [initialBalance, setInitialBalance] = useState(() => readPref<string>('paper.initialBalance', '10000'))
   const [feeTemplateId, setFeeTemplateId] = useState(() => readPref<string>('paper.feeTemplateId', ''))
-  const [addPct, setAddPct] = useState('100')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,13 +59,6 @@ export function PaperNewPage() {
   const strategy = strategies.find((item) => item.id === strategyId)
 
   useCrumbs([{ label: t('新建仿真盘') }], [])
-
-  useEffect(() => {
-    if (!strategy) {
-      return
-    }
-    setAddPct(String(strategy.addPct ?? strategy.buyPct ?? 100))
-  }, [strategy?.id, strategy?.addPct, strategy?.buyPct])
 
   useEffect(() => {
     let cancelled = false
@@ -132,12 +124,6 @@ export function PaperNewPage() {
         setStarting(false)
         return
       }
-      const addSize = Number(addPct)
-      if (!Number.isInteger(addSize) || addSize < 5 || addSize > 100 || addSize % 5 !== 0) {
-        setError(t('{0}需要是 5 到 100 且为 5 的倍数', t('加仓比例')))
-        setStarting(false)
-        return
-      }
       const next = await startPaperSession({
         strategyId,
         symbol,
@@ -145,7 +131,6 @@ export function PaperNewPage() {
         pollSeconds: 60,
         initialBalance: balance,
         feeTemplateId,
-        addPct: addSize,
       })
       writePref('paper.symbol', symbol)
       writePref('paper.period', period)
@@ -244,19 +229,6 @@ export function PaperNewPage() {
               onBalance={setInitialBalance}
               onTemplate={setFeeTemplateId}
             />
-            <div className="field">
-              <span>{t('加仓比例')}</span>
-              <input
-                className="num"
-                type="number"
-                min="5"
-                max="100"
-                step="5"
-                aria-label={t('加仓比例')}
-                value={addPct}
-                onChange={(event) => setAddPct(event.target.value)}
-              />
-            </div>
             <button type="submit" className="btn primary" disabled={starting || !strategyId}>
               {starting ? t('启动中…') : t('启动仿真盘')}
             </button>
@@ -273,7 +245,7 @@ export function PaperNewPage() {
               </div>
               <div>
                 <dt><i className="dot" />{t('风控')}</dt>
-                <dd>{riskSummary({ ...strategy, addPct: Number(addPct) || strategy.addPct || strategy.buyPct || 100 })}</dd>
+                <dd>{riskSummary(strategy)}</dd>
               </div>
             </dl>
           ) : null}

@@ -91,7 +91,6 @@ export type BacktestSubmit = {
   feeTemplateId?: string
   feeMode?: string
   feeValue?: number
-  addPct?: number
 }
 
 export type FeeMode = 'RATE' | 'FIXED'
@@ -175,7 +174,6 @@ export type PaperStart = {
   feeTemplateId?: string
   feeMode?: string
   feeValue?: number
-  addPct?: number
 }
 
 export type ReportSummary = {
