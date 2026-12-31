@@ -90,6 +90,10 @@ export function StrategyDetailPage() {
                 <dd>{`${strategy.buyPct ?? 100}%`}</dd>
               </div>
               <div>
+                <dt>{t('加仓比例')}</dt>
+                <dd>{`${strategy.addPct ?? strategy.buyPct ?? 100}%`}</dd>
+              </div>
+              <div>
                 <dt>{t('卖出仓位')}</dt>
                 <dd>{`${strategy.sellPct ?? 100}%`}</dd>
               </div>

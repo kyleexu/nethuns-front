@@ -19,6 +19,7 @@ export type StrategyDraft = {
   stopLossPct: string
   takeProfitPct: string
   buyPct: string
+  addPct: string
   sellPct: string
   maxPositionPct: string
   trailStopPct: string
@@ -72,6 +73,7 @@ export function emptyDraft(): StrategyDraft {
     stopLossPct: '',
     takeProfitPct: '',
     buyPct: '100',
+    addPct: '100',
     sellPct: '100',
     maxPositionPct: '100',
     trailStopPct: '',
@@ -91,6 +93,7 @@ export function draftFromStrategy(strategy: SavedStrategy): StrategyDraft {
     stopLossPct: strategy.stopLossPct == null ? '' : String(strategy.stopLossPct),
     takeProfitPct: strategy.takeProfitPct == null ? '' : String(strategy.takeProfitPct),
     buyPct: strategy.buyPct == null ? '100' : String(strategy.buyPct),
+    addPct: strategy.addPct == null ? (strategy.buyPct == null ? '100' : String(strategy.buyPct)) : String(strategy.addPct),
     sellPct: strategy.sellPct == null ? '100' : String(strategy.sellPct),
     maxPositionPct: strategy.maxPositionPct == null ? '100' : String(strategy.maxPositionPct),
     trailStopPct: strategy.trailStopPct == null ? '' : String(strategy.trailStopPct),
@@ -106,6 +109,7 @@ export function toStrategyWrite(draft: StrategyDraft): StrategyWrite {
     stopLossPct: optionalNumber(draft.stopLossPct),
     takeProfitPct: optionalNumber(draft.takeProfitPct),
     buyPct: optionalNumber(draft.buyPct) ?? 100,
+    addPct: optionalNumber(draft.addPct) ?? 100,
     sellPct: optionalNumber(draft.sellPct) ?? 100,
     maxPositionPct: optionalNumber(draft.maxPositionPct) ?? 100,
     trailStopPct: optionalNumber(draft.trailStopPct),
@@ -134,6 +138,7 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
       stopLossPct: '',
       takeProfitPct: '',
       buyPct: '100',
+      addPct: '100',
       sellPct: '100',
       maxPositionPct: '100',
       trailStopPct: '',
@@ -149,6 +154,7 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
     stopLossPct: '',
     takeProfitPct: '',
     buyPct: '100',
+    addPct: '100',
     sellPct: '100',
     maxPositionPct: '100',
     trailStopPct: '',
@@ -296,6 +302,7 @@ export function validateDraft(draft: StrategyDraft): string | null {
   }
   for (const [label, raw] of [
     [t('买入仓位'), draft.buyPct],
+    [t('加仓比例'), draft.addPct],
     [t('卖出仓位'), draft.sellPct],
     [t('仓位上限'), draft.maxPositionPct],
   ] as const) {
@@ -418,6 +425,7 @@ export function riskSummary(strategy: StrategyWrite): string {
   return (
     [
       t('买入仓位 {0}%', strategy.buyPct ?? 100),
+      t('加仓比例 {0}%', strategy.addPct ?? strategy.buyPct ?? 100),
       t('卖出仓位 {0}%', strategy.sellPct ?? 100),
       t('仓位上限 {0}%', strategy.maxPositionPct ?? 100),
       strategy.stopLossPct != null ? t('止损 {0}%', strategy.stopLossPct) : '',

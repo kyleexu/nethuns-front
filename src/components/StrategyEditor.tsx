@@ -177,6 +177,7 @@ export function StrategyEditor({
         </div>
         <div className="row">
           <PercentField label={t('买入仓位')} value={draft.buyPct} onChange={(buyPct) => patch({ buyPct })} />
+          <PercentField label={t('加仓比例')} value={draft.addPct} onChange={(addPct) => patch({ addPct })} />
           <PercentField label={t('卖出仓位')} value={draft.sellPct} onChange={(sellPct) => patch({ sellPct })} />
           <PercentField
             label={t('仓位上限')}

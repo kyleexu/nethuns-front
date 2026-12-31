@@ -69,6 +69,7 @@ export type StrategyWrite = {
   stopLossPct?: number
   takeProfitPct?: number
   buyPct?: number
+  addPct?: number
   sellPct?: number
   maxPositionPct?: number
   trailStopPct?: number
@@ -90,6 +91,7 @@ export type BacktestSubmit = {
   feeTemplateId?: string
   feeMode?: string
   feeValue?: number
+  addPct?: number
 }
 
 export type FeeMode = 'RATE' | 'FIXED'
@@ -150,6 +152,7 @@ export type PaperSession = {
   feeTemplateName?: string | null
   feeMode?: string | null
   feeValue?: number | null
+  addPct?: number | null
   orders: PaperOrder[]
   positions: PaperPosition[]
 }
@@ -172,6 +175,7 @@ export type PaperStart = {
   feeTemplateId?: string
   feeMode?: string
   feeValue?: number
+  addPct?: number
 }
 
 export type ReportSummary = {

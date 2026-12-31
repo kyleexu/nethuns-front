@@ -324,6 +324,10 @@ export function PaperDetailPage() {
           </dd>
         </div>
         <div>
+          <dt>{t('加仓比例')}</dt>
+          <dd>{`${session.addPct ?? strategy?.addPct ?? strategy?.buyPct ?? 100}%`}</dd>
+        </div>
+        <div>
           <dt>{t('周期')}</dt>
           <dd>{periodLabel(session.period || '1d')}</dd>
         </div>

@@ -63,6 +63,7 @@ export function BacktestPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [form, setForm] = useState<FormState>(() => ({ ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }))
+  const [addPct, setAddPct] = useState('100')
   const [job, setJob] = useState<BacktestJob | null>(null)
   const [symbolsLoading, setSymbolsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -87,6 +88,13 @@ export function BacktestPage() {
         : [{ label: t('回测') }],
     [picking, strategy?.id, strategy?.name],
   )
+
+  useEffect(() => {
+    if (!strategy) {
+      return
+    }
+    setAddPct(String(strategy.addPct ?? strategy.buyPct ?? 100))
+  }, [strategy?.id, strategy?.addPct, strategy?.buyPct])
 
   useEffect(() => {
     if (!picking) {
@@ -230,6 +238,12 @@ export function BacktestPage() {
         setSubmitting(false)
         return
       }
+      const addSize = Number(addPct)
+      if (!Number.isInteger(addSize) || addSize < 5 || addSize > 100 || addSize % 5 !== 0) {
+        setError(t('{0}需要是 5 到 100 且为 5 的倍数', t('加仓比例')))
+        setSubmitting(false)
+        return
+      }
       const next = await submitBacktest({
         strategyId: strategy.id,
         symbol: form.symbol,
@@ -238,6 +252,7 @@ export function BacktestPage() {
         endDate: toApiDate(form.end),
         initialBalance,
         feeTemplateId: form.feeTemplateId,
+        addPct: addSize,
       })
       writePref('backtest.form', form)
       setJob(next)
@@ -373,6 +388,19 @@ export function BacktestPage() {
               onBalance={(initialBalance) => patch({ initialBalance })}
               onTemplate={(feeTemplateId) => patch({ feeTemplateId })}
             />
+            <div className="field">
+              <span>{t('加仓比例')}</span>
+              <input
+                className="num"
+                type="number"
+                min="5"
+                max="100"
+                step="5"
+                aria-label={t('加仓比例')}
+                value={addPct}
+                onChange={(event) => setAddPct(event.target.value)}
+              />
+            </div>
             <button type="submit" className="btn primary" disabled={busy || !!rangeError}>
               {busy ? t('回测中…') : t('开始回测')}
             </button>
@@ -390,7 +418,7 @@ export function BacktestPage() {
               <div>
                 <dt><i className="dot" />{t('风控')}</dt>
                 <dd>
-                  {riskSummary(strategy)}
+                  {riskSummary({ ...strategy, addPct: Number(addPct) || strategy.addPct || strategy.buyPct || 100 })}
                 </dd>
               </div>
             </dl>
