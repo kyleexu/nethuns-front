@@ -18,7 +18,6 @@ import {
 } from '../format'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { periodLabel } from '../marketTime'
-import { useCrumbs } from '../sideMenu'
 import type { BacktestReport } from '../types'
 import { useReports } from '../useReports'
 
@@ -27,7 +26,7 @@ type Loaded = { id: string; report?: BacktestReport; error?: string }
 export function ReportDetailPage() {
   useLang()
   const { id = '' } = useParams()
-  const { reports, remove } = useReports()
+  const { remove } = useReports()
   const navigate = useNavigate()
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -52,12 +51,6 @@ export function ReportDetailPage() {
   }, [id, attempt])
 
   const current = loaded?.id === id ? loaded : null
-  const listed = reports.find((item) => item.id === id)
-  const crumbSymbol = current?.report?.symbol ?? listed?.symbol
-  const crumbStrategy = current?.report?.strategy ?? listed?.strategy
-  const crumb =
-    [crumbStrategy, crumbSymbol ? displaySymbol(crumbSymbol) : '', id].filter(Boolean).join(' · ') || t('报告详情')
-  useCrumbs([{ label: crumb }], [crumb])
 
   async function onDelete() {
     if (!current?.report) {
