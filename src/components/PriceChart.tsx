@@ -47,9 +47,10 @@ const MA_PERIODS = [
 
 const VOLUME_PANE_HEIGHT = 140
 const MOBILE_VOLUME_PANE_HEIGHT = 105
+const PORTRAIT_LAYOUT = '(max-aspect-ratio: 4/5)'
 
 function volumePaneHeight() {
-  return window.matchMedia('(max-width: 1000px)').matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
+  return window.matchMedia(PORTRAIT_LAYOUT).matches ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT
 }
 
 function pinVolumeBaseline(scale: IPriceScaleApi) {

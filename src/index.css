@@ -1356,7 +1356,8 @@ tbody tr:hover {
 
 /* Mobile */
 
-@media (max-width: 1000px) {
+/* Portrait only: height is at least 25% greater than width. */
+@media (max-aspect-ratio: 4/5) {
   .shell {
     height: auto;
     min-height: 100dvh;
