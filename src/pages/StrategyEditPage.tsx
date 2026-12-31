@@ -18,7 +18,7 @@ export function StrategyEditPage() {
   useCrumbs(id ? [{ label: name, to: `/strategies/${id}` }, { label: t('编辑') }] : [{ label: t('新建策略') }], [id, name])
 
   return (
-    <div className="page narrow">
+    <div className={id ? 'page narrow' : 'page full'}>
       {loading ? <Loading /> : null}
       {error ? <ErrorNotice message={error} onRetry={retry} /> : null}
       {!id || strategy ? <EditForm key={id ?? 'new'} strategy={strategy} /> : null}
