@@ -219,7 +219,7 @@ function FormulaTokenView({
             onChange={(event) => onChange({ ...token, value: event.target.value })}
           />
         )}
-        <button type="button" className="icon-btn" aria-label={t('删除')} onClick={onRemove}>
+        <button type="button" className="icon-btn remove-corner" aria-label={t('删除')} onClick={onRemove}>
           ×
         </button>
       </div>
@@ -250,7 +250,7 @@ function FormulaTokenView({
             onChange={(event) => onChange({ ...token, window: event.target.value })}
           />
         </label>
-        <button type="button" className="icon-btn" aria-label={t('删除')} onClick={onRemove}>
+        <button type="button" className="icon-btn remove-corner" aria-label={t('删除')} onClick={onRemove}>
           ×
         </button>
       </div>
@@ -270,7 +270,7 @@ function FormulaTokenView({
       onDrop={onDropAfter}
     >
       {label}
-      <button type="button" className="expr-token-x" aria-label={t('删除')} onClick={onRemove}>
+      <button type="button" className="expr-token-x remove-corner" aria-label={t('删除')} onClick={onRemove}>
         ×
       </button>
     </span>

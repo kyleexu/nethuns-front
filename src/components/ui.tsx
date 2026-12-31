@@ -1,6 +1,8 @@
 import { t, type MessageKey } from '../i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import type { IndicatorUsage } from '../api'
 import { displaySymbol, groupSymbols } from '../format'
 import type { SymbolInfo } from '../types'
 import { Select } from './Select'
@@ -93,6 +95,38 @@ export function Loading({ children = t('加载中…') }: { children?: ReactNode
   return (
     <div className="loading" role="status">
       {children}
+    </div>
+  )
+}
+
+export function IndicatorUsageNotice({ name, usage }: { name: string; usage: IndicatorUsage }) {
+  return (
+    <div className="usage-block" role="alert">
+      <div>{t('指标「{0}」正在被使用，不能删除。', name)}</div>
+      {usage.strategies.length > 0 ? (
+        <div>
+          <div>{t('使用它的策略')}</div>
+          <div className="usage-links">
+            {usage.strategies.map((item) => (
+              <Link key={item.id} className="btn" to={`/strategies/${item.id}`}>
+                {item.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {usage.indicators.length > 0 ? (
+        <div>
+          <div>{t('使用它的组合指标')}</div>
+          <div className="usage-links">
+            {usage.indicators.map((item) => (
+              <Link key={item.id} className="btn" to={`/indicators/${item.id}`}>
+                {item.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

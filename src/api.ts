@@ -247,6 +247,19 @@ export async function fetchIndicator(id: string): Promise<SavedIndicator> {
   return (await response.json()) as SavedIndicator
 }
 
+export type IndicatorUsage = {
+  strategies: { id: string; name: string }[]
+  indicators: { id: string; name: string }[]
+}
+
+export async function fetchIndicatorUsage(id: string): Promise<IndicatorUsage> {
+  const response = await get(`/api/indicators/${encodeURIComponent(id)}/usage`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as IndicatorUsage
+}
+
 export async function fetchIndicatorSnapshot(id: string): Promise<IndicatorSpec[]> {
   const response = await get(`/api/indicators/${encodeURIComponent(id)}/snapshot`)
   if (!response.ok) {

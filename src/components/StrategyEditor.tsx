@@ -129,13 +129,13 @@ export function StrategyEditor({
         <div className="rows">
           {draft.indicators.map((item, index) =>
             item.libraryId ? (
-              <div className="row" key={item.id || index}>
+              <div className="row editor-card" key={item.id || index}>
                 <span className="strong">{indicatorLabel(item)}</span>
                 <span className="muted">{item.type === 'FORMULA' ? t('组合指标') : item.type}</span>
                 <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
               </div>
             ) : (
-            <div className="row" key={item.id || index}>
+            <div className="row editor-card" key={item.id || index}>
               <Select
                 label={t('指标类型')}
                 value={item.type}
@@ -437,7 +437,7 @@ function ExprEditor({
               {token.kind}
               <button
                 type="button"
-                className="expr-token-x"
+                className="expr-token-x remove-corner"
                 aria-label={t('删除')}
                 onClick={() => apply(removeToken(tokens, index))}
               >
@@ -608,7 +608,7 @@ function RefSelect({
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="icon-btn" aria-label={label} title={label} onClick={onClick}>
+    <button type="button" className="icon-btn remove-corner" aria-label={label} title={label} onClick={onClick}>
       ×
     </button>
   )

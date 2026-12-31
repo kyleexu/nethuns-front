@@ -2,11 +2,12 @@ import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchIndicators } from '../api'
-import { EllipsisCell, EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { EllipsisCell, EmptyState, ErrorNotice, IndicatorUsageNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
 import { indicatorKindLabel, savedIndicatorSummary } from '../indicatorDraft'
+import type { IndicatorUsage } from '../api'
 import type { SavedIndicator } from '../types'
-import { confirmDeleteIndicator } from '../useIndicator'
+import { confirmDeleteIndicator, indicatorUsageBlock } from '../useIndicator'
 
 export function IndicatorListPage() {
   useLang()
@@ -14,6 +15,7 @@ export function IndicatorListPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState<{ name: string; usage: IndicatorUsage } | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -43,8 +45,14 @@ export function IndicatorListPage() {
 
   async function remove(indicator: SavedIndicator) {
     setError(null)
+    setBlocked(null)
     setDeleting(indicator.id)
     try {
+      const usage = await indicatorUsageBlock(indicator)
+      if (usage) {
+        setBlocked({ name: indicator.name, usage })
+        return
+      }
       if (await confirmDeleteIndicator(indicator)) {
         setIndicators((current) => current.filter((item) => item.id !== indicator.id))
       }
@@ -79,6 +87,7 @@ export function IndicatorListPage() {
         />
       ) : null}
       {error ? <ErrorNotice message={error} /> : null}
+      {blocked ? <IndicatorUsageNotice name={blocked.name} usage={blocked.usage} /> : null}
       {!loading && !loadError && indicators.length === 0 ? <EmptyState action={create}>{t('还没有指标')}</EmptyState> : null}
 
       {indicators.length > 0 ? (

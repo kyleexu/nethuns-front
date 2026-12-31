@@ -680,6 +680,58 @@ input.num {
   background: var(--surface-2);
 }
 
+.editor-card,
+.expr-cond,
+.formula-score,
+.expr-op {
+  position: relative;
+}
+
+.editor-card,
+.expr-cond,
+.formula-score {
+  padding-top: 22px;
+  padding-right: 32px;
+}
+
+.remove-corner {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+}
+
+.expr-op .remove-corner {
+  top: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  font-size: 14px;
+  background: var(--surface-2);
+  border: 1.25px solid var(--line);
+  border-radius: 50%;
+}
+
+.usage-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.usage-block {
+  display: grid;
+  gap: 8px;
+  margin: 15px 0;
+  padding: 12.5px 17.5px;
+  color: #ff8a99;
+  background: rgba(246, 70, 93, 0.1);
+  border-radius: var(--radius);
+}
+
 .chip {
   height: 35px;
   padding: 0 12.5px;

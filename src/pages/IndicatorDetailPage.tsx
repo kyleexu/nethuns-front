@@ -1,12 +1,12 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fetchIndicators } from '../api'
-import { ErrorNotice, Loading } from '../components/ui'
+import { fetchIndicators, type IndicatorUsage } from '../api'
+import { ErrorNotice, IndicatorUsageNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
 import { indicatorKindLabel, savedIndicatorSummary } from '../indicatorDraft'
 import { useCrumbs } from '../sideMenu'
-import { confirmDeleteIndicator, useIndicator } from '../useIndicator'
+import { confirmDeleteIndicator, indicatorUsageBlock, useIndicator } from '../useIndicator'
 
 export function IndicatorDetailPage() {
   useLang()
@@ -14,6 +14,7 @@ export function IndicatorDetailPage() {
   const navigate = useNavigate()
   const { indicator, error, loading, retry } = useIndicator(id)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState<IndicatorUsage | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const crumb = indicator?.name ?? t('指标详情')
   useCrumbs([{ label: crumb }], [crumb])
@@ -41,7 +42,13 @@ export function IndicatorDetailPage() {
       return
     }
     setDeleteError(null)
+    setBlocked(null)
     try {
+      const usage = await indicatorUsageBlock(indicator)
+      if (usage) {
+        setBlocked(usage)
+        return
+      }
       if (await confirmDeleteIndicator(indicator)) {
         navigate('/indicators', { replace: true })
       }
@@ -75,6 +82,7 @@ export function IndicatorDetailPage() {
             </div>
           </div>
           {deleteError ? <ErrorNotice message={deleteError} /> : null}
+          {blocked ? <IndicatorUsageNotice name={indicator.name} usage={blocked} /> : null}
 
           <section className="section">
             <div className="section-head">

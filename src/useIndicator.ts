@@ -1,6 +1,6 @@
 import { t } from './i18n'
 import { useCallback, useEffect, useState } from 'react'
-import { deleteIndicator, fetchIndicator } from './api'
+import { deleteIndicator, fetchIndicator, fetchIndicatorUsage, type IndicatorUsage } from './api'
 import type { SavedIndicator } from './types'
 
 type Loaded = { id: string; indicator?: SavedIndicator; error?: string }
@@ -37,6 +37,14 @@ export function useIndicator(id: string | undefined) {
 
   const current = id && loaded?.id === id ? loaded : null
   return { indicator: current?.indicator ?? null, error: current?.error ?? null, loading: !!id && !current, retry }
+}
+
+export async function indicatorUsageBlock(indicator: SavedIndicator): Promise<IndicatorUsage | null> {
+  const usage = await fetchIndicatorUsage(indicator.id)
+  if (usage.strategies.length > 0 || usage.indicators.length > 0) {
+    return usage
+  }
+  return null
 }
 
 export async function confirmDeleteIndicator(indicator: SavedIndicator): Promise<boolean> {
