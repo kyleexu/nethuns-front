@@ -220,6 +220,30 @@ const EXPR_MODULES: { module: ExprModule; label: string }[] = [
   { module: 'or', label: 'or' },
 ]
 
+function exprLines(tokens: ExprToken[]): number[][] {
+  const lines: number[][] = []
+  let current: number[] = []
+  const flush = () => {
+    if (current.length) {
+      lines.push(current)
+      current = []
+    }
+  }
+  tokens.forEach((token, index) => {
+    if (token.kind === 'and' || token.kind === 'or') {
+      flush()
+      lines.push([index])
+      return
+    }
+    if (token.kind === 'cond' && current.some((item) => tokens[item].kind === 'cond')) {
+      flush()
+    }
+    current.push(index)
+  })
+  flush()
+  return lines
+}
+
 function ExprEditor({
   title,
   tone,
@@ -339,66 +363,76 @@ function ExprEditor({
         }}
         onDrop={(event) => onDrop(tokens.length, event)}
       >
-        <ExprGap index={0} active={overGap === 0} onOver={setOverGap} onDrop={onDrop} />
-        {tokens.flatMap((token, index) => [
-          token.kind === 'cond' ? (
-            <ConditionRow
-              key={token.id}
-              rule={token.rule}
-              refs={refs}
-              indicators={indicators}
-              removable={conditionCount > 0}
-              onChange={(patch) => onChange(updateCondition(tokens, token.id, patch))}
-              onRemove={() => apply(removeCondition(tokens, token.id))}
-              onDragStart={(event) => startTokenDrag(index, event)}
-              onDropAfter={(event) => onDrop(index + 1, event)}
-              onOverAfter={() => setOverGap(index + 1)}
-            />
-          ) : token.kind === 'and' || token.kind === 'or' ? (
-            <span
-              className="expr-op"
-              key={`${token.kind}-${index}`}
-              draggable
-              onDragStart={(event) => startTokenDrag(index, event)}
-              onDragOver={(event) => {
-                event.preventDefault()
-                event.stopPropagation()
-                setOverGap(index + 1)
-              }}
-              onDrop={(event) => onDrop(index + 1, event)}
-            >
-              {token.kind}
-              <button
-                type="button"
-                className="expr-token-x"
-                aria-label={t('删除')}
-                onClick={() => apply(removeToken(tokens, index))}
-              >
-                ×
-              </button>
-            </span>
-          ) : (
-            <button
-              key={`${token.kind}-${index}`}
-              type="button"
-              className="expr-paren"
-              draggable
-              aria-label={t('删除括号')}
-              title={t('删除括号')}
-              onClick={() => apply(removeToken(tokens, index))}
-              onDragStart={(event) => startTokenDrag(index, event)}
-              onDragOver={(event) => {
-                event.preventDefault()
-                event.stopPropagation()
-                setOverGap(index + 1)
-              }}
-              onDrop={(event) => onDrop(index + 1, event)}
-            >
-              {token.kind === 'lparen' ? '(' : ')'}
-            </button>
-          ),
-          <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
-        ])}
+        {exprLines(tokens).map((line) => (
+          <div
+            className={line.every((index) => tokens[index].kind === 'and' || tokens[index].kind === 'or') ? 'expr-line expr-line-op' : 'expr-line'}
+            key={line[0]}
+          >
+            {line.flatMap((index) => {
+              const token = tokens[index]
+              return [
+                <ExprGap key={`gap-${index}`} index={index} active={overGap === index} onOver={setOverGap} onDrop={onDrop} />,
+                token.kind === 'cond' ? (
+                  <ConditionRow
+                    key={token.id}
+                    rule={token.rule}
+                    refs={refs}
+                    indicators={indicators}
+                    removable={conditionCount > 0}
+                    onChange={(patch) => onChange(updateCondition(tokens, token.id, patch))}
+                    onRemove={() => apply(removeCondition(tokens, token.id))}
+                    onDragStart={(event) => startTokenDrag(index, event)}
+                    onDropAfter={(event) => onDrop(index + 1, event)}
+                    onOverAfter={() => setOverGap(index + 1)}
+                  />
+                ) : token.kind === 'and' || token.kind === 'or' ? (
+                  <span
+                    className="expr-op"
+                    key={`${token.kind}-${index}`}
+                    draggable
+                    onDragStart={(event) => startTokenDrag(index, event)}
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setOverGap(index + 1)
+                    }}
+                    onDrop={(event) => onDrop(index + 1, event)}
+                  >
+                    {token.kind}
+                    <button
+                      type="button"
+                      className="expr-token-x"
+                      aria-label={t('删除')}
+                      onClick={() => apply(removeToken(tokens, index))}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    key={`${token.kind}-${index}`}
+                    type="button"
+                    className="expr-paren"
+                    draggable
+                    aria-label={t('删除括号')}
+                    title={t('删除括号')}
+                    onClick={() => apply(removeToken(tokens, index))}
+                    onDragStart={(event) => startTokenDrag(index, event)}
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setOverGap(index + 1)
+                    }}
+                    onDrop={(event) => onDrop(index + 1, event)}
+                  >
+                    {token.kind === 'lparen' ? '(' : ')'}
+                  </button>
+                ),
+              ]
+            })}
+          </div>
+        ))}
+        <ExprGap index={tokens.length} active={overGap === tokens.length} onOver={setOverGap} onDrop={onDrop} />
       </div>
       {exprValid(tokens) ? null : (
         <p className="expr-error" role="alert">

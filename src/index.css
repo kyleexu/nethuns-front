@@ -1230,11 +1230,21 @@ input.num {
 
 .expr {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7.5px 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
   min-height: 67px;
   margin-bottom: 12.5px;
+}
+
+.expr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.expr-line-op {
+  padding-left: 12.5px;
 }
 
 .expr.over-end {
@@ -1246,6 +1256,8 @@ input.num {
 }
 
 .expr-cond {
+  flex: 1;
+  flex-wrap: nowrap;
   padding: 10px 12.5px;
   background: var(--surface);
   border: 1.25px solid var(--line);
@@ -1285,9 +1297,8 @@ input.num {
 }
 
 .expr-gap:last-child {
-  flex: 1;
-  min-width: 48px;
-  align-self: stretch;
+  width: 100%;
+  min-height: 28px;
 }
 
 .expr-gap.active {
@@ -2012,5 +2023,10 @@ tbody tr:hover {
 
   .chart-tip {
     margin-left: 0;
+  }
+
+  .expr-cond {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
   }
 }
