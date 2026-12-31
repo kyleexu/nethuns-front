@@ -1,12 +1,14 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { fetchStrategies, fetchSymbols, startPaperSession } from '../api'
+import { fetchFeeTemplates, fetchStrategies, fetchSymbols, startPaperSession } from '../api'
+import { RunCapitalFields } from '../components/RunCapitalFields'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
+import { defaultFee, marketOf, parseFeeValue } from '../fee'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
-import type { SavedStrategy, SymbolInfo } from '../types'
+import type { FeeTemplate, SavedStrategy, SymbolInfo } from '../types'
 
 function paperError(message: string) {
   if (message === 'strategyId is required') {
@@ -33,6 +35,10 @@ export function PaperNewPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [strategyId, setStrategyId] = useState(requestedStrategy)
   const [symbol, setSymbol] = useState(() => readPref<string>('paper.symbol', 'QQQUSD'))
+  const [templates, setTemplates] = useState<FeeTemplate[]>([])
+  const [initialBalance, setInitialBalance] = useState(() => readPref<string>('paper.initialBalance', '10000'))
+  const [feeMode, setFeeMode] = useState(() => readPref<string>('paper.feeMode', 'RATE'))
+  const [feeInput, setFeeInput] = useState(() => readPref<string>('paper.feeInput', '0.1'))
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -44,14 +50,15 @@ export function PaperNewPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchStrategies(), fetchSymbols()])
-      .then(([nextStrategies, nextSymbols]) => {
+    Promise.all([fetchStrategies(), fetchSymbols(), fetchFeeTemplates().catch(() => [] as FeeTemplate[])])
+      .then(([nextStrategies, nextSymbols, nextTemplates]) => {
         if (cancelled) {
           return
         }
         const daily = nextSymbols.filter((item) => item.periods.includes('1d'))
         setStrategies(nextStrategies)
         setSymbols(nextSymbols)
+        setTemplates(nextTemplates)
         setLoadError(null)
         setStrategyId((current) =>
           requestedStrategy && nextStrategies.some((item) => item.id === requestedStrategy)
@@ -60,7 +67,13 @@ export function PaperNewPage() {
               ? current
               : (nextStrategies[0]?.id ?? ''),
         )
-        setSymbol((current) => (daily.some((item) => item.symbol === current) ? current : (daily[0]?.symbol ?? current)))
+        setSymbol((current) => {
+          const nextSymbol = daily.some((item) => item.symbol === current) ? current : (daily[0]?.symbol ?? current)
+          const nextFee = defaultFee(nextTemplates, marketOf(daily.find((item) => item.symbol === nextSymbol)))
+          setFeeMode(nextFee.feeMode)
+          setFeeInput(nextFee.feeInput)
+          return nextSymbol
+        })
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -85,8 +98,30 @@ export function PaperNewPage() {
     setStarting(true)
     setError(null)
     try {
-      const next = await startPaperSession({ strategyId, symbol, pollSeconds: 60 })
+      const balance = Number(initialBalance)
+      if (!Number.isFinite(balance) || balance <= 0) {
+        setError(t('初始金额必须大于 0'))
+        setStarting(false)
+        return
+      }
+      const feeValue = parseFeeValue(feeMode, feeInput)
+      if (feeValue == null) {
+        setError(t('手续费数值无效'))
+        setStarting(false)
+        return
+      }
+      const next = await startPaperSession({
+        strategyId,
+        symbol,
+        pollSeconds: 60,
+        initialBalance: balance,
+        feeMode,
+        feeValue,
+      })
       writePref('paper.symbol', symbol)
+      writePref('paper.initialBalance', initialBalance)
+      writePref('paper.feeMode', feeMode)
+      writePref('paper.feeInput', feeInput)
       if (next.id) {
         navigate(`/paper/${next.id}`)
       }
@@ -151,8 +186,28 @@ export function PaperNewPage() {
             </div>
             <div className="field symbol-field">
               <span>{t('标的')}</span>
-              <SymbolSelect symbols={dailySymbols} value={symbol} onChange={setSymbol} />
+              <SymbolSelect
+                symbols={dailySymbols}
+                value={symbol}
+                onChange={(next) => {
+                  setSymbol(next)
+                  const nextFee = defaultFee(templates, marketOf(dailySymbols.find((item) => item.symbol === next)))
+                  setFeeMode(nextFee.feeMode)
+                  setFeeInput(nextFee.feeInput)
+                }}
+              />
             </div>
+            <RunCapitalFields
+              initialBalance={initialBalance}
+              feeMode={feeMode}
+              feeInput={feeInput}
+              onBalance={setInitialBalance}
+              onFeeMode={(next) => {
+                setFeeMode(next)
+                setFeeInput(next === 'FIXED' ? '1' : '0.1')
+              }}
+              onFeeInput={setFeeInput}
+            />
             <button type="submit" className="btn primary" disabled={starting || !strategyId}>
               {starting ? t('启动中…') : t('启动仿真盘')}
             </button>

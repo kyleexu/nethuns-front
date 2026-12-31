@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deletePaperSession, fetchPaperSession, stopPaperSession } from '../api'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, priceDigits, signedClass } from '../format'
 import { useCrumbs } from '../sideMenu'
 import type { PaperSession } from '../types'
@@ -188,6 +189,16 @@ export function PaperDetailPage() {
             ) : (
               session.strategyName || t('未知策略')
             )}
+          </dd>
+        </div>
+        <div>
+          <dt>{t('初始金额')}</dt>
+          <dd>{formatNumber(session.initialBalance, 0)}</dd>
+        </div>
+        <div>
+          <dt>{t('手续费')}</dt>
+          <dd>
+            {feeModeLabel(session.feeMode ?? 'RATE')} {feeValueLabel(session.feeMode ?? 'RATE', session.feeValue)}
           </dd>
         </div>
         <div>

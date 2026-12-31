@@ -1,17 +1,27 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { fetchBacktest, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
+import { fetchBacktest, fetchFeeTemplates, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
+import { RunCapitalFields } from '../components/RunCapitalFields'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading, SymbolSelect } from '../components/ui'
+import { defaultFee, marketOf, parseFeeValue } from '../fee'
 import { periodLabel, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary } from '../strategyDraft'
-import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
+import type { BacktestJob, FeeTemplate, SavedStrategy, SymbolInfo } from '../types'
 import { useStrategy } from '../useStrategy'
 
-type FormState = { symbol: string; period: string; start: string; end: string }
+type FormState = {
+  symbol: string
+  period: string
+  start: string
+  end: string
+  initialBalance: string
+  feeMode: string
+  feeInput: string
+}
 
 const RANGE_PRESETS: Record<string, [MessageKey, number][]> = {
   '1m': [['1天', 1]],
@@ -29,7 +39,7 @@ function rangeLabel(label: MessageKey): string {
 }
 
 function defaultForm(): FormState {
-  return { symbol: 'QQQUSD', period: '1d', ...recentRange(365) }
+  return { symbol: 'QQQUSD', period: '1d', initialBalance: '10000', feeMode: 'RATE', feeInput: '0.1', ...recentRange(365) }
 }
 
 function isActive(job: BacktestJob) {
@@ -52,6 +62,7 @@ export function BacktestPage() {
   const strategyId = id || picked
   const { strategy, error: strategyError, loading: strategyLoading, retry } = useStrategy(strategyId || undefined)
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
+  const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [form, setForm] = useState<FormState>(() => ({ ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }))
   const [job, setJob] = useState<BacktestJob | null>(null)
   const [symbolsLoading, setSymbolsLoading] = useState(true)
@@ -61,7 +72,8 @@ export function BacktestPage() {
   const [submitting, setSubmitting] = useState(false)
   const activeId = job && isActive(job) ? job.id : ''
   const busy = submitting || !!activeId
-  const loading = strategyLoading || symbolsLoading || strategiesLoading
+  const [feesLoading, setFeesLoading] = useState(true)
+  const loading = strategyLoading || symbolsLoading || strategiesLoading || feesLoading
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
   const activeSymbol = symbols.find((item) => item.symbol === form.symbol)
@@ -109,18 +121,27 @@ export function BacktestPage() {
 
   useEffect(() => {
     let cancelled = false
-    fetchSymbols()
-      .then((nextSymbols) => {
+    Promise.all([fetchSymbols(), fetchFeeTemplates().catch(() => [] as FeeTemplate[])])
+      .then(([nextSymbols, nextTemplates]) => {
         if (cancelled) {
           return
         }
         setSymbols(nextSymbols)
+        setTemplates(nextTemplates)
         setLoadError(null)
-        setForm((current) =>
-          nextSymbols.length > 0 && !nextSymbols.some((item) => item.symbol === current.symbol)
-            ? { ...current, symbol: nextSymbols[0].symbol }
-            : current,
-        )
+        setForm((current) => {
+          const symbol =
+            nextSymbols.length > 0 && !nextSymbols.some((item) => item.symbol === current.symbol)
+              ? nextSymbols[0].symbol
+              : current.symbol
+          const nextFee = defaultFee(nextTemplates, marketOf(nextSymbols.find((item) => item.symbol === symbol)))
+          return {
+            ...current,
+            symbol,
+            feeMode: current.feeMode || nextFee.feeMode,
+            feeInput: current.feeInput || nextFee.feeInput,
+          }
+        })
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -130,6 +151,7 @@ export function BacktestPage() {
       .finally(() => {
         if (!cancelled) {
           setSymbolsLoading(false)
+          setFeesLoading(false)
         }
       })
     return () => {
@@ -197,12 +219,27 @@ export function BacktestPage() {
     setSubmitting(true)
     setError(null)
     try {
+      const initialBalance = Number(form.initialBalance)
+      if (!Number.isFinite(initialBalance) || initialBalance <= 0) {
+        setError(t('初始金额必须大于 0'))
+        setSubmitting(false)
+        return
+      }
+      const feeValue = parseFeeValue(form.feeMode, form.feeInput)
+      if (feeValue == null) {
+        setError(t('手续费数值无效'))
+        setSubmitting(false)
+        return
+      }
       const next = await submitBacktest({
         strategyId: strategy.id,
         symbol: form.symbol,
         period: form.period,
         startDate: toApiDate(form.start),
         endDate: toApiDate(form.end),
+        initialBalance,
+        feeMode: form.feeMode,
+        feeValue,
       })
       writePref('backtest.form', form)
       setJob(next)
@@ -228,6 +265,7 @@ export function BacktestPage() {
           onRetry={() => {
             retry()
             setSymbolsLoading(true)
+            setFeesLoading(true)
             if (picking) {
               setStrategiesLoading(true)
             }
@@ -267,7 +305,14 @@ export function BacktestPage() {
             ) : null}
             <div className="field symbol-field">
               <span>{t('标的')}</span>
-              <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
+              <SymbolSelect
+                symbols={symbols}
+                value={form.symbol}
+                onChange={(symbol) => {
+                  const nextFee = defaultFee(templates, marketOf(symbols.find((item) => item.symbol === symbol)))
+                  patch({ symbol, feeMode: nextFee.feeMode, feeInput: nextFee.feeInput })
+                }}
+              />
             </div>
             <div className="field">
               <span>{t('周期')}</span>
@@ -315,6 +360,14 @@ export function BacktestPage() {
                 )
               })}
             </div>
+            <RunCapitalFields
+              initialBalance={form.initialBalance}
+              feeMode={form.feeMode}
+              feeInput={form.feeInput}
+              onBalance={(initialBalance) => patch({ initialBalance })}
+              onFeeMode={(feeMode) => patch({ feeMode, feeInput: feeMode === 'FIXED' ? '1' : '0.1' })}
+              onFeeInput={(feeInput) => patch({ feeInput })}
+            />
             <button type="submit" className="btn primary" disabled={busy || !!rangeError}>
               {busy ? t('回测中…') : t('开始回测')}
             </button>

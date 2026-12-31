@@ -306,6 +306,14 @@ const EN = {
   '状态': 'Status',
   '停止': 'Stop',
   '请选择策略后再回测': 'Select a strategy before running a backtest',
+  '初始金额': 'Initial capital',
+  '按比例': 'Percentage',
+  '按笔': 'Per trade',
+  '计费方式': 'Fee type',
+  '每笔金额': 'Amount per trade',
+  '比例 %': 'Rate %',
+  '手续费数值无效': 'Fee value is invalid',
+  '初始金额必须大于 0': 'Initial capital must be greater than 0',
 } as const
 
 export type MessageKey = keyof typeof EN

@@ -16,6 +16,7 @@ import {
   priceDigits,
   signedClass,
 } from '../format'
+import { feeModeLabel, feeValueLabel } from '../fee'
 import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
 import type { BacktestReport } from '../types'
@@ -91,6 +92,16 @@ export function ReportDetailPage() {
   )
 }
 
+function feeNote(report: BacktestReport): string | null {
+  const params = report.params ?? {}
+  const mode = typeof params.feeMode === 'string' ? params.feeMode : ''
+  const value = typeof params.feeValue === 'number' ? params.feeValue : null
+  if (!mode || value == null) {
+    return null
+  }
+  return `${feeModeLabel(mode)} ${feeValueLabel(mode, value)}`
+}
+
 function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: () => void }) {
   const [tab, setTab] = useState<'trades' | 'orders'>(report.trades.length > 0 ? 'trades' : 'orders')
   const summary = report.summary
@@ -137,7 +148,11 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
         ) : (
           <Metric label={t('交易次数')} value={String(summary.tradeCount ?? 0)} />
         )}
-        <Metric label={t('手续费')} value={formatNumber(summary.fees)} note={t('{0} 笔订单', summary.orderCount ?? 0)} />
+        <Metric
+          label={t('手续费')}
+          value={formatNumber(summary.fees)}
+          note={feeNote(report) ?? t('{0} 笔订单', summary.orderCount ?? 0)}
+        />
       </div>
 
       <LinkedReportCharts

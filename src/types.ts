@@ -86,6 +86,24 @@ export type BacktestSubmit = {
   startDate: string
   endDate: string
   period: string
+  initialBalance?: number
+  feeTemplateId?: string
+  feeMode?: string
+  feeValue?: number
+}
+
+export type FeeMode = 'RATE' | 'FIXED'
+
+export type FeeMarket = 'US' | 'HK' | 'CRYPTO'
+
+export type FeeTemplate = {
+  id: string
+  name: string
+  market: FeeMarket | string
+  feeMode: FeeMode | string
+  feeValue: number
+  createdAt?: number
+  updatedAt?: number
 }
 
 export type PaperOrder = {
@@ -120,6 +138,10 @@ export type PaperSession = {
   initialBalance?: number | null
   equity?: number | null
   returnPct?: number | null
+  feeTemplateId?: string | null
+  feeTemplateName?: string | null
+  feeMode?: string | null
+  feeValue?: number | null
   orders: PaperOrder[]
   positions: PaperPosition[]
 }
@@ -128,6 +150,10 @@ export type PaperStart = {
   strategyId: string
   symbol: string
   pollSeconds?: number
+  initialBalance?: number
+  feeTemplateId?: string
+  feeMode?: string
+  feeValue?: number
 }
 
 export type ReportSummary = {

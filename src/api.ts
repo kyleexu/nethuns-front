@@ -4,6 +4,7 @@ import type {
   BacktestReport,
   BacktestSubmit,
   Candle,
+  FeeTemplate,
   KlineResponse,
   PaperSession,
   PaperStart,
@@ -270,4 +271,12 @@ export async function deletePaperSession(id: string): Promise<void> {
   if (!response.ok) {
     throw new Error(await readError(response))
   }
+}
+
+export async function fetchFeeTemplates(): Promise<FeeTemplate[]> {
+  const response = await get('/api/fee-templates')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as FeeTemplate[]
 }
