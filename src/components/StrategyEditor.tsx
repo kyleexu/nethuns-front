@@ -289,36 +289,36 @@ function ExprEditor({
           <i className={`dot ${tone}`} />
           {title}
         </h2>
-      </div>
-      <div className="expr-palette">
-        <button
-          type="button"
-          className="expr-mod expr-mod-cond"
-          draggable
-          onClick={clickCondition}
-          onDragStart={(event) => {
-            event.dataTransfer.setData('text/plain', 'cond')
-            event.dataTransfer.effectAllowed = 'copy'
-          }}
-        >
-          {t('条件')}
-        </button>
-        {EXPR_MODULES.map((item) => (
+        <div className="expr-palette">
           <button
-            key={item.module}
             type="button"
-            className="expr-mod"
+            className="expr-mod expr-mod-cond"
             draggable
-            onClick={() => clickModule(item.module)}
+            onClick={clickCondition}
             onDragStart={(event) => {
-              event.dataTransfer.setData('text/plain', `module:${item.module}`)
+              event.dataTransfer.setData('text/plain', 'cond')
               event.dataTransfer.effectAllowed = 'copy'
             }}
           >
-            {item.label}
+            {t('条件')}
           </button>
-        ))}
-        <span className="muted">{t('点击或拖入条件、括号、and、or')}</span>
+          {EXPR_MODULES.map((item) => (
+            <button
+              key={item.module}
+              type="button"
+              className="expr-mod"
+              draggable
+              onClick={() => clickModule(item.module)}
+              onDragStart={(event) => {
+                event.dataTransfer.setData('text/plain', `module:${item.module}`)
+                event.dataTransfer.effectAllowed = 'copy'
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+          <span className="muted">{t('点击或拖入条件、括号、and、or')}</span>
+        </div>
       </div>
       <div
         className={[

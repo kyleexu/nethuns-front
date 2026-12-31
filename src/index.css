@@ -1191,8 +1191,9 @@ input.num {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 15px;
+  margin-left: auto;
 }
 
 .expr-mod,
