@@ -260,8 +260,9 @@ function ExprEditor({
     apply(dropModule(tokens, tokens.length, 'rparen', fresh()))
   }
 
-  function onDrop(gap: number, event: DragEvent<HTMLDivElement>) {
+  function onDrop(gap: number, event: DragEvent<HTMLElement>) {
     event.preventDefault()
+    event.stopPropagation()
     const data = event.dataTransfer.getData('text/plain')
     if (data.startsWith('module:')) {
       apply(dropModule(tokens, gap, data.slice(7) as ExprModule, fresh()))
@@ -297,7 +298,19 @@ function ExprEditor({
         ))}
         <span className="muted">{t('点击或拖入括号、and、or')}</span>
       </div>
-      <div className="expr">
+      <div
+        className={overGap === tokens.length ? 'expr over-end' : 'expr'}
+        onDragOver={(event) => {
+          event.preventDefault()
+          setOverGap(tokens.length)
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget === event.target) {
+            setOverGap(null)
+          }
+        }}
+        onDrop={(event) => onDrop(tokens.length, event)}
+      >
         <ExprGap index={0} active={overGap === 0} onOver={setOverGap} onDrop={onDrop} />
         {tokens.flatMap((token, index) => [
           token.kind === 'cond' ? (
@@ -309,9 +322,20 @@ function ExprEditor({
               removable={conditionCount > 1}
               onChange={(patch) => onChange(updateCondition(tokens, token.id, patch))}
               onRemove={() => apply(removeCondition(tokens, token.id))}
+              onDropAfter={(event) => onDrop(index + 1, event)}
+              onOverAfter={() => setOverGap(index + 1)}
             />
           ) : token.kind === 'and' || token.kind === 'or' ? (
-            <span className="expr-op" key={`${token.kind}-${index}`}>
+            <span
+              className="expr-op"
+              key={`${token.kind}-${index}`}
+              onDragOver={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setOverGap(index + 1)
+              }}
+              onDrop={(event) => onDrop(index + 1, event)}
+            >
               {token.kind}
             </span>
           ) : (
@@ -327,6 +351,12 @@ function ExprEditor({
                 event.dataTransfer.setData('text/plain', `paren:${index}`)
                 event.dataTransfer.effectAllowed = 'move'
               }}
+              onDragOver={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                setOverGap(index + 1)
+              }}
+              onDrop={(event) => onDrop(index + 1, event)}
             >
               {token.kind === 'lparen' ? '(' : ')'}
             </button>
@@ -352,13 +382,14 @@ function ExprGap({
   index: number
   active: boolean
   onOver: (index: number | null) => void
-  onDrop: (index: number, event: DragEvent<HTMLDivElement>) => void
+  onDrop: (index: number, event: DragEvent<HTMLElement>) => void
 }) {
   return (
     <div
       className={active ? 'expr-gap active' : 'expr-gap'}
       onDragOver={(event) => {
         event.preventDefault()
+        event.stopPropagation()
         onOver(index)
       }}
       onDragLeave={() => onOver(null)}
@@ -374,6 +405,8 @@ function ConditionRow({
   removable,
   onChange,
   onRemove,
+  onDropAfter,
+  onOverAfter,
 }: {
   rule: ConditionDraft
   refs: string[]
@@ -381,9 +414,19 @@ function ConditionRow({
   removable: boolean
   onChange: (patch: Partial<ConditionDraft>) => void
   onRemove: () => void
+  onDropAfter: (event: DragEvent<HTMLDivElement>) => void
+  onOverAfter: () => void
 }) {
   return (
-    <div className="row expr-cond">
+    <div
+      className="row expr-cond"
+      onDragOver={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onOverAfter()
+      }}
+      onDrop={onDropAfter}
+    >
       <RefSelect
         label={t('比较对象')}
         value={rule.left}
