@@ -364,6 +364,7 @@ function paperSession(body: PaperSession): PaperSession {
   return {
     ...body,
     orders: body.orders ?? [],
+    trades: body.trades ?? [],
     positions: body.positions ?? [],
   }
 }

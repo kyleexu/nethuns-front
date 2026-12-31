@@ -175,8 +175,8 @@ export function BacktestPage() {
           }
           cancelled = true
           setJob(next)
-          if (next.status === 'SUCCEEDED' && next.reportId) {
-            navigate(`/backtests/${next.reportId}`)
+          if (next.status === 'SUCCEEDED') {
+            navigate(`/backtests/${next.id}`)
           } else {
             setError(next.error ? t('回测失败：{0}', next.error) : t('回测失败，请重试'))
           }

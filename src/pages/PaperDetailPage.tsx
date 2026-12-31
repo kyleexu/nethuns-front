@@ -5,7 +5,7 @@ import { deletePaperSession, fetchPaperChart, fetchPaperSession, fetchStrategy, 
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
-import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, priceDigits, signedClass } from '../format'
+import { displaySymbol, formatDate, formatDateTime, formatNumber, formatSigned, formatSignedPct, priceDigits, signedClass } from '../format'
 import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
@@ -391,6 +391,46 @@ export function PaperDetailPage() {
                     <td>{formatDateTime(position.t)}</td>
                     <td className="right">{formatNumber(position.price, digits)}</td>
                     <td className="right">{formatNumber(position.quantity, 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>{t('交易')}</h2>
+        </div>
+        {session.trades.length === 0 ? (
+          <EmptyState>{t('没有完成的交易')}</EmptyState>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('买入')}</th>
+                  <th>{t('卖出')}</th>
+                  <th className="right">{t('买价')}</th>
+                  <th className="right">{t('卖价')}</th>
+                  <th className="right">{t('数量')}</th>
+                  <th className="right">{t('持有时长')}</th>
+                  <th className="right">{t('盈亏')}</th>
+                  <th className="right">{t('收益率')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {session.trades.map((trade, index) => (
+                  <tr key={index}>
+                    <td>{formatDate(trade.buyDate)}</td>
+                    <td>{formatDate(trade.sellDate)}</td>
+                    <td className="right">{formatNumber(trade.buyPrice, digits)}</td>
+                    <td className="right">{formatNumber(trade.sellPrice, digits)}</td>
+                    <td className="right">{formatNumber(trade.quantity, 4)}</td>
+                    <td className="right">{trade.holdDays == null ? '-' : t('{0} 天', trade.holdDays)}</td>
+                    <td className={`right ${signedClass(trade.profit)}`}>{formatSigned(trade.profit)}</td>
+                    <td className={`right ${signedClass(trade.profitRate)}`}>{formatSignedPct(trade.profitRate)}</td>
                   </tr>
                 ))}
               </tbody>

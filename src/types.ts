@@ -34,7 +34,6 @@ export type BacktestJob = {
   startDate: string
   endDate: string
   strategy: string
-  paramsJson?: string | null
   reportId: string | null
   error: string | null
   createdAt: number
@@ -193,7 +192,9 @@ export type PaperSession = {
   feeMode?: string | null
   feeValue?: number | null
   addPct?: number | null
+  fees?: number | null
   orders: PaperOrder[]
+  trades: TradeRow[]
   positions: PaperPosition[]
 }
 
