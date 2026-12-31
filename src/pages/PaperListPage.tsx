@@ -5,6 +5,7 @@ import { deletePaperSession, fetchPaperSessions, stopPaperSession } from '../api
 import { Select, type SelectOption } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedClass } from '../format'
+import { periodLabel } from '../marketTime'
 import type { PaperSession } from '../types'
 
 function equityOf(session: PaperSession): number | null {
@@ -216,6 +217,7 @@ export function PaperListPage() {
               <tr>
                 <th>{t('策略')}</th>
                 <th>{t('标的')}</th>
+                <th>{t('周期')}</th>
                 <th>{t('状态')}</th>
                 <th className="right">{t('账户权益')}</th>
                 <th className="right">{t('收益率')}</th>
@@ -245,6 +247,7 @@ export function PaperListPage() {
                       )}
                     </td>
                     <td>{session.symbol ? displaySymbol(session.symbol) : t('未知标的')}</td>
+                    <td>{periodLabel(session.period || '1d')}</td>
                     <td>{session.status === 'RUNNING' ? t('运行中') : t('已停止')}</td>
                     <td className="right">{formatNumber(equity)}</td>
                     <td className={`right ${signedClass(session.returnPct)}`}>{formatSignedPct(session.returnPct)}</td>

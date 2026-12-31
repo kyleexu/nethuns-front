@@ -5,6 +5,7 @@ import { deletePaperSession, fetchPaperSession, stopPaperSession } from '../api'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, priceDigits, signedClass } from '../format'
+import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
 import type { PaperSession } from '../types'
 
@@ -137,7 +138,8 @@ export function PaperDetailPage() {
         <div>
           <h1>{session.strategyName || t('仿真盘详情')}</h1>
           <div className="sub">
-            {session.symbol ? displaySymbol(session.symbol) : t('未知标的')} · {running ? t('运行中') : t('已停止')}
+            {session.symbol ? displaySymbol(session.symbol) : t('未知标的')} · {periodLabel(session.period || '1d')} ·{' '}
+            {running ? t('运行中') : t('已停止')}
           </div>
         </div>
         <div className="actions">
@@ -200,6 +202,10 @@ export function PaperDetailPage() {
           <dd>
             {feeModeLabel(session.feeMode ?? 'RATE')} {feeValueLabel(session.feeMode ?? 'RATE', session.feeValue)}
           </dd>
+        </div>
+        <div>
+          <dt>{t('周期')}</dt>
+          <dd>{periodLabel(session.period || '1d')}</dd>
         </div>
         <div>
           <dt>{t('最近K线')}</dt>

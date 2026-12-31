@@ -6,6 +6,7 @@ import { RunCapitalFields } from '../components/RunCapitalFields'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
 import { defaultTemplate, marketOf, templatesForMarket } from '../fee'
+import { periodLabel } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import type { FeeTemplate, SavedStrategy, SymbolInfo } from '../types'
@@ -17,13 +18,20 @@ function paperError(message: string) {
   if (message === 'strategy not found') {
     return t('这条策略不存在或已被删除')
   }
-  if (message.includes('No completed daily bars')) {
-    return t('还没有可用的日线数据')
+  if (message.includes('No completed bars') || message.includes('No completed daily bars')) {
+    return t('还没有可用的 K 线数据')
   }
-  if (message.startsWith('unsupported period')) {
-    return t('该标的没有日线数据')
+  if (message.startsWith('unsupported period') || message.startsWith('Unsupported period')) {
+    return t('该标的没有这个周期')
   }
   return message
+}
+
+function preferredPeriod(periods: string[], current: string) {
+  if (periods.includes(current)) {
+    return current
+  }
+  return periods.includes('1d') ? '1d' : (periods[0] ?? current)
 }
 
 export function PaperNewPage() {
@@ -35,6 +43,7 @@ export function PaperNewPage() {
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [strategyId, setStrategyId] = useState(requestedStrategy)
   const [symbol, setSymbol] = useState(() => readPref<string>('paper.symbol', 'QQQUSD'))
+  const [period, setPeriod] = useState(() => readPref<string>('paper.period', '1d'))
   const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [initialBalance, setInitialBalance] = useState(() => readPref<string>('paper.initialBalance', '10000'))
   const [feeTemplateId, setFeeTemplateId] = useState(() => readPref<string>('paper.feeTemplateId', ''))
@@ -43,8 +52,9 @@ export function PaperNewPage() {
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const dailySymbols = symbols.filter((item) => item.periods.includes('1d'))
-  const marketTemplates = templatesForMarket(templates, marketOf(dailySymbols.find((item) => item.symbol === symbol)))
+  const activeSymbol = symbols.find((item) => item.symbol === symbol)
+  const periods = activeSymbol?.periods ?? []
+  const marketTemplates = templatesForMarket(templates, marketOf(activeSymbol))
 
   useCrumbs([{ label: t('新建仿真盘') }], [])
 
@@ -55,7 +65,6 @@ export function PaperNewPage() {
         if (cancelled) {
           return
         }
-        const daily = nextSymbols.filter((item) => item.periods.includes('1d'))
         setStrategies(nextStrategies)
         setSymbols(nextSymbols)
         setTemplates(nextTemplates)
@@ -68,8 +77,10 @@ export function PaperNewPage() {
               : (nextStrategies[0]?.id ?? ''),
         )
         setSymbol((current) => {
-          const nextSymbol = daily.some((item) => item.symbol === current) ? current : (daily[0]?.symbol ?? current)
-          const market = marketOf(daily.find((item) => item.symbol === nextSymbol))
+          const nextSymbol = nextSymbols.some((item) => item.symbol === current) ? current : (nextSymbols[0]?.symbol ?? current)
+          const nextInfo = nextSymbols.find((item) => item.symbol === nextSymbol)
+          const market = marketOf(nextInfo)
+          setPeriod((currentPeriod) => preferredPeriod(nextInfo?.periods ?? [], currentPeriod))
           setFeeTemplateId((selectedId) => {
             const selected = nextTemplates.find((item) => item.id === selectedId)
             return selected && selected.market === market ? selected.id : (defaultTemplate(nextTemplates, market)?.id ?? '')
@@ -114,11 +125,13 @@ export function PaperNewPage() {
       const next = await startPaperSession({
         strategyId,
         symbol,
+        period,
         pollSeconds: 60,
         initialBalance: balance,
         feeTemplateId,
       })
       writePref('paper.symbol', symbol)
+      writePref('paper.period', period)
       writePref('paper.initialBalance', initialBalance)
       writePref('paper.feeTemplateId', feeTemplateId)
       if (next.id) {
@@ -157,7 +170,7 @@ export function PaperNewPage() {
       <div className="page-head">
         <div>
           <h1>{t('新建仿真盘')}</h1>
-          <div className="sub">{t('仿真盘按已收盘日线推进，规则和仓位与回测相同。')}</div>
+          <div className="sub">{t('仿真盘按已收盘 K 线推进，规则和仓位与回测相同。')}</div>
         </div>
       </div>
       {strategies.length === 0 ? (
@@ -186,14 +199,25 @@ export function PaperNewPage() {
             <div className="field symbol-field">
               <span>{t('标的')}</span>
               <SymbolSelect
-                symbols={dailySymbols}
+                symbols={symbols}
                 value={symbol}
                 onChange={(next) => {
                   setSymbol(next)
-                  const market = marketOf(dailySymbols.find((item) => item.symbol === next))
+                  const nextInfo = symbols.find((item) => item.symbol === next)
+                  setPeriod((current) => preferredPeriod(nextInfo?.periods ?? [], current))
+                  const market = marketOf(nextInfo)
                   const selected = templates.find((item) => item.id === feeTemplateId)
                   setFeeTemplateId(selected && selected.market === market ? selected.id : (defaultTemplate(templates, market)?.id ?? ''))
                 }}
+              />
+            </div>
+            <div className="field">
+              <span>{t('周期')}</span>
+              <Select
+                label={t('周期')}
+                value={period}
+                options={periods.map((item) => ({ value: item, label: periodLabel(item) }))}
+                onChange={setPeriod}
               />
             </div>
             <RunCapitalFields

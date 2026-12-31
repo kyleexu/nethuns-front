@@ -135,6 +135,7 @@ export type PaperSession = {
   symbol?: string | null
   strategyId?: string | null
   strategyName?: string | null
+  period?: string | null
   pollSeconds?: number | null
   balance?: number | null
   quantity?: number | null
@@ -156,6 +157,7 @@ export type PaperSession = {
 export type PaperStart = {
   strategyId: string
   symbol: string
+  period?: string
   pollSeconds?: number
   initialBalance?: number
   feeTemplateId?: string

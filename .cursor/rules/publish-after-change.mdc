@@ -1,0 +1,13 @@
+---
+description: Commit, push, and deploy Nethuns to the VPS after each finished change
+alwaysApply: true
+---
+
+# Publish after each change
+
+This quantitative project defaults to publishing after every finished change.
+
+- Commit the finished work and push it to the GitHub remote.
+- Deploy the same commits to the VPS.
+- Keep the local backend stopped. All backend services run on the VPS.
+- Keep the local frontend running against the VPS.
