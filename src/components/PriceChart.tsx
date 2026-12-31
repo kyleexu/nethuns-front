@@ -37,6 +37,7 @@ type Props = {
 
 const EMPTY_SERIES: IndicatorSeries[] = []
 const EMPTY_PANES: IndicatorSeries[][] = []
+const BUY_MARK_COLOR = '#5b9dff'
 
 const MA_PERIODS = [
   { period: 5, color: '#f0b90b' },
@@ -194,6 +195,7 @@ export function PriceChart({
     panes.forEach((group, index) => {
       chart.addPane()
       const paneIndex = (showVolume ? 1 : 0) + index + 1
+      const colorOffset = paneRefs.current.length
       group.forEach((item) => {
         const seriesIndex = paneRefs.current.length
         paneRefs.current.push(
@@ -214,6 +216,26 @@ export function PriceChart({
         )
       })
       chart.panes()[paneIndex]?.setStretchFactor(group.length > 1 ? 1.4 : 1)
+      if (group.length > 1) {
+        const attachLegend = () => {
+          const host = chart.panes()[paneIndex]?.getHTMLElement()
+          if (!host || host.querySelector('.pane-legend')) {
+            return
+          }
+          host.style.position = 'relative'
+          const legend = document.createElement('div')
+          legend.className = 'pane-legend'
+          group.forEach((item, lineIndex) => {
+            const label = document.createElement('span')
+            label.textContent = item.name
+            label.style.color = SERIES_COLORS[(overlays.length + colorOffset + lineIndex) % SERIES_COLORS.length]
+            legend.appendChild(label)
+          })
+          host.appendChild(legend)
+        }
+        attachLegend()
+        requestAnimationFrame(attachLegend)
+      }
     })
     let stopVolumeLock = () => {}
     if (showVolume) {
@@ -336,7 +358,7 @@ export function PriceChart({
       orders.map((order) => ({
         time: toUtc(order.t),
         position: order.side === 'BUY' ? 'belowBar' : 'aboveBar',
-        color: order.side === 'BUY' ? '#0ecb81' : '#ff9f43',
+        color: order.side === 'BUY' ? BUY_MARK_COLOR : '#ff9f43',
         shape: order.side === 'BUY' ? 'arrowUp' : 'arrowDown',
         text: order.side === 'BUY' ? t('买') : t('卖'),
       })),
