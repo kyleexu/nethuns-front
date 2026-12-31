@@ -136,7 +136,7 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
         />
         {summary.buyHoldReturnPct != null ? (
           <Metric
-            label="买入持有收益率"
+            label="持有收益率"
             value={formatSignedPct(summary.buyHoldReturnPct)}
             tone={signedClass(summary.buyHoldReturnPct)}
             note={`超额 ${formatSignedPct(summary.returnPct - summary.buyHoldReturnPct)}`}

@@ -128,7 +128,7 @@ export function ReportListPage() {
                 <th>周期</th>
                 <th>时间范围</th>
                 <th className="right">交易</th>
-                <th className="right" title="同期从开始一直持有到结束的收益率">买入持有收益率</th>
+                <th className="right" title="同期从开始一直持有到结束的收益率">持有收益率</th>
                 <th className="right">回测收益率</th>
                 <th className="right">生成时间</th>
                 <th className="right" aria-label="操作" />
@@ -153,10 +153,10 @@ export function ReportListPage() {
                   <td>{periodLabel(report.period) || '-'}</td>
                   <td className="muted">{formatRange(report.startDate, report.endDate)}</td>
                   <td className="right" data-label="交易">{report.tradeCount ?? 0} 笔</td>
-                  <td className={`right ${signedClass(report.buyHoldReturnPct)}`} data-label="买入持有">
+                  <td className={`right ${signedClass(report.buyHoldReturnPct)}`} data-label="持有收益率">
                     {formatSignedPct(report.buyHoldReturnPct)}
                   </td>
-                  <td className={`right strong ${signedClass(report.returnPct)}`} data-label="回测收益">
+                  <td className={`right strong ${signedClass(report.returnPct)}`} data-label="回测收益率">
                     {formatSignedPct(report.returnPct)}
                   </td>
                   <td className="right muted">{report.exportedAt || '-'}</td>

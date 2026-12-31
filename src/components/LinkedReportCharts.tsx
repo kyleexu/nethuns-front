@@ -118,7 +118,7 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
             <h2>资金曲线</h2>
             <span className="key" style={{ color: '#60a5fa' }}>策略 {formatNumber(valueAt(equity))}</span>
             {buyHoldEquity.length > 0 ? (
-              <span className="key muted">买入持有 {formatNumber(valueAt(buyHoldEquity))}</span>
+              <span className="key muted">持有 {formatNumber(valueAt(buyHoldEquity))}</span>
             ) : null}
           </div>
           <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} timeVisible={intraday} onReady={onEquityReady} />
