@@ -25,6 +25,13 @@ function mergeLiveCandle(candles: Candle[], live: Candle): Candle[] {
   return candles
 }
 
+function endedAtLabel(session: PaperSession): string {
+  if (session.status === 'RUNNING') {
+    return t('未结束')
+  }
+  return formatDateTime(session.endedAt ?? session.updatedAt)
+}
+
 function equity(session: PaperSession): number | null {
   if (session.equity != null) {
     return session.equity
@@ -340,8 +347,8 @@ export function PaperDetailPage() {
           <dd>{formatDateTime(session.startedAt)}</dd>
         </div>
         <div>
-          <dt>{t('更新时间')}</dt>
-          <dd>{formatDateTime(session.updatedAt)}</dd>
+          <dt>{t('结束时间')}</dt>
+          <dd>{endedAtLabel(session)}</dd>
         </div>
       </dl>
 

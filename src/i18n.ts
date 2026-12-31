@@ -304,6 +304,8 @@ const EN = {
   '账户权益': 'Equity',
   '最近K线': 'Last candle',
   '开始时间': 'Started',
+  '结束时间': 'Ended',
+  '未结束': 'Still running',
   '持仓': 'Positions',
   '买入成本': 'Cost',
   '没有持仓': 'No positions',

@@ -8,6 +8,13 @@ import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedCla
 import { periodLabel } from '../marketTime'
 import type { PaperSession } from '../types'
 
+function endedAtLabel(session: PaperSession): string {
+  if (session.status === 'RUNNING') {
+    return t('未结束')
+  }
+  return formatDateTime(session.endedAt ?? session.updatedAt)
+}
+
 function equityOf(session: PaperSession): number | null {
   if (session.equity != null) {
     return session.equity
@@ -222,6 +229,7 @@ export function PaperListPage() {
                 <th className="right">{t('账户权益')}</th>
                 <th className="right">{t('收益率')}</th>
                 <th>{t('开始时间')}</th>
+                <th>{t('结束时间')}</th>
                 <th>{t('操作')}</th>
               </tr>
             </thead>
@@ -252,6 +260,7 @@ export function PaperListPage() {
                     <td className="right">{formatNumber(equity)}</td>
                     <td className={`right ${signedClass(session.returnPct)}`}>{formatSignedPct(session.returnPct)}</td>
                     <td className="muted">{formatDateTime(session.startedAt)}</td>
+                    <td className="muted">{endedAtLabel(session)}</td>
                     <td className="row-actions">
                       {session.id ? <Link to={`/paper/${session.id}`}>{t('查看')}</Link> : null}
                       {session.status === 'RUNNING' ? (

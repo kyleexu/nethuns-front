@@ -184,6 +184,7 @@ export type PaperSession = {
   lastTimestamp?: number | null
   startedAt?: number | null
   updatedAt?: number | null
+  endedAt?: number | null
   initialBalance?: number | null
   equity?: number | null
   returnPct?: number | null
