@@ -1405,7 +1405,7 @@ tbody tr:hover {
     left: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--bg);

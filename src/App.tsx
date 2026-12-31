@@ -11,6 +11,7 @@ import { StrategyListPage } from './pages/StrategyListPage'
 import { ReportDetailPage } from './pages/ReportDetailPage'
 import { ReportListPage } from './pages/ReportListPage'
 import { FeeTemplatesPage } from './pages/FeeTemplatesPage'
+import { LivePage } from './pages/LivePage'
 
 function BacktestRedirect() {
   const [params] = useSearchParams()
@@ -38,6 +39,7 @@ function App() {
           <Route path="/paper" element={<PaperListPage />} />
           <Route path="/paper/new" element={<PaperNewPage />} />
           <Route path="/paper/:id" element={<PaperDetailPage />} />
+          <Route path="/live" element={<LivePage />} />
           <Route path="/strategies" element={<StrategyListPage />} />
           <Route path="/strategies/new" element={<StrategyEditPage key="new" />} />
           <Route path="/strategies/:id" element={<StrategyDetailPage />} />

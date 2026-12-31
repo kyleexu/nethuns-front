@@ -14,6 +14,8 @@ const EN = {
   '策略列表': 'Strategies',
   '回测': 'Backtest',
   '仿真盘': 'Paper',
+  '实盘': 'Live',
+  '实盘功能暂未开放': 'Live trading is not available yet',
   '报告列表': 'Reports',
   '回测列表': 'Backtests',
   '美股': 'US Stocks',

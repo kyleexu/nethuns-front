@@ -9,6 +9,7 @@ const SECTIONS: Record<string, Crumb> = {
   strategies: { label: '策略列表', to: '/strategies' },
   backtests: { label: '回测', to: '/backtests' },
   paper: { label: '仿真盘', to: '/paper' },
+  live: { label: '实盘', to: '/live' },
   fees: { label: '手续费模板', to: '/fees' },
 }
 

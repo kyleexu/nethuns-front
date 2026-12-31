@@ -9,6 +9,7 @@ const tabs: { to: string; label: MessageKey; end: boolean }[] = [
   { to: '/strategies', label: '策略列表', end: false },
   { to: '/backtests', label: '回测', end: false },
   { to: '/paper', label: '仿真盘', end: false },
+  { to: '/live', label: '实盘', end: false },
 ]
 
 function TabLinks() {
