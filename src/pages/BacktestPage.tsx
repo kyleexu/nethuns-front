@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchBacktest, fetchBacktests, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
-import { formatDate } from '../format'
+import { displaySymbol, formatDate } from '../format'
 import { PERIOD_LABELS, PERIODS, toApiDate } from '../marketTime'
 import { useSideMenu } from '../sideMenu'
 import { ruleSummary, strategySummary } from '../strategyDraft'
@@ -173,7 +173,7 @@ export function BacktestPage() {
               <select value={symbol} onChange={(event) => setSymbol(event.target.value)}>
                 {symbols.map((item) => (
                   <option key={item.symbol} value={item.symbol}>
-                    {item.symbol}
+                    {displaySymbol(item.symbol)}
                   </option>
                 ))}
               </select>
@@ -228,7 +228,7 @@ export function BacktestPage() {
               <tbody>
                 {jobs.map((job) => (
                   <tr key={job.id}>
-                    <td>{job.symbol}</td>
+                    <td>{displaySymbol(job.symbol)}</td>
                     <td>{job.strategy}</td>
                     <td>
                       {formatDate(job.startDate)} ~ {formatDate(job.endDate)}

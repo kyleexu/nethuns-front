@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchReports } from '../api'
-import { formatDate, formatPct, signedClass } from '../format'
+import { displaySymbol, formatDate, formatPct, signedClass } from '../format'
 import { useSideMenu } from '../sideMenu'
 import type { ReportSummary } from '../types'
 
@@ -40,7 +40,7 @@ export function ReportListPage() {
       empty: '还没有报告',
       items: reports.map((report) => ({
         key: report.id,
-        label: `${report.symbol || '未知标的'} ${formatPct(report.returnPct)}`,
+        label: `${displaySymbol(report.symbol) || '未知标的'} ${formatPct(report.returnPct)}`,
         hint: report.exportedAt || `${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`,
         to: `/reports/${report.id}`,
       })),
@@ -72,7 +72,7 @@ export function ReportListPage() {
         {reports.map((report) => (
           <Link className="report-row" key={report.id} to={`/reports/${report.id}`}>
             <div>
-              <div className="symbol">{report.symbol || '未知标的'}</div>
+              <div className="symbol">{displaySymbol(report.symbol) || '未知标的'}</div>
               <div className="muted">{report.exportedAt || '-'}</div>
             </div>
             <div>

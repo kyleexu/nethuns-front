@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
-import { displayPair, formatNumber, formatPct, priceDigits, signedClass } from '../format'
+import { displayPair, displaySymbol, formatNumber, formatPct, priceDigits, signedClass, symbolName } from '../format'
 import { useSideMenu } from '../sideMenu'
 import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import type { Candle, Quote, SymbolInfo } from '../types'
@@ -41,7 +41,7 @@ export function MarketPage() {
         },
         ...visibleSymbols.map((item) => ({
           key: item.symbol,
-          label: displayPair(item.base, item.quote),
+          label: symbolName(item.symbol) ? displaySymbol(item.symbol) : displayPair(item.base, item.quote),
           hint: item.source,
           group: '标的',
           active: item.symbol === symbol,
@@ -327,13 +327,13 @@ export function MarketPage() {
               <select value={symbol} onChange={(event) => setSymbol(event.target.value)} aria-label="交易对">
                 {visibleSymbols.map((item) => (
                   <option key={item.symbol} value={item.symbol}>
-                    {displayPair(item.base, item.quote)}
+                    {symbolName(item.symbol) ? displaySymbol(item.symbol) : displayPair(item.base, item.quote)}
                   </option>
                 ))}
               </select>
             </label>
             <div className="market-symbol-label">
-              {activeSymbol ? displayPair(activeSymbol.base, activeSymbol.quote) : symbol}
+              {activeSymbol ? (symbolName(symbol) ? displaySymbol(symbol) : displayPair(activeSymbol.base, activeSymbol.quote)) : symbol}
             </div>
           </div>
           {quote ? (

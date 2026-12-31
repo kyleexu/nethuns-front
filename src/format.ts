@@ -50,3 +50,24 @@ export function displayPair(base: string, quote: string): string {
   }
   return `${base}/${quote}`
 }
+
+const SYMBOL_NAMES: Record<string, string> = {
+  HK00700HKD: '腾讯控股',
+  HK09988HKD: '阿里巴巴',
+  HK03690HKD: '美团',
+  HK01810HKD: '小米集团',
+  HK00005HKD: '汇丰控股',
+  HK00941HKD: '中国移动',
+  HK01299HKD: '友邦保险',
+  HK02318HKD: '中国平安',
+  HK02800HKD: '盈富基金',
+}
+
+export function symbolName(symbol: string | null | undefined): string {
+  return (symbol && SYMBOL_NAMES[symbol]) || ''
+}
+
+export function displaySymbol(symbol: string | null | undefined): string {
+  const name = symbolName(symbol)
+  return name ? `${name} ${String(symbol).slice(2, 7)}` : symbol || ''
+}

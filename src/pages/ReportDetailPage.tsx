@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchReport, fetchReports } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
-import { formatDate, formatNumber, formatPct, signedClass } from '../format'
+import { displaySymbol, formatDate, formatNumber, formatPct, signedClass } from '../format'
 import { useSideMenu } from '../sideMenu'
 import type { BacktestReport, ReportSummary } from '../types'
 
@@ -10,7 +10,7 @@ function reportSubtitle(report: BacktestReport | null): string {
   if (!report) {
     return '加载报告详情'
   }
-  const parts = [report.symbol, report.period, report.strategy].filter(Boolean)
+  const parts = [displaySymbol(report.symbol), report.period, report.strategy].filter(Boolean)
   parts.push(`${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`)
   return parts.join(' · ')
 }
@@ -36,7 +36,7 @@ export function ReportDetailPage() {
       empty: '还没有报告',
       items: reports.map((item) => ({
         key: item.id,
-        label: `${item.symbol || '未知标的'} ${formatPct(item.returnPct)}`,
+        label: `${displaySymbol(item.symbol) || '未知标的'} ${formatPct(item.returnPct)}`,
         hint: item.exportedAt || `${formatDate(item.startDate)} ~ ${formatDate(item.endDate)}`,
         to: `/reports/${item.id}`,
         active: item.id === id,
