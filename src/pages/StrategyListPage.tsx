@@ -1,3 +1,4 @@
+import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchStrategies } from '../api'
@@ -8,6 +9,7 @@ import type { SavedStrategy } from '../types'
 import { confirmDeleteStrategy } from '../useStrategy'
 
 export function StrategyListPage() {
+  useLang()
   const [strategies, setStrategies] = useState<SavedStrategy[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -26,7 +28,7 @@ export function StrategyListPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : '无法加载策略')
+          setLoadError(err instanceof Error ? err.message : t('无法加载策略'))
         }
       })
       .finally(() => {
@@ -47,7 +49,7 @@ export function StrategyListPage() {
         setStrategies((current) => current.filter((item) => item.id !== strategy.id))
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : '删除策略失败')
+      setError(err instanceof Error ? err.message : t('删除策略失败'))
     } finally {
       setDeleting(null)
     }
@@ -55,14 +57,14 @@ export function StrategyListPage() {
 
   const create = (
     <Link className="btn primary" to="/strategies/new">
-      + 新建策略
+      {t('+ 新建策略')}
     </Link>
   )
 
   return (
     <div className="page full">
       <div className="page-head">
-        <h1>策略</h1>
+        <h1>{t('策略列表')}</h1>
         {strategies.length > 0 ? create : null}
       </div>
 
@@ -77,20 +79,20 @@ export function StrategyListPage() {
         />
       ) : null}
       {error ? <ErrorNotice message={error} /> : null}
-      {!loading && !loadError && strategies.length === 0 ? <EmptyState action={create}>还没有策略</EmptyState> : null}
+      {!loading && !loadError && strategies.length === 0 ? <EmptyState action={create}>{t('还没有策略')}</EmptyState> : null}
 
       {strategies.length > 0 ? (
         <div className="table-scroll">
           <table className="strategy-table">
             <thead>
               <tr>
-                <th>名称</th>
-                <th>指标</th>
-                <th>买入条件</th>
-                <th>卖出条件</th>
-                <th>风控</th>
-                <th>更新时间</th>
-                <th className="right" aria-label="操作" />
+                <th>{t('名称')}</th>
+                <th>{t('指标')}</th>
+                <th>{t('买入条件')}</th>
+                <th>{t('卖出条件')}</th>
+                <th>{t('风控')}</th>
+                <th>{t('更新时间')}</th>
+                <th className="right" aria-label={t('操作')} />
               </tr>
             </thead>
             <tbody>
@@ -102,20 +104,20 @@ export function StrategyListPage() {
                     </Link>
                   </EllipsisCell>
                   <EllipsisCell text={strategySummary(item)} />
-                  <EllipsisCell label="买入" text={ruleSummary(item.entry, item.indicators)} />
-                  <EllipsisCell label="卖出" text={ruleSummary(item.exit, item.indicators)} />
-                  <td className="muted" data-label="风控">{riskSummary(item)}</td>
+                  <EllipsisCell label={t('买入')} text={ruleSummary(item.entry, item.indicators)} />
+                  <EllipsisCell label={t('卖出')} text={ruleSummary(item.exit, item.indicators)} />
+                  <td className="muted" data-label={t('风控')}>{riskSummary(item)}</td>
                   <td className="muted">{formatDateTime(item.updatedAt)}</td>
                   <td className="right row-actions">
-                    <Link to={`/strategies/${item.id}`}>查看</Link>
-                    <Link to={`/strategies/${item.id}/edit`}>编辑</Link>
+                    <Link to={`/strategies/${item.id}`}>{t('查看')}</Link>
+                    <Link to={`/strategies/${item.id}/edit`}>{t('编辑')}</Link>
                     <button
                       type="button"
                       className="link-btn danger"
                       disabled={deleting === item.id}
                       onClick={() => remove(item)}
                     >
-                      删除
+                      {t('删除')}
                     </button>
                   </td>
                 </tr>

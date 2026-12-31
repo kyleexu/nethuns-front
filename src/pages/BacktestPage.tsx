@@ -1,17 +1,18 @@
+import { useLang, t, type MessageKey } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { fetchBacktest, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
-import { PERIOD_LABELS, PERIODS, recentRange, toApiDate } from '../marketTime'
+import { periodLabel, PERIODS, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
-import { ruleSummary, strategySummary } from '../strategyDraft'
+import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
 import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
 
 type FormState = { strategyId: string; symbol: string; period: string; start: string; end: string }
 
-const RANGE_PRESETS: Record<string, [string, number][]> = {
+const RANGE_PRESETS: Record<string, [MessageKey, number][]> = {
   '1m': [['1天', 1]],
   '15m': [['3天', 3], ['7天', 7], ['10天', 10]],
   '30m': [['7天', 7], ['14天', 14], ['20天', 20]],
@@ -21,6 +22,10 @@ const RANGE_PRESETS: Record<string, [string, number][]> = {
 }
 
 const BARS_PER_DAY: Record<string, number> = { '1m': 1440, '15m': 96, '30m': 48, '1h': 24, '4h': 6, '1d': 1 }
+
+function rangeLabel(label: MessageKey): string {
+  return t('近{0}', t(label))
+}
 
 function defaultForm(): FormState {
   return { strategyId: '', symbol: 'QQQUSD', period: '1d', ...recentRange(365) }
@@ -35,6 +40,7 @@ function errorText(err: unknown, fallback: string) {
 }
 
 export function BacktestPage() {
+  useLang()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const requested = params.get('strategy')
@@ -60,10 +66,10 @@ export function BacktestPage() {
 
   useSideMenu(
     {
-      title: '策略',
-      actionLabel: '管理',
+      title: t('策略列表'),
+      actionLabel: t('管理'),
       actionTo: '/strategies',
-      empty: loading ? '加载中…' : '还没有策略',
+      empty: loading ? t('加载中…') : t('还没有策略'),
       items: strategies.map((item) => ({
         key: item.id,
         label: item.name,
@@ -93,7 +99,7 @@ export function BacktestPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(errorText(err, '无法加载回测数据'))
+          setLoadError(errorText(err, t('无法加载回测数据')))
         }
       })
       .finally(() => {
@@ -122,7 +128,7 @@ export function BacktestPage() {
           if (next.status === 'SUCCEEDED' && next.reportId) {
             navigate(`/reports/${next.reportId}`)
           } else {
-            setError(next.error ? `回测失败：${next.error}` : '回测失败，请重试')
+            setError(next.error ? t('回测失败：{0}', next.error) : t('回测失败，请重试'))
           }
         })
         .catch(() => {
@@ -136,7 +142,7 @@ export function BacktestPage() {
   }, [activeId, navigate])
 
   const days = Math.round((Date.parse(form.end) - Date.parse(form.start)) / 86_400_000)
-  const rangeError = !form.start || !form.end ? '请选择起止日期' : days <= 0 ? '结束日期需要晚于开始日期' : ''
+  const rangeError = !form.start || !form.end ? t('请选择起止日期') : days <= 0 ? t('结束日期需要晚于开始日期') : ''
   const source = symbols.find((item) => item.symbol === form.symbol)?.source
   const tooLong = !rangeError && source === 'BINANCE' && days * (BARS_PER_DAY[form.period] ?? 1) > 1000
   const presets = RANGE_PRESETS[form.period] ?? RANGE_PRESETS['1d']
@@ -166,7 +172,7 @@ export function BacktestPage() {
       writePref('backtest.form', { ...form, strategyId: selected.id })
       setJob(next)
     } catch (err: unknown) {
-      setError(errorText(err, '提交回测失败'))
+      setError(errorText(err, t('提交回测失败')))
     } finally {
       setSubmitting(false)
     }
@@ -196,11 +202,11 @@ export function BacktestPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className={selected ? 'desktop-only' : ''}>{selected ? selected.name : '回测'}</h1>
+        <h1 className={selected ? 'desktop-only' : ''}>{selected ? selected.name : t('回测')}</h1>
         {selected ? (
           <Select
             className="mobile-only"
-            label="策略"
+            label={t('策略')}
             value={selected.id}
             options={strategies.map((item) => ({ value: item.id, label: item.name }))}
             onChange={(strategyId) => patch({ strategyId })}
@@ -212,23 +218,18 @@ export function BacktestPage() {
         <form onSubmit={onSubmit}>
           <dl className="rules">
             <div>
-              <dt><i className="dot buy" />买入</dt>
+              <dt><i className="dot buy" />{t('买入')}</dt>
               <dd>{ruleSummary(selected.entry, selected.indicators)}</dd>
             </div>
             <div>
-              <dt><i className="dot sell" />卖出</dt>
+              <dt><i className="dot sell" />{t('卖出')}</dt>
               <dd>{ruleSummary(selected.exit, selected.indicators)}</dd>
             </div>
             {selected.stopLossPct != null || selected.takeProfitPct != null ? (
               <div>
-                <dt><i className="dot" />风控</dt>
+                <dt><i className="dot" />{t('风控')}</dt>
                 <dd>
-                  {[
-                    selected.stopLossPct != null ? `止损 ${selected.stopLossPct}%` : '',
-                    selected.takeProfitPct != null ? `止盈 ${selected.takeProfitPct}%` : '',
-                  ]
-                    .filter(Boolean)
-                    .join('，')}
+                  {riskSummary(selected)}
                 </dd>
               </div>
             ) : null}
@@ -236,39 +237,39 @@ export function BacktestPage() {
 
           <div className="backtest-form">
             <div className="field symbol-field">
-              <span>标的</span>
+              <span>{t('标的')}</span>
               <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
             </div>
             <div className="field">
-              <span>周期</span>
+              <span>{t('周期')}</span>
               <Select
-                label="周期"
+                label={t('周期')}
                 value={form.period}
-                options={PERIODS.map((item) => ({ value: item, label: PERIOD_LABELS[item] }))}
+                options={PERIODS.map((item) => ({ value: item, label: periodLabel(item) }))}
                 onChange={changePeriod}
               />
             </div>
             <div className="field range-field">
-              <span>时间范围</span>
+              <span>{t('时间范围')}</span>
               <div className="range-inputs">
                 <input
                   type="date"
-                  aria-label="开始日期"
+                  aria-label={t('开始日期')}
                   value={form.start}
                   max={form.end}
                   onChange={(event) => patch({ start: event.target.value })}
                 />
-                <span className="muted">至</span>
+                <span className="muted">{t('至')}</span>
                 <input
                   type="date"
-                  aria-label="结束日期"
+                  aria-label={t('结束日期')}
                   value={form.end}
                   min={form.start}
                   onChange={(event) => patch({ end: event.target.value })}
                 />
               </div>
             </div>
-            <div className="segmented plain presets" role="group" aria-label="快捷时间范围">
+            <div className="segmented plain presets" role="group" aria-label={t('快捷时间范围')}>
               {presets.map(([label, length]) => {
                 const range = recentRange(length)
                 const active = range.start === form.start && range.end === form.end
@@ -280,22 +281,22 @@ export function BacktestPage() {
                     aria-pressed={active}
                     onClick={() => patch(range)}
                   >
-                    近{label}
+                    {rangeLabel(label)}
                   </button>
                 )
               })}
             </div>
             <button type="submit" className="btn primary" disabled={busy || !!rangeError}>
-              {busy ? '回测中…' : '开始回测'}
+              {busy ? t('回测中…') : t('开始回测')}
             </button>
           </div>
           {rangeError ? <div className="form-hint neg">{rangeError}</div> : null}
           {tooLong ? (
-            <div className="form-hint warn">币安单次最多取 1000 根 K 线，超出的后半段不会参与回测。</div>
+            <div className="form-hint warn">{t('币安单次最多取 1000 根 K 线，超出的后半段不会参与回测。')}</div>
           ) : null}
           {activeId ? (
             <div className="form-hint muted" role="status">
-              正在回测，完成后会自动打开报告。
+              {t('正在回测，完成后会自动打开报告。')}
             </div>
           ) : null}
           {error ? <ErrorNotice message={error} /> : null}
@@ -304,11 +305,11 @@ export function BacktestPage() {
         <EmptyState
           action={
             <Link className="btn primary" to="/strategies/new">
-              创建策略
+              {t('创建策略')}
             </Link>
           }
         >
-          先创建一条策略，再来回测
+          {t('先创建一条策略，再来回测')}
         </EmptyState>
       )}
 

@@ -1,6 +1,8 @@
+import { getLang } from './i18n'
+
 export const PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
 
-export const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
+const PERIOD_LABELS: Record<(typeof PERIODS)[number], string> = {
   '1m': '1分',
   '15m': '15分',
   '30m': '30分',
@@ -117,7 +119,11 @@ export function toApiDate(value: string): string {
 }
 
 export function periodLabel(period: string | null | undefined): string {
-  return PERIOD_LABELS[period as keyof typeof PERIOD_LABELS] ?? period ?? ''
+  const label = PERIOD_LABELS[period as keyof typeof PERIOD_LABELS]
+  if (!label) {
+    return period ?? ''
+  }
+  return getLang() === 'en' ? String(period).toUpperCase().replace('M', 'm') : label
 }
 
 export function isoDay(date: Date): string {

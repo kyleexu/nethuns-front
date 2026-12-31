@@ -1,3 +1,4 @@
+import { t, useLang } from '../i18n'
 import { useEffect, useRef } from 'react'
 import {
   CandlestickSeries,
@@ -97,6 +98,7 @@ export function PriceChart({
   panes = EMPTY_SERIES,
   height,
 }: Props) {
+  const lang = useLang()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -327,7 +329,7 @@ export function PriceChart({
         position: order.side === 'BUY' ? 'belowBar' : 'aboveBar',
         color: order.side === 'BUY' ? '#0ecb81' : '#ff9f43',
         shape: order.side === 'BUY' ? 'arrowUp' : 'arrowDown',
-        text: order.side === 'BUY' ? '买' : '卖',
+        text: order.side === 'BUY' ? t('买') : t('卖'),
       })),
     )
     const shouldFit =
@@ -342,7 +344,7 @@ export function PriceChart({
     }
     fittedCountRef.current = candles.length
     firstTimeRef.current = candles[0]?.t ?? null
-  }, [candles, orders, fitToken, showMa, showVolume, overlays, panes, onReady, timeVisible, precision])
+  }, [candles, orders, fitToken, showMa, showVolume, overlays, panes, onReady, timeVisible, precision, lang])
 
   return <div className={className ? `chart ${className}` : 'chart'} style={height ? { height } : undefined} ref={containerRef} />
 }

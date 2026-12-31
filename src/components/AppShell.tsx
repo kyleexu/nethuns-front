@@ -1,13 +1,14 @@
+import { setLang, t, useLang, type MessageKey } from '../i18n'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Breadcrumbs } from './Breadcrumbs'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuModel } from '../sideMenu'
 
-const tabs = [
+const tabs: { to: string; label: MessageKey; end: boolean }[] = [
   { to: '/', label: '行情', end: true },
-  { to: '/strategies', label: '策略', end: false },
+  { to: '/strategies', label: '策略列表', end: false },
   { to: '/backtest', label: '回测', end: true },
-  { to: '/reports', label: '报告', end: false },
+  { to: '/reports', label: '报告列表', end: false },
 ]
 
 function TabLinks() {
@@ -20,7 +21,7 @@ function TabLinks() {
           end={tab.end}
           className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
         >
-          {tab.label}
+          {t(tab.label)}
         </NavLink>
       ))}
     </>
@@ -98,8 +99,8 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
           <input
             type="search"
             value={search}
-            placeholder="搜索代码或名称"
-            aria-label="搜索标的"
+            placeholder={t('搜索代码或名称')}
+            aria-label={t('搜索标的')}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && items[0]) {
@@ -111,7 +112,7 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
             }}
           />
           {groups.length > 1 ? (
-            <div className="segmented" role="group" aria-label="市场">
+            <div className="segmented" role="group" aria-label={t('市场')}>
               {['', ...groups].map((item) => (
                 <button
                   key={item}
@@ -120,7 +121,7 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
                   aria-pressed={group === item}
                   onClick={() => setGroup(item)}
                 >
-                  {item === '加密货币' ? '加密' : item || '全部'}
+                  {item === '美股' ? t('美股简称') : item === '港股' ? t('港股简称') : item === '加密货币' ? t('加密') : item ? t(item as MessageKey) : t('全部')}
                 </button>
               ))}
             </div>
@@ -138,13 +139,13 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
         </div>
       )}
       {items.length === 0 ? (
-        <div className="sider-empty">{menu.items.length > 0 ? '没有匹配的结果' : (menu.empty ?? '')}</div>
+        <div className="sider-empty">{menu.items.length > 0 ? t('没有匹配的结果') : (menu.empty ?? '')}</div>
       ) : (
         <div className="sider-list">
           {items.map((item, index) => (
             <Fragment key={item.key}>
               {item.group && !group && item.group !== items[index - 1]?.group ? (
-                <div className="sider-group">{item.group}</div>
+                <div className="sider-group">{t(item.group as MessageKey)}</div>
               ) : null}
               <SideItem item={item} />
             </Fragment>
@@ -155,7 +156,22 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
   )
 }
 
+function LangSwitch() {
+  const lang = useLang()
+  return (
+    <div className="lang-switch" role="group" aria-label="Language">
+      <button type="button" lang="zh-CN" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>
+        中文
+      </button>
+      <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
+        EN
+      </button>
+    </div>
+  )
+}
+
 function ShellFrame() {
+  useLang()
   const { menu, trail } = useSideMenuState()
   const { pathname } = useLocation()
   const [filter, setFilter] = useState<Filter>({ search: '', group: '' })
@@ -177,9 +193,10 @@ function ShellFrame() {
             <img className="brand-mark" src="/logo.svg" alt="" width={22} height={22} />
             Nethuns
           </div>
-          <nav className="tabs tabs-desktop" aria-label="主导航">
+          <nav className="tabs tabs-desktop" aria-label={t('主导航')}>
             <TabLinks />
           </nav>
+          <LangSwitch />
         </div>
       </header>
       <div className={menu ? 'shell-body' : 'shell-body no-sider'}>
@@ -194,7 +211,7 @@ function ShellFrame() {
           </main>
         </div>
       </div>
-      <nav className="tabs tabs-mobile" aria-label="手机导航">
+      <nav className="tabs tabs-mobile" aria-label={t('手机导航')}>
         <TabLinks />
       </nav>
     </div>

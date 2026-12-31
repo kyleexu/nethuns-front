@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import {
   INDICATOR_TYPES,
@@ -60,7 +61,7 @@ export function StrategyEditor({
   }
 
   function loadPreset(name: PresetName) {
-    if (confirmPreset && !window.confirm('套用模板会替换当前的指标和条件，继续吗？')) {
+    if (confirmPreset && !window.confirm(t('套用模板会替换当前的指标和条件，继续吗？'))) {
       return
     }
     const presetNames = PRESETS.map((item) => applyPreset(item.value).name)
@@ -72,12 +73,12 @@ export function StrategyEditor({
     <div className="editor">
       <section className="section">
         <div className="section-head">
-          <h2>指标</h2>
+          <h2>{t('指标')}</h2>
           <div className="inline-actions">
-            <span className="muted">模板</span>
+            <span className="muted">{t('模板')}</span>
             {PRESETS.map((item) => (
               <button key={item.value} type="button" className="chip" onClick={() => loadPreset(item.value)}>
-                {item.label}
+                {t(item.label)}
               </button>
             ))}
           </div>
@@ -86,47 +87,47 @@ export function StrategyEditor({
           {draft.indicators.map((item, index) => (
             <div className="row" key={item.id || index}>
               <Select
-                label="指标类型"
+                label={t('指标类型')}
                 value={item.type}
-                options={[...INDICATOR_TYPES]}
+                options={INDICATOR_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
                 onChange={(type) => replaceIndicator(index, defaultIndicator(item.id, type))}
               />
               {item.type === 'MACD' ? (
                 <>
-                  <NumberField label="快线" value={item.fast ?? 12} onChange={(fast) => updateIndicator(index, { fast })} />
-                  <NumberField label="慢线" value={item.slow ?? 26} onChange={(slow) => updateIndicator(index, { slow })} />
+                  <NumberField label={t('快线')} value={item.fast ?? 12} onChange={(fast) => updateIndicator(index, { fast })} />
+                  <NumberField label={t('慢线')} value={item.slow ?? 26} onChange={(slow) => updateIndicator(index, { slow })} />
                   <NumberField
-                    label="信号"
+                    label={t('信号')}
                     value={item.signal ?? 9}
                     onChange={(signal) => updateIndicator(index, { signal })}
                   />
                 </>
               ) : item.type === 'PRICE' ? (
                 <Select
-                  label="价格类型"
+                  label={t('价格类型')}
                   value={(item.source ?? 'CLOSE').toUpperCase()}
-                  options={Object.entries(PRICE_LABELS).map(([value, label]) => ({ value: value.toUpperCase(), label }))}
+                  options={Object.entries(PRICE_LABELS).map(([value, label]) => ({ value: value.toUpperCase(), label: t(label) }))}
                   onChange={(source) => updateIndicator(index, { source })}
                 />
               ) : (
                 <NumberField
-                  label="周期"
+                  label={t('指标周期')}
                   value={item.period ?? defaultPeriod(item.type)}
                   onChange={(period) => updateIndicator(index, { period })}
                 />
               )}
               {item.type === 'BOLL' ? (
                 <NumberField
-                  label="倍数"
+                  label={t('倍数')}
                   value={item.multiplier ?? 2}
                   onChange={(multiplier) => updateIndicator(index, { multiplier })}
                 />
               ) : null}
               {item.type === 'SMA' || item.type === 'EMA' ? (
                 <div className="inline-field">
-                  <span>基于</span>
+                  <span>{t('基于')}</span>
                   <RefSelect
-                    label="计算来源"
+                    label={t('计算来源')}
                     value={item.source ?? 'close'}
                     refs={indicatorRefs(draft.indicators.slice(0, index))}
                     indicators={draft.indicators}
@@ -134,7 +135,7 @@ export function StrategyEditor({
                   />
                 </div>
               ) : null}
-              <RemoveButton label="删除指标" onClick={() => replaceIndicator(index, null)} />
+              <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
             </div>
           ))}
         </div>
@@ -145,12 +146,12 @@ export function StrategyEditor({
             patch({ indicators: [...draft.indicators, defaultIndicator(nextId(draft.indicators, 'ind'), 'SMA', 20)] })
           }
         >
-          + 添加指标
+          {t('+ 添加指标')}
         </button>
       </section>
 
       <RuleEditor
-        title="买入条件"
+        title={t('买入条件')}
         tone="buy"
         op={draft.entryOp}
         rules={draft.entry}
@@ -160,7 +161,7 @@ export function StrategyEditor({
         onChange={(entry) => patch({ entry })}
       />
       <RuleEditor
-        title="卖出条件"
+        title={t('卖出条件')}
         tone="sell"
         op={draft.exitOp}
         rules={draft.exit}
@@ -172,12 +173,12 @@ export function StrategyEditor({
 
       <section className="section">
         <div className="section-head">
-          <h2>止损止盈</h2>
+          <h2>{t('止损止盈')}</h2>
         </div>
         <div className="row">
-          <PercentField label="止损" value={draft.stopLossPct} onChange={(stopLossPct) => patch({ stopLossPct })} />
+          <PercentField label={t('止损')} value={draft.stopLossPct} onChange={(stopLossPct) => patch({ stopLossPct })} />
           <PercentField
-            label="止盈"
+            label={t('止盈')}
             value={draft.takeProfitPct}
             onChange={(takeProfitPct) => patch({ takeProfitPct })}
           />
@@ -217,12 +218,12 @@ function RuleEditor({
           {title}
         </h2>
         {rules.length > 1 ? (
-          <div className="segmented" role="group" aria-label={`${title}组合方式`}>
+          <div className="segmented" role="group" aria-label={t('{0}组合方式', title)}>
             <button type="button" className={op !== 'any' ? 'active' : ''} onClick={() => onOp('all')}>
-              全部满足
+              {t('全部满足')}
             </button>
             <button type="button" className={op === 'any' ? 'active' : ''} onClick={() => onOp('any')}>
-              任一满足
+              {t('任一满足')}
             </button>
           </div>
         ) : null}
@@ -230,28 +231,28 @@ function RuleEditor({
       <div className="rows">
         {rules.map((rule, index) => (
           <div className="row" key={index}>
-            {rules.length > 1 ? <span className="joiner">{index === 0 ? '当' : op === 'any' ? '或' : '且'}</span> : null}
+            {rules.length > 1 ? <span className="joiner">{index === 0 ? t('当') : op === 'any' ? t('或') : t('且')}</span> : null}
             <RefSelect
-              label="比较对象"
+              label={t('比较对象')}
               value={rule.left}
               refs={refs}
               indicators={indicators}
               onChange={(left) => updateRule(index, { left })}
             />
             <Select
-              label="关系"
+              label={t('关系')}
               value={rule.type}
-              options={[...RULE_TYPES]}
+              options={RULE_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
               onChange={(type) => updateRule(index, { type })}
             />
             {rule.type === 'rising' || rule.type === 'falling' ? null : (
               <>
                 <RefSelect
-                  label="比较目标"
+                  label={t('比较目标')}
                   value={rule.rightKind === 'ref' ? rule.rightRef : ''}
                   refs={refs}
                   indicators={indicators}
-                  fixedOption="固定数值"
+                  fixedOption={t('固定数值')}
                   onChange={(value) =>
                     updateRule(index, value ? { rightKind: 'ref', rightRef: value } : { rightKind: 'value' })
                   }
@@ -259,7 +260,7 @@ function RuleEditor({
                 {rule.rightKind === 'value' ? (
                   <input
                     className="num"
-                    aria-label="数值"
+                    aria-label={t('数值')}
                     inputMode="decimal"
                     value={rule.rightValue}
                     onChange={(event) => updateRule(index, { rightValue: event.target.value })}
@@ -268,7 +269,7 @@ function RuleEditor({
               </>
             )}
             {rules.length > 1 ? (
-              <RemoveButton label="删除条件" onClick={() => onChange(rules.filter((_, i) => i !== index))} />
+              <RemoveButton label={t('删除条件')} onClick={() => onChange(rules.filter((_, i) => i !== index))} />
             ) : null}
           </div>
         ))}
@@ -278,7 +279,7 @@ function RuleEditor({
         className="link-btn"
         onClick={() => onChange([...rules, defaultCondition('gt', indicators[0]?.id ?? 'close', '0')])}
       >
-        + 添加条件
+        {t('+ 添加条件')}
       </button>
     </section>
   )
@@ -303,8 +304,8 @@ function RefSelect({
   const options = [
     ...(fixedOption ? [{ value: '', label: fixedOption }] : []),
     ...(value && !refs.includes(value) ? [option(value)] : []),
-    ...refs.filter((ref) => !PRICE_LABELS[ref]).map((ref) => option(ref, '指标')),
-    ...refs.filter((ref) => PRICE_LABELS[ref]).map((ref) => option(ref, '行情')),
+    ...refs.filter((ref) => !PRICE_LABELS[ref]).map((ref) => option(ref, t('指标'))),
+    ...refs.filter((ref) => PRICE_LABELS[ref]).map((ref) => option(ref, t('行情数据'))),
   ]
   return <Select label={label} value={value} options={options} onChange={onChange} />
 }
@@ -325,7 +326,7 @@ function PercentField({ label, value, onChange }: { label: string; value: string
         className="num"
         inputMode="decimal"
         value={value}
-        placeholder="不设"
+        placeholder={t('不设')}
         onChange={(event) => onChange(event.target.value)}
       />
       <span>%</span>

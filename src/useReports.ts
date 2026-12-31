@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { deleteReport, fetchReports } from './api'
 import { displaySymbol, formatRange } from './format'
@@ -29,7 +30,7 @@ export function useReports() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : '无法加载报告列表')
+          setError(err instanceof Error ? err.message : t('无法加载报告列表'))
         }
       })
       .finally(() => {
@@ -51,7 +52,7 @@ export function useReports() {
     const name = [report.strategy, displaySymbol(report.symbol), formatRange(report.startDate, report.endDate)]
       .filter(Boolean)
       .join(' · ')
-    if (!window.confirm(`确定删除这份报告吗？\n${name}`)) {
+    if (!window.confirm(t('确定删除这份报告吗？\n{0}', name))) {
       return false
     }
     await deleteReport(report.id)

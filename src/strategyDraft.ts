@@ -1,3 +1,4 @@
+import { t, type MessageKey } from './i18n'
 import type { IndicatorSpec, RuleSpec, SavedStrategy, StrategyWrite } from './types'
 
 export type ConditionDraft = {
@@ -29,7 +30,7 @@ export const INDICATOR_TYPES = [
   { value: 'PRICE', label: '价格' },
 ] as const
 
-export const PRICE_LABELS: Record<string, string> = {
+export const PRICE_LABELS: Record<string, MessageKey> = {
   close: '收盘价',
   open: '开盘价',
   high: '最高价',
@@ -103,12 +104,12 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
   if (name === 'rsi') {
     return {
       ...emptyDraft(),
-      name: currentName || 'RSI 下穿30买、上穿70卖',
+      name: currentName || t('RSI 下穿30买、上穿70卖'),
     }
   }
   if (name === 'sma') {
     return {
-      name: currentName || 'SMA5 上穿 SMA20',
+      name: currentName || t('SMA5 上穿 SMA20'),
       indicators: [defaultIndicator('fast', 'SMA', 5), defaultIndicator('slow', 'SMA', 20)],
       entryOp: 'all',
       exitOp: 'all',
@@ -119,7 +120,7 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
     }
   }
   return {
-    name: currentName || 'MACD 上穿信号线',
+    name: currentName || t('MACD 上穿信号线'),
     indicators: [defaultIndicator('macd', 'MACD')],
     entryOp: 'all',
     exitOp: 'all',
@@ -215,18 +216,18 @@ export function optionalNumber(raw: string): number | undefined {
 
 export function validateDraft(draft: StrategyDraft): string | null {
   if (!draft.name.trim()) {
-    return '请填写策略名称'
+    return t('请填写策略名称')
   }
   if (draft.indicators.length === 0) {
-    return '请至少添加一个指标'
+    return t('请至少添加一个指标')
   }
   for (const item of draft.indicators) {
     const periods = [item.period, item.fast, item.slow, item.signal].filter((value) => value != null)
     if (periods.some((value) => !Number.isInteger(value) || value < 1)) {
-      return `${indicatorLabel(item)} 的周期需要是大于 0 的整数`
+      return t('{0} 的周期需要是大于 0 的整数', indicatorLabel(item))
     }
     if (item.multiplier != null && !(item.multiplier > 0)) {
-      return '布林带倍数需要大于 0'
+      return t('布林带倍数需要大于 0')
     }
   }
   const refs = indicatorRefs(draft.indicators)
@@ -234,57 +235,58 @@ export function validateDraft(draft: StrategyDraft): string | null {
     if ((item.type === 'SMA' || item.type === 'EMA') && item.source) {
       const allowed = indicatorRefs(draft.indicators.slice(0, index))
       if (!allowed.includes(item.source)) {
-        return `${indicatorLabel(item)} 的计算来源需要排在它前面`
+        return t('{0} 的计算来源需要排在它前面', indicatorLabel(item))
       }
     }
   }
   for (const [label, rules] of [
-    ['买入', draft.entry],
-    ['卖出', draft.exit],
+    [t('买入'), draft.entry],
+    [t('卖出'), draft.exit],
   ] as const) {
     if (rules.length === 0) {
-      return `请至少添加一个${label}条件`
+      return t('请至少添加一个{0}条件', label)
     }
     for (const rule of rules) {
       if (!refs.includes(rule.left)) {
-        return `${label}条件引用了不存在的指标`
+        return t('{0}条件引用了不存在的指标', label)
       }
       if (rule.type === 'rising' || rule.type === 'falling') {
         continue
       }
       if (rule.rightKind === 'ref' && !refs.includes(rule.rightRef)) {
-        return `${label}条件引用了不存在的指标`
+        return t('{0}条件引用了不存在的指标', label)
       }
       if (rule.rightKind === 'value' && (!rule.rightValue.trim() || !Number.isFinite(Number(rule.rightValue)))) {
-        return `请填写${label}条件的数值`
+        return t('请填写{0}条件的数值', label)
       }
     }
   }
   for (const [label, raw] of [
-    ['止损', draft.stopLossPct],
-    ['止盈', draft.takeProfitPct],
+    [t('止损'), draft.stopLossPct],
+    [t('止盈'), draft.takeProfitPct],
   ]) {
     if (raw.trim() && !(Number(raw) > 0)) {
-      return `${label}需要是大于 0 的数字`
+      return t('{0}需要是大于 0 的数字', label)
     }
   }
   return null
 }
 
 export function strategySummary(strategy: SavedStrategy): string {
-  const indicators = (strategy.indicators ?? []).map(indicatorLabel).join('、')
-  return indicators || '未设置指标'
+  const indicators = (strategy.indicators ?? []).map(indicatorLabel).join(t('、'))
+  return indicators || t('未设置指标')
 }
 
 export function ruleSummary(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []): string {
   if (!spec) {
-    return '未设置'
+    return t('未设置')
   }
   if (spec.op && spec.rules?.length) {
-    const joiner = spec.op === 'any' || spec.op === 'or' ? ' 或 ' : ' 且 '
+    const joiner = spec.op === 'any' || spec.op === 'or' ? ` ${t('或')} ` : ` ${t('且')} `
     return spec.rules.map((rule) => ruleSummary(rule, indicators)).join(joiner)
   }
-  const relation = RULE_TYPES.find((item) => item.value === spec.type)?.label ?? spec.type ?? ''
+  const known = RULE_TYPES.find((item) => item.value === spec.type)
+  const relation = known ? t(known.label) : (spec.type ?? '')
   const left = operandLabel(spec.left, indicators)
   if (spec.type === 'rising' || spec.type === 'falling') {
     return `${left} ${relation}`
@@ -304,7 +306,7 @@ function operandLabel(value: string | number | null | undefined, indicators: Ind
 
 export function refLabel(ref: string, indicators: IndicatorSpec[]): string {
   if (PRICE_LABELS[ref]) {
-    return PRICE_LABELS[ref]
+    return t(PRICE_LABELS[ref])
   }
   const [id, line] = ref.split('.')
   const item = indicators.find((candidate) => candidate.id === id)
@@ -314,11 +316,15 @@ export function refLabel(ref: string, indicators: IndicatorSpec[]): string {
   const sameLabel = indicators.filter((other) => indicatorLabel(other) === indicatorLabel(item))
   const suffix = sameLabel.length > 1 ? ` #${sameLabel.indexOf(item) + 1}` : ''
   const base = indicatorLabel(item) + suffix
-  const lines: Record<string, string> = { signal: '信号线', hist: '柱', upper: '上轨', lower: '下轨' }
+  const lines: Record<string, MessageKey> = { signal: '信号线', hist: '柱', upper: '上轨', lower: '下轨' }
   if (line) {
-    return `${base} ${lines[line] ?? line}`
+    return `${base} ${lines[line] ? t(lines[line]) : line}`
   }
-  return item.type === 'BOLL' ? `${base} 中轨` : base
+  return item.type === 'BOLL' ? `${base} ${t('中轨')}` : base
+}
+
+export function indicatorName(item: IndicatorSpec, indicators: IndicatorSpec[]): string {
+  return item.type === 'BOLL' ? indicatorLabel(item) : refLabel(item.id, indicators)
 }
 
 function indicatorLabel(item: IndicatorSpec): string {
@@ -329,12 +335,13 @@ function indicatorLabel(item: IndicatorSpec): string {
     return `BOLL(${item.period ?? 20},${item.multiplier ?? 2})`
   }
   if (item.type === 'PRICE') {
-    return PRICE_LABELS[(item.source ?? 'CLOSE').toLowerCase()] ?? item.source ?? '价格'
+    const price = PRICE_LABELS[(item.source ?? 'CLOSE').toLowerCase()]
+    return price ? t(price) : (item.source ?? t('价格'))
   }
   const label = `${item.type}(${item.period ?? (item.type === 'RSI' || item.type === 'ATR' ? 14 : 20)})`
   const source = (item.source ?? 'close').toLowerCase()
   return (item.type === 'SMA' || item.type === 'EMA') && source !== 'close'
-    ? `${label}·${PRICE_LABELS[source] ?? item.source}`
+    ? `${label}·${PRICE_LABELS[source] ? t(PRICE_LABELS[source]) : item.source}`
     : label
 }
 
@@ -366,11 +373,11 @@ function fromRule(spec: RuleSpec): ConditionDraft {
 export function riskSummary(strategy: StrategyWrite): string {
   return (
     [
-      strategy.stopLossPct != null ? `止损 ${strategy.stopLossPct}%` : '',
-      strategy.takeProfitPct != null ? `止盈 ${strategy.takeProfitPct}%` : '',
+      strategy.stopLossPct != null ? t('止损 {0}%', strategy.stopLossPct) : '',
+      strategy.takeProfitPct != null ? t('止盈 {0}%', strategy.takeProfitPct) : '',
     ]
       .filter(Boolean)
-      .join('，') || '未设置'
+      .join(t('，')) || t('未设置')
   )
 }
 
@@ -378,7 +385,8 @@ export function ruleList(spec: RuleSpec | null | undefined, indicators: Indicato
   const grouped = !!spec?.op && !!spec.rules?.length
   const rules = grouped ? (spec?.rules ?? []) : spec ? [spec] : []
   return {
-    joiner: spec?.op === 'any' || spec?.op === 'or' ? '或' : '且',
+    any: spec?.op === 'any' || spec?.op === 'or',
+    joiner: spec?.op === 'any' || spec?.op === 'or' ? t('或') : t('且'),
     items: rules.map((rule) => ruleSummary(rule, indicators)),
   }
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -13,7 +14,7 @@ type Props = {
   placeholder?: string
 }
 
-export function Select({ value, options, onChange, label, className = '', searchable, placeholder = '请选择' }: Props) {
+export function Select({ value, options, onChange, label, className = '', searchable, placeholder = t('请选择') }: Props) {
   const id = useId()
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
@@ -164,8 +165,8 @@ export function Select({ value, options, onChange, label, className = '', search
                   ref={searchRef}
                   className="select-search"
                   value={query}
-                  placeholder="搜索"
-                  aria-label={`搜索${label}`}
+                  placeholder={t('搜索')}
+                  aria-label={t('搜索{0}', label)}
                   aria-controls={id}
                   aria-activedescendant={activeId}
                   onChange={(event) => {
@@ -176,7 +177,7 @@ export function Select({ value, options, onChange, label, className = '', search
                 />
               ) : null}
               <div className="select-list" id={id} role="listbox" aria-label={label} ref={listRef}>
-                {visible.length === 0 ? <div className="select-empty">没有匹配的结果</div> : null}
+                {visible.length === 0 ? <div className="select-empty">{t('没有匹配的结果')}</div> : null}
                 {visible.map((item, index) => (
                   <div key={item.value} role="presentation">
                     {item.group && item.group !== visible[index - 1]?.group ? (

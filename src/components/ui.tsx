@@ -1,3 +1,4 @@
+import { t, type MessageKey } from '../i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { displaySymbol, groupSymbols } from '../format'
@@ -19,9 +20,9 @@ export function SymbolSelect({
     symbols.length === 0
       ? [{ value, label: displaySymbol(value) }]
       : groupSymbols(symbols).flatMap((group) =>
-          group.items.map((item) => ({ value: item.symbol, label: displaySymbol(item.symbol), group: group.market })),
+          group.items.map((item) => ({ value: item.symbol, label: displaySymbol(item.symbol), group: t(group.market as MessageKey) })),
         )
-  return <Select label="标的" className={className} value={value} options={options} onChange={onChange} searchable />
+  return <Select label={t('标的')} className={className} value={value} options={options} onChange={onChange} searchable />
 }
 
 /** Single-line table cell that truncates with an ellipsis and shows the full text on hover. */
@@ -72,7 +73,7 @@ export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: (
       <span>{message}</span>
       {onRetry ? (
         <button type="button" className="btn small" onClick={onRetry}>
-          重试
+          {t('重试')}
         </button>
       ) : null}
     </div>
@@ -88,7 +89,7 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
   )
 }
 
-export function Loading({ children = '加载中…' }: { children?: ReactNode }) {
+export function Loading({ children = t('加载中…') }: { children?: ReactNode }) {
   return (
     <div className="loading" role="status">
       {children}

@@ -1,3 +1,4 @@
+import { useLang, t, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
 import { PriceChart } from '../components/PriceChart'
@@ -14,7 +15,7 @@ import {
   signedClass,
   symbolParts,
 } from '../format'
-import { defaultRange, olderRange, PERIOD_LABELS, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
+import { defaultRange, olderRange, periodLabel, PERIODS, quotePollMs, utcDayStart } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs, useSideMenu } from '../sideMenu'
 import type { Candle, OrderRow, Quote, SymbolInfo } from '../types'
@@ -23,6 +24,7 @@ const OLDER_EMPTY_RETRIES = 12
 const NO_ORDERS: OrderRow[] = []
 
 export function MarketPage() {
+  useLang()
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
   const [symbol, setSymbol] = useState(() => readPref('market.symbol', 'QQQUSD'))
   const [period, setPeriod] = useState(() => {
@@ -47,13 +49,13 @@ export function MarketPage() {
 
   const activeSymbol = symbols.find((item) => item.symbol === symbol)
   const market = activeSymbol ? marketOf(activeSymbol) : ''
-  useCrumbs([{ label: market, group: market }, { label: displaySymbol(symbol) }], [market, symbol])
+  useCrumbs([{ label: market ? t(market as MessageKey) : '', group: market }, { label: displaySymbol(symbol) }], [market, symbol])
 
   useSideMenu(
     {
-      title: '标的',
+      title: t('标的'),
       searchable: true,
-      empty: symbols.length === 0 && error ? '标的加载失败' : '加载中…',
+      empty: symbols.length === 0 && error ? t('标的加载失败') : t('加载中…'),
       items: groupSymbols(symbols).flatMap((group) =>
         group.items.map((item) => {
           const parts = symbolParts(item.symbol)
@@ -97,7 +99,7 @@ export function MarketPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : '无法加载标的')
+          setError(err instanceof Error ? err.message : t('无法加载标的'))
         }
       })
     return () => {
@@ -140,7 +142,7 @@ export function MarketPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : '无法加载行情')
+          setError(err instanceof Error ? err.message : t('无法加载行情'))
         }
       })
       .finally(() => {
@@ -319,7 +321,7 @@ export function MarketPage() {
   const digits = priceDigits(quote?.last ?? candles[candles.length - 1]?.close)
   const quoteTime = quote ? new Date(quote.ts).toLocaleTimeString('zh-CN', { hour12: false }) : ''
   const isLive = live && quote != null && !quote.stale
-  const statusLabel = quote == null ? '' : quote.stale ? '延迟' : live ? '实时' : '定时刷新'
+  const statusLabel = quote == null ? '' : quote.stale ? t('延迟') : live ? t('实时') : t('定时刷新')
   const activeCandle = hoverCandle ?? candles[candles.length - 1] ?? null
   const activeIndex = activeCandle ? candles.findIndex((candle) => candle.t === activeCandle.t) : -1
   const prevClose = activeIndex > 0 ? candles[activeIndex - 1].close : activeCandle?.open
@@ -349,13 +351,13 @@ export function MarketPage() {
           ) : null}
         </div>
         <div className="market-ticker-stats">
-          <QuoteStat label="开盘" value={formatNumber(quote?.open, digits)} />
-          <QuoteStat label="最高" value={formatNumber(quote?.high, digits)} />
-          <QuoteStat label="最低" value={formatNumber(quote?.low, digits)} />
-          <QuoteStat label="昨收" value={formatNumber(quote?.prevClose, digits)} />
+          <QuoteStat label={t('开盘')} value={formatNumber(quote?.open, digits)} />
+          <QuoteStat label={t('最高')} value={formatNumber(quote?.high, digits)} />
+          <QuoteStat label={t('最低')} value={formatNumber(quote?.low, digits)} />
+          <QuoteStat label={t('昨收')} value={formatNumber(quote?.prevClose, digits)} />
         </div>
         {quote ? (
-          <div className="market-status" title={`更新于 ${quoteTime}`}>
+          <div className="market-status" title={t('更新于 {0}', quoteTime)}>
             <span className={isLive ? 'live-dot' : ''}>{statusLabel}</span>
             <span>{quoteTime}</span>
           </div>
@@ -364,7 +366,7 @@ export function MarketPage() {
 
       <section className="market-chart-panel">
         <div className="market-chart-toolbar">
-          <div className="segmented plain" role="group" aria-label="周期">
+          <div className="segmented plain" role="group" aria-label={t('周期')}>
             {PERIODS.map((item) => (
               <button
                 key={item}
@@ -373,23 +375,23 @@ export function MarketPage() {
                 aria-pressed={item === period}
                 onClick={() => setPeriod(item)}
               >
-                {PERIOD_LABELS[item]}
+                {periodLabel(item)}
               </button>
             ))}
           </div>
           <span className="market-chart-note" role="status">
-            {loadingOlder ? '正在加载更早的 K 线…' : olderExhausted ? '已到最早的 K 线' : ''}
+            {loadingOlder ? t('正在加载更早的 K 线…') : olderExhausted ? t('已到最早的 K 线') : ''}
           </span>
         </div>
         {candles.length === 0 && !loading ? (
           <EmptyState
             action={
               <button type="button" className="btn" onClick={() => setAttempt((value) => value + 1)}>
-                重新加载
+                {t('重新加载')}
               </button>
             }
           >
-            {error ?? '这段时间没有 K 线数据'}
+            {error ?? t('这段时间没有 K 线数据')}
           </EmptyState>
         ) : (
           <div className="market-chart-stage">
@@ -399,14 +401,14 @@ export function MarketPage() {
                 <>
                   <div className="legend-row">
                     <span>{formatCandleTime(activeCandle.t, period)}</span>
-                    <span>开 <b className={barClass}>{formatNumber(activeCandle.open, digits)}</b></span>
-                    <span>高 <b className={barClass}>{formatNumber(activeCandle.high, digits)}</b></span>
-                    <span>低 <b className={barClass}>{formatNumber(activeCandle.low, digits)}</b></span>
-                    <span>收 <b className={barClass}>{formatNumber(activeCandle.close, digits)}</b></span>
+                    <span>{t('开')} <b className={barClass}>{formatNumber(activeCandle.open, digits)}</b></span>
+                    <span>{t('高')} <b className={barClass}>{formatNumber(activeCandle.high, digits)}</b></span>
+                    <span>{t('低')} <b className={barClass}>{formatNumber(activeCandle.low, digits)}</b></span>
+                    <span>{t('收')} <b className={barClass}>{formatNumber(activeCandle.close, digits)}</b></span>
                     <span>
-                      涨跌 <b className={signedClass(barChange)}>{formatSigned(barChange, digits)} ({formatSignedPct(barChangePct)})</b>
+                      {t('涨跌')} <b className={signedClass(barChange)}>{formatSigned(barChange, digits)} ({formatSignedPct(barChangePct)})</b>
                     </span>
-                    <span>振幅 <b>{formatPct(amplitude)}</b></span>
+                    <span>{t('振幅')} <b>{formatPct(amplitude)}</b></span>
                   </div>
                   <div className="legend-row">
                     <span className="ma5">MA5 {formatNumber(maValues[0], digits)}</span>
@@ -416,7 +418,7 @@ export function MarketPage() {
                 </>
               ) : null}
             </div>
-            {activeCandle ? <div className="volume-legend">成交量 {formatVolume(activeCandle.volume)}</div> : null}
+            {activeCandle ? <div className="volume-legend">{t('成交量')} {formatVolume(activeCandle.volume)}</div> : null}
             <PriceChart
               key={historyKey}
               candles={candles}

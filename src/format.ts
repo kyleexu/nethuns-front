@@ -1,3 +1,4 @@
+import { getLang } from './i18n'
 import type { SymbolInfo } from './types'
 
 function missing(value: number | null | undefined): value is null | undefined {
@@ -80,11 +81,23 @@ const SYMBOL_NAMES: Record<string, string> = {
   HK02800HKD: '盈富基金',
 }
 
+const SYMBOL_NAMES_EN: Record<string, string> = {
+  HK00700HKD: 'Tencent',
+  HK09988HKD: 'Alibaba',
+  HK03690HKD: 'Meituan',
+  HK01810HKD: 'Xiaomi',
+  HK00005HKD: 'HSBC',
+  HK00941HKD: 'China Mobile',
+  HK01299HKD: 'AIA',
+  HK02318HKD: 'Ping An',
+  HK02800HKD: 'Tracker Fund',
+}
+
 /** Splits a symbol into a primary label and a secondary code or quote currency. */
 export function symbolParts(symbol: string): { name: string; code: string } {
   const name = SYMBOL_NAMES[symbol]
   if (name) {
-    return { name, code: symbol.slice(2, 7) }
+    return { name: getLang() === 'en' ? SYMBOL_NAMES_EN[symbol] : name, code: symbol.slice(2, 7) }
   }
   const quote = ['USDT', 'USD', 'HKD'].find((item) => symbol.endsWith(item) && symbol.length > item.length)
   return quote ? { name: symbol.slice(0, -quote.length), code: `/${quote}` } : { name: symbol, code: '' }

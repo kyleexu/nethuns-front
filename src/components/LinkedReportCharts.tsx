@@ -1,3 +1,4 @@
+import { t, useLang, type Lang, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
 import { SERIES_COLORS, syncChartCrosshairs, syncChartTimeScales } from '../chartSync'
@@ -20,8 +21,14 @@ function isOverlay(name: string): boolean {
   return /^(SMA|EMA|BOLL)/i.test(name)
 }
 
-function cleanName(name: string): string {
-  return name.split(' · ')[0].replace('signal', '信号线').replace('hist', '柱').replace('mid', '中轨').replace('upper', '上轨').replace('lower', '下轨')
+function cleanName(name: string, lang: Lang): string {
+  if (lang === 'en') {
+    return name.split(' · ')[0]
+  }
+  const names: Record<string, string> = { signal: '信号线', hist: '柱', mid: '中轨', upper: '上轨', lower: '下轨' }
+  return name
+    .split(' · ')[0]
+    .replace(/\b(signal|hist|mid|upper|lower)$/, (word) => t(names[word] as MessageKey))
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
@@ -29,14 +36,15 @@ function toUtc(timestamp: number): UTCTimestamp {
 }
 
 export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, indicators = [], precision = 2, intraday = false }: Props) {
+  const lang = useLang()
   const [hovered, setHovered] = useState<Candle | null>(null)
   const overlays = useMemo(
-    () => indicators.filter((item) => isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name) })),
-    [indicators],
+    () => indicators.filter((item) => isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name, lang) })),
+    [indicators, lang],
   )
   const panes = useMemo(
-    () => indicators.filter((item) => !isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name) })),
-    [indicators],
+    () => indicators.filter((item) => !isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name, lang) })),
+    [indicators, lang],
   )
   const at = hovered?.t
   const valueAt = (points: { t: number; v: number }[]) =>
@@ -115,10 +123,10 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
       {equity.length > 0 ? (
         <div className="chart-block">
           <div className="chart-head">
-            <h2>资金曲线</h2>
-            <span className="key" style={{ color: '#60a5fa' }}>策略 {formatNumber(valueAt(equity))}</span>
+            <h2>{t('资金曲线')}</h2>
+            <span className="key" style={{ color: '#60a5fa' }}>{t('策略资金')} {formatNumber(valueAt(equity))}</span>
             {buyHoldEquity.length > 0 ? (
-              <span className="key muted">持有 {formatNumber(valueAt(buyHoldEquity))}</span>
+              <span className="key muted">{t('持有曲线')} {formatNumber(valueAt(buyHoldEquity))}</span>
             ) : null}
           </div>
           <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} timeVisible={intraday} onReady={onEquityReady} />
@@ -126,15 +134,15 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
       ) : null}
       <div className="chart-block">
         <div className="chart-head">
-          <h2>K 线与成交</h2>
-          <span className="key">收 {formatNumber((hovered ?? candles[candles.length - 1])?.close, precision)}</span>
+          <h2>{t('K 线与成交')}</h2>
+          <span className="key">{t('收')} {formatNumber((hovered ?? candles[candles.length - 1])?.close, precision)}</span>
           {overlays.map((item, index) => (
             <span className="key" key={index} style={{ color: SERIES_COLORS[index % SERIES_COLORS.length] }}>
               {item.name} {formatNumber(valueAt(item.values), precision)}
             </span>
           ))}
           <span className="key chart-tip">
-            <span className="buy">▲ 买入</span> <span style={{ color: '#ff9f43' }}>▼ 卖出</span>
+            <span className="buy">▲ {t('买入')}</span> <span style={{ color: '#ff9f43' }}>▼ {t('卖出')}</span>
           </span>
         </div>
         <PriceChart

@@ -198,6 +198,31 @@ button:disabled {
   background: var(--accent);
 }
 
+.lang-switch {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+  border: 1px solid var(--line-strong);
+}
+
+.lang-switch button {
+  height: 26px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  background: none;
+  border: 0;
+}
+
+.lang-switch button:hover {
+  color: var(--text);
+}
+
+.lang-switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--line-strong);
+}
+
 .shell-body {
   display: grid;
   flex: 1;
@@ -252,10 +277,6 @@ button:disabled {
 
 .shell-content:has(.page.narrow) .breadcrumbs ol {
   max-width: 896px;
-}
-
-.shell-content:has(.page.wide) .breadcrumbs ol {
-  max-width: 1336px;
 }
 
 .shell-content:has(.page.full) .breadcrumbs ol {
@@ -685,10 +706,6 @@ input.num {
   max-width: 960px;
 }
 
-.page.wide {
-  max-width: 1400px;
-}
-
 .page.full {
   max-width: 1920px;
 }
@@ -1000,7 +1017,7 @@ input.num {
 }
 
 .joiner {
-  width: 16px;
+  min-width: 16px;
   color: var(--muted);
 }
 
@@ -1095,6 +1112,10 @@ td.ellipsis > span {
 .rule-lines li {
   display: flex;
   gap: 10px;
+}
+
+:lang(en) .joiner {
+  min-width: 28px;
 }
 
 /* Backtest */
@@ -1329,7 +1350,32 @@ tbody tr:hover {
     display: none;
   }
 
-  .shell-body {
+  .lang-switch {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+  border: 1px solid var(--line-strong);
+}
+
+.lang-switch button {
+  height: 26px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  background: none;
+  border: 0;
+}
+
+.lang-switch button:hover {
+  color: var(--text);
+}
+
+.lang-switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--line-strong);
+}
+
+.shell-body {
     display: block;
   }
 

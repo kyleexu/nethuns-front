@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type {
   BacktestJob,
   BacktestReport,
@@ -21,15 +22,15 @@ async function readError(response: Response): Promise<string> {
     // Fall through to status text.
   }
   if (response.status === 404) {
-    return '找不到这份报告'
+    return t('找不到这份报告')
   }
   if (response.status === 400) {
-    return '请求无效'
+    return t('请求无效')
   }
   if (response.status >= 500) {
-    return `服务暂时不可用（${response.status}），请稍后重试`
+    return t('服务暂时不可用（{0}），请稍后重试', response.status)
   }
-  return `请求失败（${response.status}）`
+  return t('请求失败（{0}）', response.status)
 }
 
 // Reads are safe to repeat, so retry brief gateway failures.
@@ -43,7 +44,7 @@ async function get(url: string): Promise<Response> {
       }
     } catch {
       if (last) {
-        throw new Error('无法连接服务器，请检查网络后重试')
+        throw new Error(t('无法连接服务器，请检查网络后重试'))
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
@@ -159,7 +160,7 @@ export async function fetchStrategies(): Promise<SavedStrategy[]> {
 export async function fetchStrategy(id: string): Promise<SavedStrategy> {
   const response = await get(`/api/strategies/${encodeURIComponent(id)}`)
   if (response.status === 404) {
-    throw new Error('这条策略不存在或已被删除')
+    throw new Error(t('这条策略不存在或已被删除'))
   }
   if (!response.ok) {
     throw new Error(await readError(response))

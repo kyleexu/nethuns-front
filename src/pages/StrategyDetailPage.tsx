@@ -1,18 +1,20 @@
+import { useLang, t } from '../i18n'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
 import { useCrumbs } from '../sideMenu'
-import { refLabel, ruleList } from '../strategyDraft'
+import { indicatorName, ruleList } from '../strategyDraft'
 import type { IndicatorSpec, RuleSpec } from '../types'
 import { confirmDeleteStrategy, useStrategy } from '../useStrategy'
 
 export function StrategyDetailPage() {
+  useLang()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { strategy, error, loading, retry } = useStrategy(id)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const crumb = strategy?.name ?? '策略详情'
+  const crumb = strategy?.name ?? t('策略详情')
   useCrumbs([{ label: crumb }], [crumb])
 
   async function remove() {
@@ -25,7 +27,7 @@ export function StrategyDetailPage() {
         navigate('/strategies', { replace: true })
       }
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : '删除策略失败')
+      setDeleteError(err instanceof Error ? err.message : t('删除策略失败'))
     }
   }
 
@@ -41,21 +43,21 @@ export function StrategyDetailPage() {
             <div>
               <h1>{strategy.name}</h1>
               <div className="sub">
-                创建于 {formatDateTime(strategy.createdAt)} · 更新于 {formatDateTime(strategy.updatedAt)}
+                {t('创建于 {0}', formatDateTime(strategy.createdAt))} · {t('更新于 {0}', formatDateTime(strategy.updatedAt))}
               </div>
             </div>
             <div className="actions">
               <button type="button" className="btn quiet danger" onClick={remove}>
-                删除
+                {t('删除')}
               </button>
               <Link className="btn quiet" to={`/reports?strategy=${encodeURIComponent(strategy.id)}`}>
-                报告
+                {t('报告')}
               </Link>
               <Link className="btn" to={`/strategies/${strategy.id}/edit`}>
-                编辑
+                {t('编辑')}
               </Link>
               <Link className="btn primary" to={`/backtest?strategy=${encodeURIComponent(strategy.id)}`}>
-                去回测
+                {t('去回测')}
               </Link>
             </div>
           </div>
@@ -63,30 +65,30 @@ export function StrategyDetailPage() {
 
           <section className="section">
             <div className="section-head">
-              <h2>指标</h2>
+              <h2>{t('指标')}</h2>
             </div>
             <div className="tags">
               {indicators.map((item) => (
                 <span className="tag" key={item.id}>
-                  {refLabel(item.id, indicators).replace(/ 中轨$/, '')}
+                  {indicatorName(item, indicators)}
                 </span>
               ))}
             </div>
           </section>
-          <Rules title="买入条件" tone="buy" spec={strategy.entry} indicators={indicators} />
-          <Rules title="卖出条件" tone="sell" spec={strategy.exit} indicators={indicators} />
+          <Rules title={t('买入条件')} tone="buy" spec={strategy.entry} indicators={indicators} />
+          <Rules title={t('卖出条件')} tone="sell" spec={strategy.exit} indicators={indicators} />
           <section className="section">
             <div className="section-head">
-              <h2>止损止盈</h2>
+              <h2>{t('止损止盈')}</h2>
             </div>
             <dl className="rules">
               <div>
-                <dt>止损</dt>
-                <dd>{strategy.stopLossPct != null ? `${strategy.stopLossPct}%` : '未设置'}</dd>
+                <dt>{t('止损')}</dt>
+                <dd>{strategy.stopLossPct != null ? `${strategy.stopLossPct}%` : t('未设置')}</dd>
               </div>
               <div>
-                <dt>止盈</dt>
-                <dd>{strategy.takeProfitPct != null ? `${strategy.takeProfitPct}%` : '未设置'}</dd>
+                <dt>{t('止盈')}</dt>
+                <dd>{strategy.takeProfitPct != null ? `${strategy.takeProfitPct}%` : t('未设置')}</dd>
               </div>
             </dl>
           </section>
@@ -107,7 +109,7 @@ function Rules({
   spec: RuleSpec
   indicators: IndicatorSpec[]
 }) {
-  const { joiner, items } = ruleList(spec, indicators)
+  const { any, joiner, items } = ruleList(spec, indicators)
   return (
     <section className="section">
       <div className="section-head">
@@ -115,12 +117,12 @@ function Rules({
           <i className={`dot ${tone}`} />
           {title}
         </h2>
-        {items.length > 1 ? <span className="muted">{joiner === '或' ? '任一满足' : '全部满足'}</span> : null}
+        {items.length > 1 ? <span className="muted">{any ? t('任一满足') : t('全部满足')}</span> : null}
       </div>
       <ul className="rule-lines">
         {items.map((item, index) => (
           <li key={index}>
-            {items.length > 1 ? <span className="joiner">{index === 0 ? '当' : joiner}</span> : null}
+            {items.length > 1 ? <span className="joiner">{index === 0 ? t('当') : joiner}</span> : null}
             {item}
           </li>
         ))}

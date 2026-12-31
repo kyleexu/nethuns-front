@@ -1,3 +1,4 @@
+import { t, type MessageKey } from '../i18n'
 import { Link, useLocation } from 'react-router-dom'
 
 /** `group` filters the side menu to that group when clicked. */
@@ -5,23 +6,24 @@ export type Crumb = { label: string; to?: string; onClick?: () => void; group?: 
 
 const SECTIONS: Record<string, Crumb> = {
   '': { label: '行情' },
-  strategies: { label: '策略', to: '/strategies' },
+  strategies: { label: '策略列表', to: '/strategies' },
   backtest: { label: '回测', to: '/backtest' },
-  reports: { label: '报告', to: '/reports' },
+  reports: { label: '报告列表', to: '/reports' },
 }
 
 export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSection?: () => void }) {
   const { pathname } = useLocation()
   const key = pathname.split('/')[1] ?? ''
-  const section = SECTIONS[key] ?? SECTIONS['']
+  const found = SECTIONS[key] ?? SECTIONS['']
+  const section = { ...found, label: t(found.label as MessageKey) }
   const crumbs: Crumb[] = [
-    ...(key ? [{ label: '首页', to: '/' }] : []),
+    ...(key ? [{ label: t('首页'), to: '/' }] : []),
     onSection ? { label: section.label, onClick: onSection } : section,
     ...trail.filter((crumb) => crumb.label),
   ]
 
   return (
-    <nav className="breadcrumbs" aria-label="面包屑">
+    <nav className="breadcrumbs" aria-label={t('面包屑')}>
       <ol>
         {crumbs.map((crumb, index) => (
           <li key={index}>

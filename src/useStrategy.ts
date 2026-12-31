@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { deleteStrategy, fetchStrategy } from './api'
 import type { SavedStrategy } from './types'
@@ -21,7 +22,7 @@ export function useStrategy(id: string | undefined) {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoaded({ id, error: err instanceof Error ? err.message : '无法加载策略' })
+          setLoaded({ id, error: err instanceof Error ? err.message : t('无法加载策略') })
         }
       })
     return () => {
@@ -40,7 +41,7 @@ export function useStrategy(id: string | undefined) {
 
 /** Asks for confirmation, then deletes. Resolves to false when the user cancels. */
 export async function confirmDeleteStrategy(strategy: SavedStrategy): Promise<boolean> {
-  if (!window.confirm(`确定删除策略「${strategy.name}」吗？`)) {
+  if (!window.confirm(t('确定删除策略「{0}」吗？', strategy.name))) {
     return false
   }
   await deleteStrategy(strategy.id)

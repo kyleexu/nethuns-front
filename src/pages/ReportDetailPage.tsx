@@ -1,3 +1,4 @@
+import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fetchReport } from '../api'
@@ -23,6 +24,7 @@ import { useReports } from '../useReports'
 type Loaded = { id: string; report?: BacktestReport; error?: string }
 
 export function ReportDetailPage() {
+  useLang()
   const { id = '' } = useParams()
   const { reports, loading: listLoading, remove } = useReports()
   const navigate = useNavigate()
@@ -32,12 +34,12 @@ export function ReportDetailPage() {
 
   useSideMenu(
     {
-      title: '报告',
-      empty: listLoading ? '加载中…' : '还没有报告',
+      title: t('报告列表'),
+      empty: listLoading ? t('加载中…') : t('还没有报告'),
       items: reports.map((item) => ({
         key: item.id,
-        label: item.strategy || '未知策略',
-        hint: [displaySymbol(item.symbol) || '未知标的', periodLabel(item.period)].filter(Boolean).join(' · '),
+        label: item.strategy || t('未知策略'),
+        hint: [displaySymbol(item.symbol) || t('未知标的'), periodLabel(item.period)].filter(Boolean).join(' · '),
         value: formatSignedPct(item.returnPct),
         valueClass: signedClass(item.returnPct),
         to: `/reports/${item.id}`,
@@ -57,7 +59,7 @@ export function ReportDetailPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoaded({ id, error: err instanceof Error ? err.message : '无法加载报告' })
+          setLoaded({ id, error: err instanceof Error ? err.message : t('无法加载报告') })
         }
       })
     return () => {
@@ -71,7 +73,7 @@ export function ReportDetailPage() {
   const crumbStrategy = current?.report?.strategy ?? listed?.strategy
   const crumb = crumbSymbol
     ? [crumbStrategy, displaySymbol(crumbSymbol)].filter(Boolean).join(' · ')
-    : '报告详情'
+    : t('报告详情')
   useCrumbs([{ label: crumb }], [crumb])
 
   async function onDelete() {
@@ -84,12 +86,12 @@ export function ReportDetailPage() {
         navigate('/reports', { replace: true })
       }
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : '删除报告失败')
+      setDeleteError(err instanceof Error ? err.message : t('删除报告失败'))
     }
   }
 
   return (
-    <div className="page wide">
+    <div className="page full">
       {deleteError ? <ErrorNotice message={deleteError} /> : null}
       {!current ? <Loading /> : null}
       {current?.error ? (
@@ -118,41 +120,41 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
     <>
       <div className="page-head">
         <div>
-          <h1>{report.strategy || symbol || report.title || '回测报告'}</h1>
+          <h1>{report.strategy || symbol || report.title || t('回测报告')}</h1>
           <div className="sub">{meta.filter(Boolean).join(' · ')}</div>
         </div>
         <button type="button" className="btn quiet danger" onClick={onDelete}>
-          删除
+          {t('删除')}
         </button>
       </div>
 
       <div className="metrics">
         <Metric
           primary
-          label="回测收益率"
+          label={t('回测收益率')}
           value={formatSignedPct(summary.returnPct)}
           tone={signedClass(summary.returnPct)}
           note={`${formatNumber(summary.initialBalance, 0)} → ${formatNumber(summary.finalBalance)}`}
         />
         {summary.buyHoldReturnPct != null ? (
           <Metric
-            label="持有收益率"
+            label={t('持有收益率')}
             value={formatSignedPct(summary.buyHoldReturnPct)}
             tone={signedClass(summary.buyHoldReturnPct)}
-            note={`超额 ${formatSignedPct(summary.returnPct - summary.buyHoldReturnPct)}`}
+            note={t('超额 {0}', formatSignedPct(summary.returnPct - summary.buyHoldReturnPct))}
           />
         ) : null}
-        {summary.maxDrawdownPct != null ? <Metric label="最大回撤" value={formatPct(summary.maxDrawdownPct)} /> : null}
+        {summary.maxDrawdownPct != null ? <Metric label={t('最大回撤')} value={formatPct(summary.maxDrawdownPct)} /> : null}
         {summary.winRate != null ? (
           <Metric
-            label="胜率"
+            label={t('胜率')}
             value={formatPct(summary.winRate)}
-            note={`${summary.winCount ?? 0} / ${summary.tradeCount ?? 0} 笔盈利`}
+            note={t('{0} / {1} 笔盈利', summary.winCount ?? 0, summary.tradeCount ?? 0)}
           />
         ) : (
-          <Metric label="交易次数" value={String(summary.tradeCount ?? 0)} />
+          <Metric label={t('交易次数')} value={String(summary.tradeCount ?? 0)} />
         )}
-        <Metric label="手续费" value={formatNumber(summary.fees)} note={`${summary.orderCount ?? 0} 笔订单`} />
+        <Metric label={t('手续费')} value={formatNumber(summary.fees)} note={t('{0} 笔订单', summary.orderCount ?? 0)} />
       </div>
 
       <LinkedReportCharts
@@ -167,31 +169,31 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
 
       <section className="section">
         <div className="section-head">
-          <div className="segmented" role="group" aria-label="记录类型">
+          <div className="segmented" role="group" aria-label={t('记录类型')}>
             <button type="button" className={tab === 'trades' ? 'active' : ''} onClick={() => setTab('trades')}>
-              交易 {report.trades.length}
+              {t('交易')} {report.trades.length}
             </button>
             <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>
-              订单 {report.orders.length}
+              {t('订单')} {report.orders.length}
             </button>
           </div>
         </div>
         {tab === 'trades' ? (
           report.trades.length === 0 ? (
-            <EmptyState>没有完成的交易</EmptyState>
+            <EmptyState>{t('没有完成的交易')}</EmptyState>
           ) : (
             <div className="table-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>买入</th>
-                    <th>卖出</th>
-                    <th className="right">买价</th>
-                    <th className="right">卖价</th>
-                    <th className="right">数量</th>
-                    <th className="right">持有</th>
-                    <th className="right">盈亏</th>
-                    <th className="right">收益率</th>
+                    <th>{t('买入')}</th>
+                    <th>{t('卖出')}</th>
+                    <th className="right">{t('买价')}</th>
+                    <th className="right">{t('卖价')}</th>
+                    <th className="right">{t('数量')}</th>
+                    <th className="right">{t('持有时长')}</th>
+                    <th className="right">{t('盈亏')}</th>
+                    <th className="right">{t('收益率')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -202,7 +204,7 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
                       <td className="right">{formatNumber(trade.buyPrice, digits)}</td>
                       <td className="right">{formatNumber(trade.sellPrice, digits)}</td>
                       <td className="right">{formatNumber(trade.quantity, 4)}</td>
-                      <td className="right">{trade.holdDays == null ? '-' : `${trade.holdDays} 天`}</td>
+                      <td className="right">{trade.holdDays == null ? '-' : t('{0} 天', trade.holdDays)}</td>
                       <td className={`right ${signedClass(trade.profit)}`}>{formatSigned(trade.profit)}</td>
                       <td className={`right ${signedClass(trade.profitRate)}`}>{formatSignedPct(trade.profitRate)}</td>
                     </tr>
@@ -212,23 +214,23 @@ function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: ()
             </div>
           )
         ) : report.orders.length === 0 ? (
-          <EmptyState>没有订单</EmptyState>
+          <EmptyState>{t('没有订单')}</EmptyState>
         ) : (
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th>时间</th>
-                  <th>方向</th>
-                  <th className="right">价格</th>
-                  <th className="right">数量</th>
+                  <th>{t('时间')}</th>
+                  <th>{t('方向')}</th>
+                  <th className="right">{t('价格')}</th>
+                  <th className="right">{t('数量')}</th>
                 </tr>
               </thead>
               <tbody>
                 {report.orders.map((order, index) => (
                   <tr key={index}>
                     <td>{intraday ? formatDateTime(order.t) : formatDate(order.date)}</td>
-                    <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side === 'BUY' ? '买入' : '卖出'}</td>
+                    <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side === 'BUY' ? t('买入') : t('卖出')}</td>
                     <td className="right">{formatNumber(order.price, digits)}</td>
                     <td className="right">{formatNumber(order.quantity, 4)}</td>
                   </tr>
