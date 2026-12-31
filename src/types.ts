@@ -158,6 +158,7 @@ export type PaperOrder = {
   side: 'BUY' | 'SELL' | string
   price: number
   quantity: number
+  fee?: number | null
 }
 
 export type PaperPosition = {
@@ -251,6 +252,7 @@ export type OrderRow = {
   side: 'BUY' | 'SELL' | string
   price: number
   quantity: number
+  fee?: number | null
 }
 
 export type TradeRow = {
