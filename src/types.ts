@@ -93,6 +93,7 @@ export type ReportSummary = {
   initialBalance: number | null
   finalBalance: number | null
   returnPct: number | null
+  buyHoldReturnPct?: number | null
   tradeCount: number | null
   orderCount: number | null
   exportedAt: string | null

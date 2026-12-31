@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { fetchReports } from './api'
+import { deleteReport, fetchReports } from './api'
+import { displaySymbol, formatRange } from './format'
 import type { ReportSummary } from './types'
 
 /** `strategyKey` groups reports of one saved strategy even after it is renamed. */
@@ -46,5 +47,17 @@ export function useReports() {
     setAttempt((value) => value + 1)
   }, [])
 
-  return { reports, error, loading, retry }
+  const remove = useCallback(async (report: Pick<ReportSummary, 'id' | 'strategy' | 'symbol' | 'startDate' | 'endDate'>) => {
+    const name = [report.strategy, displaySymbol(report.symbol), formatRange(report.startDate, report.endDate)]
+      .filter(Boolean)
+      .join(' · ')
+    if (!window.confirm(`确定删除这份报告吗？\n${name}`)) {
+      return false
+    }
+    await deleteReport(report.id)
+    setReports((current) => current.filter((item) => item.id !== report.id))
+    return true
+  }, [])
+
+  return { reports, error, loading, retry, remove }
 }

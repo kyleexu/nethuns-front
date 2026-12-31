@@ -66,6 +66,13 @@ export async function fetchReport(id: string): Promise<BacktestReport> {
   return (await response.json()) as BacktestReport
 }
 
+export async function deleteReport(id: string): Promise<void> {
+  const response = await fetch(`/api/reports/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+}
+
 export async function fetchSymbols(): Promise<SymbolInfo[]> {
   const response = await get('/api/symbols')
   if (!response.ok) {

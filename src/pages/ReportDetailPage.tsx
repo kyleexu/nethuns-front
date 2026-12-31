@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { fetchReport } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
@@ -24,7 +24,9 @@ type Loaded = { id: string; report?: BacktestReport; error?: string }
 
 export function ReportDetailPage() {
   const { id = '' } = useParams()
-  const { reports, loading: listLoading } = useReports()
+  const { reports, loading: listLoading, remove } = useReports()
+  const navigate = useNavigate()
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -72,8 +74,23 @@ export function ReportDetailPage() {
     : '报告详情'
   useCrumbs([{ label: crumb }], [crumb])
 
+  async function onDelete() {
+    if (!current?.report) {
+      return
+    }
+    setDeleteError(null)
+    try {
+      if (await remove({ ...current.report, id })) {
+        navigate('/reports', { replace: true })
+      }
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : '删除报告失败')
+    }
+  }
+
   return (
     <div className="page wide">
+      {deleteError ? <ErrorNotice message={deleteError} /> : null}
       {!current ? <Loading /> : null}
       {current?.error ? (
         <ErrorNotice
@@ -84,12 +101,12 @@ export function ReportDetailPage() {
           }}
         />
       ) : null}
-      {current?.report ? <ReportBody key={id} report={current.report} /> : null}
+      {current?.report ? <ReportBody key={id} report={current.report} onDelete={onDelete} /> : null}
     </div>
   )
 }
 
-function ReportBody({ report }: { report: BacktestReport }) {
+function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: () => void }) {
   const [tab, setTab] = useState<'trades' | 'orders'>(report.trades.length > 0 ? 'trades' : 'orders')
   const summary = report.summary
   const digits = priceDigits(report.candles[report.candles.length - 1]?.close)
@@ -104,19 +121,22 @@ function ReportBody({ report }: { report: BacktestReport }) {
           <h1>{report.strategy || symbol || report.title || '回测报告'}</h1>
           <div className="sub">{meta.filter(Boolean).join(' · ')}</div>
         </div>
+        <button type="button" className="btn quiet danger" onClick={onDelete}>
+          删除
+        </button>
       </div>
 
       <div className="metrics">
         <Metric
           primary
-          label="收益率"
+          label="回测收益率"
           value={formatSignedPct(summary.returnPct)}
           tone={signedClass(summary.returnPct)}
           note={`${formatNumber(summary.initialBalance, 0)} → ${formatNumber(summary.finalBalance)}`}
         />
         {summary.buyHoldReturnPct != null ? (
           <Metric
-            label="买入持有"
+            label="买入持有收益率"
             value={formatSignedPct(summary.buyHoldReturnPct)}
             tone={signedClass(summary.buyHoldReturnPct)}
             note={`超额 ${formatSignedPct(summary.returnPct - summary.buyHoldReturnPct)}`}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Select, type SelectOption } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatRange, formatSignedPct, signedClass } from '../format'
@@ -22,7 +22,9 @@ function filterOptions(all: string, reports: ReportItem[], pick: (item: ReportIt
 }
 
 export function ReportListPage() {
-  const { reports, error, loading, retry } = useReports()
+  const { reports, error, loading, retry, remove } = useReports()
+  const navigate = useNavigate()
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const [byReturn, setByReturn] = useState(false)
   const strategy = params.get('strategy') ?? ''
@@ -49,8 +51,17 @@ export function ReportListPage() {
     setParams(next, { replace: true })
   }
 
+  async function onDelete(report: ReportItem) {
+    setDeleteError(null)
+    try {
+      await remove(report)
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : '删除报告失败')
+    }
+  }
+
   return (
-    <div className="page">
+    <div className="page wide">
       <div className="page-head">
         <h1>报告</h1>
         {reports.length > 0 ? (
@@ -82,6 +93,7 @@ export function ReportListPage() {
       </div>
 
       {loading ? <Loading /> : null}
+      {deleteError ? <ErrorNotice message={deleteError} /> : null}
       {!loading && error ? <ErrorNotice message={error} onRetry={retry} /> : null}
       {!loading && !error && reports.length === 0 ? (
         <EmptyState
@@ -107,30 +119,57 @@ export function ReportListPage() {
       ) : null}
 
       {visible.length > 0 ? (
-        <div className="report-list">
-          <div className="report-row head" aria-hidden="true">
-            <span>策略 / 标的</span>
-            <span>时间范围</span>
-            <span className="right">交易</span>
-            <span className="right">收益率</span>
-            <span className="right">生成时间</span>
-          </div>
-          {visible.map((report) => (
-            <Link className="report-row" key={report.id} to={`/reports/${report.id}`}>
-              <span>
-                <span className="strong">{report.strategy || '未知策略'}</span>
-                <span className="sub">
-                  {[displaySymbol(report.symbol) || '未知标的', periodLabel(report.period)].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <span className="muted range">{formatRange(report.startDate, report.endDate)}</span>
-              <span className="right trades">{report.tradeCount ?? 0} 笔</span>
-              <span className={`right strong ret ${signedClass(report.returnPct)}`}>
-                {formatSignedPct(report.returnPct)}
-              </span>
-              <span className="right muted created">{report.exportedAt || '-'}</span>
-            </Link>
-          ))}
+        <div className="table-scroll">
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th>策略</th>
+                <th>标的</th>
+                <th>周期</th>
+                <th>时间范围</th>
+                <th className="right">交易</th>
+                <th className="right" title="同期从开始一直持有到结束的收益率">买入持有收益率</th>
+                <th className="right">回测收益率</th>
+                <th className="right">生成时间</th>
+                <th className="right" aria-label="操作" />
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((report) => (
+                <tr
+                  key={report.id}
+                  onClick={(event) => {
+                    if (!(event.target as Element).closest('a, button')) {
+                      navigate(`/reports/${report.id}`)
+                    }
+                  }}
+                >
+                  <td className="strong wrap">
+                    <Link className="plain-link" to={`/reports/${report.id}`}>
+                      {report.strategy || '未知策略'}
+                    </Link>
+                  </td>
+                  <td>{displaySymbol(report.symbol) || '未知标的'}</td>
+                  <td>{periodLabel(report.period) || '-'}</td>
+                  <td className="muted">{formatRange(report.startDate, report.endDate)}</td>
+                  <td className="right" data-label="交易">{report.tradeCount ?? 0} 笔</td>
+                  <td className={`right ${signedClass(report.buyHoldReturnPct)}`} data-label="买入持有">
+                    {formatSignedPct(report.buyHoldReturnPct)}
+                  </td>
+                  <td className={`right strong ${signedClass(report.returnPct)}`} data-label="回测收益">
+                    {formatSignedPct(report.returnPct)}
+                  </td>
+                  <td className="right muted">{report.exportedAt || '-'}</td>
+                  <td className="right row-actions">
+                    <Link to={`/reports/${report.id}`}>查看</Link>
+                    <button type="button" className="link-btn danger" onClick={() => onDelete(report)}>
+                      删除
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : null}
     </div>
