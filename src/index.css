@@ -166,9 +166,9 @@ a.tab {
 }
 
 .shell-header-inner {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   padding: 0 16px;
   height: 56px;
@@ -194,6 +194,10 @@ a.tab {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+.tabs-desktop {
+  grid-column: 2;
 }
 
 .tabs-mobile {
