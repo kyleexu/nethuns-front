@@ -328,41 +328,44 @@ export function BacktestPage() {
             </div>
             <div className="field range-field">
               <span>{t('时间范围')}</span>
-              <div className="range-inputs">
-                <input
-                  type="date"
-                  aria-label={t('开始日期')}
-                  value={form.start}
-                  max={form.end}
-                  onChange={(event) => patch({ start: event.target.value })}
-                />
-                <span className="muted">{t('至')}</span>
-                <input
-                  type="date"
-                  aria-label={t('结束日期')}
-                  value={form.end}
-                  min={form.start}
-                  onChange={(event) => patch({ end: event.target.value })}
-                />
+              <div className="range-row">
+                <div className="range-inputs">
+                  <input
+                    type="date"
+                    aria-label={t('开始日期')}
+                    value={form.start}
+                    max={form.end}
+                    onChange={(event) => patch({ start: event.target.value })}
+                  />
+                  <span className="muted">{t('至')}</span>
+                  <input
+                    type="date"
+                    aria-label={t('结束日期')}
+                    value={form.end}
+                    min={form.start}
+                    onChange={(event) => patch({ end: event.target.value })}
+                  />
+                </div>
+                <div className="segmented plain presets" role="group" aria-label={t('快捷时间范围')}>
+                  {presets.map(([label, length]) => {
+                    const range = recentRange(length)
+                    const active = range.start === form.start && range.end === form.end
+                    return (
+                      <button
+                        key={label}
+                        type="button"
+                        className={active ? 'active' : ''}
+                        aria-pressed={active}
+                        onClick={() => patch(range)}
+                      >
+                        {rangeLabel(label)}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </div>
-            <div className="segmented plain presets" role="group" aria-label={t('快捷时间范围')}>
-              {presets.map(([label, length]) => {
-                const range = recentRange(length)
-                const active = range.start === form.start && range.end === form.end
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    className={active ? 'active' : ''}
-                    aria-pressed={active}
-                    onClick={() => patch(range)}
-                  >
-                    {rangeLabel(label)}
-                  </button>
-                )
-              })}
-            </div>
+            <div className="form-break" />
             <RunCapitalFields
               initialBalance={form.initialBalance}
               feeTemplateId={form.feeTemplateId}

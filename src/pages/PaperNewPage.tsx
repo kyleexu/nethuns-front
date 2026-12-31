@@ -9,6 +9,7 @@ import { defaultTemplate, marketOf, templatesForMarket } from '../fee'
 import { periodLabel } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
+import { riskSummary, ruleSummary } from '../strategyDraft'
 import type { FeeTemplate, SavedStrategy, SymbolInfo } from '../types'
 
 function paperError(message: string) {
@@ -55,6 +56,7 @@ export function PaperNewPage() {
   const activeSymbol = symbols.find((item) => item.symbol === symbol)
   const periods = activeSymbol?.periods ?? []
   const marketTemplates = templatesForMarket(templates, marketOf(activeSymbol))
+  const strategy = strategies.find((item) => item.id === strategyId)
 
   useCrumbs([{ label: t('新建仿真盘') }], [])
 
@@ -231,6 +233,22 @@ export function PaperNewPage() {
               {starting ? t('启动中…') : t('启动仿真盘')}
             </button>
           </div>
+          {strategy ? (
+            <dl className="rules">
+              <div>
+                <dt><i className="dot buy" />{t('买入')}</dt>
+                <dd>{ruleSummary(strategy.entry, strategy.indicators)}</dd>
+              </div>
+              <div>
+                <dt><i className="dot sell" />{t('卖出')}</dt>
+                <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
+              </div>
+              <div>
+                <dt><i className="dot" />{t('风控')}</dt>
+                <dd>{riskSummary(strategy)}</dd>
+              </div>
+            </dl>
+          ) : null}
           {error ? <ErrorNotice message={error} /> : null}
         </form>
       )}
