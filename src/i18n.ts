@@ -16,6 +16,8 @@ const EN = {
   '仿真盘': 'Paper',
   '实盘': 'Live',
   '实盘功能暂未开放': 'Live trading is not available yet',
+  '收起侧栏': 'Collapse sidebar',
+  '展开侧栏': 'Expand sidebar',
   '报告列表': 'Reports',
   '回测列表': 'Backtests',
   '美股': 'US Stocks',

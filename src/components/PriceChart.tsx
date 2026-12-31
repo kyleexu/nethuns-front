@@ -282,9 +282,12 @@ export function PriceChart({
         chart.panes()[1]?.setHeight(volumePaneHeight())
       }
     }
+    const observer = new ResizeObserver(onResize)
+    observer.observe(container)
     window.addEventListener('resize', onResize)
     onReady?.(chart, series)
     return () => {
+      observer.disconnect()
       window.removeEventListener('resize', onResize)
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
       chart.unsubscribeCrosshairMove(onCrosshair)
