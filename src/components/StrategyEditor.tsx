@@ -5,10 +5,12 @@ import {
   conditionsOf,
   dropModule,
   exprValid,
+  insertCondition,
+  insertModule,
   mapConditions,
-  moveParen,
+  moveToken,
   removeCondition,
-  removeParenPair,
+  removeToken,
   specFromTokens,
   updateCondition,
   wrapLastAtom,
@@ -248,6 +250,10 @@ function ExprEditor({
     }
   }
 
+  function clickCondition() {
+    apply(insertCondition(tokens, tokens.length, fresh()))
+  }
+
   function clickModule(module: ExprModule) {
     if (module === 'and' || module === 'or') {
       apply(appendOperator(tokens, module, fresh()))
@@ -257,19 +263,27 @@ function ExprEditor({
       apply(wrapLastAtom(tokens))
       return
     }
-    apply(dropModule(tokens, tokens.length, 'rparen', fresh()))
+    const closed = dropModule(tokens, tokens.length, 'rparen', fresh())
+    apply(closed !== tokens ? closed : insertModule(tokens, tokens.length, 'rparen'))
   }
 
   function onDrop(gap: number, event: DragEvent<HTMLElement>) {
     event.preventDefault()
     event.stopPropagation()
     const data = event.dataTransfer.getData('text/plain')
-    if (data.startsWith('module:')) {
-      apply(dropModule(tokens, gap, data.slice(7) as ExprModule, fresh()))
-    } else if (data.startsWith('paren:')) {
-      apply(moveParen(tokens, Number(data.slice(6)), gap))
+    if (data === 'cond') {
+      apply(insertCondition(tokens, gap, fresh()))
+    } else if (data.startsWith('module:')) {
+      apply(insertModule(tokens, gap, data.slice(7) as ExprModule))
+    } else if (data.startsWith('token:')) {
+      apply(moveToken(tokens, Number(data.slice(6)), gap))
     }
     setOverGap(null)
+  }
+
+  function startTokenDrag(index: number, event: DragEvent<HTMLElement>) {
+    event.dataTransfer.setData('text/plain', `token:${index}`)
+    event.dataTransfer.effectAllowed = 'move'
   }
 
   return (
@@ -281,6 +295,18 @@ function ExprEditor({
         </h2>
       </div>
       <div className="expr-palette">
+        <button
+          type="button"
+          className="expr-mod expr-mod-cond"
+          draggable
+          onClick={clickCondition}
+          onDragStart={(event) => {
+            event.dataTransfer.setData('text/plain', 'cond')
+            event.dataTransfer.effectAllowed = 'copy'
+          }}
+        >
+          {t('判断式')}
+        </button>
         {EXPR_MODULES.map((item) => (
           <button
             key={item.module}
@@ -296,10 +322,16 @@ function ExprEditor({
             {item.label}
           </button>
         ))}
-        <span className="muted">{t('点击或拖入括号、and、or')}</span>
+        <span className="muted">{t('点击或拖入判断式、括号、and、or')}</span>
       </div>
       <div
-        className={overGap === tokens.length ? 'expr over-end' : 'expr'}
+        className={[
+          'expr',
+          overGap === tokens.length ? 'over-end' : '',
+          exprValid(tokens) ? '' : 'invalid',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onDragOver={(event) => {
           event.preventDefault()
           setOverGap(tokens.length)
@@ -319,9 +351,10 @@ function ExprEditor({
               rule={token.rule}
               refs={refs}
               indicators={indicators}
-              removable={conditionCount > 1}
+              removable={conditionCount > 0}
               onChange={(patch) => onChange(updateCondition(tokens, token.id, patch))}
               onRemove={() => apply(removeCondition(tokens, token.id))}
+              onDragStart={(event) => startTokenDrag(index, event)}
               onDropAfter={(event) => onDrop(index + 1, event)}
               onOverAfter={() => setOverGap(index + 1)}
             />
@@ -329,6 +362,8 @@ function ExprEditor({
             <span
               className="expr-op"
               key={`${token.kind}-${index}`}
+              draggable
+              onDragStart={(event) => startTokenDrag(index, event)}
               onDragOver={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
@@ -337,6 +372,14 @@ function ExprEditor({
               onDrop={(event) => onDrop(index + 1, event)}
             >
               {token.kind}
+              <button
+                type="button"
+                className="expr-token-x"
+                aria-label={t('删除')}
+                onClick={() => apply(removeToken(tokens, index))}
+              >
+                ×
+              </button>
             </span>
           ) : (
             <button
@@ -346,11 +389,8 @@ function ExprEditor({
               draggable
               aria-label={t('删除括号')}
               title={t('删除括号')}
-              onClick={() => apply(removeParenPair(tokens, index))}
-              onDragStart={(event) => {
-                event.dataTransfer.setData('text/plain', `paren:${index}`)
-                event.dataTransfer.effectAllowed = 'move'
-              }}
+              onClick={() => apply(removeToken(tokens, index))}
+              onDragStart={(event) => startTokenDrag(index, event)}
               onDragOver={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
@@ -364,10 +404,12 @@ function ExprEditor({
           <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
         ])}
       </div>
-      {exprValid(tokens) && conditionCount > 0 ? (
+      {exprValid(tokens) ? (
         <p className="rule-preview">{ruleSummary(specFromTokens(tokens), indicators)}</p>
       ) : (
-        <p className="rule-preview">{t('{0}表达式不完整', title)}</p>
+        <p className="expr-error" role="alert">
+          {t('表达式不合法')}
+        </p>
       )}
     </section>
   )
@@ -405,6 +447,7 @@ function ConditionRow({
   removable,
   onChange,
   onRemove,
+  onDragStart,
   onDropAfter,
   onOverAfter,
 }: {
@@ -414,6 +457,7 @@ function ConditionRow({
   removable: boolean
   onChange: (patch: Partial<ConditionDraft>) => void
   onRemove: () => void
+  onDragStart: (event: DragEvent<HTMLButtonElement>) => void
   onDropAfter: (event: DragEvent<HTMLDivElement>) => void
   onOverAfter: () => void
 }) {
@@ -427,6 +471,16 @@ function ConditionRow({
       }}
       onDrop={onDropAfter}
     >
+      <button
+        type="button"
+        className="expr-handle"
+        draggable
+        aria-label={t('拖动')}
+        title={t('拖动')}
+        onDragStart={onDragStart}
+      >
+        ⋮⋮
+      </button>
       <RefSelect
         label={t('比较对象')}
         value={rule.left}

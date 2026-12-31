@@ -1197,6 +1197,10 @@ input.num {
   cursor: grab;
 }
 
+.expr-mod-cond {
+  min-width: 72px;
+}
+
 .expr-paren {
   cursor: grab;
 }
@@ -1218,11 +1222,41 @@ input.num {
   box-shadow: inset 0 0 0 1.25px var(--accent);
 }
 
+.expr.invalid {
+  box-shadow: inset 0 0 0 1.25px var(--down);
+}
+
 .expr-cond {
   padding: 10px 12.5px;
   background: var(--surface);
   border: 1.25px solid var(--line);
   border-radius: 10px;
+}
+
+.expr-handle {
+  padding: 0 2.5px;
+  color: var(--muted);
+  letter-spacing: -2px;
+  background: none;
+  border: 0;
+  cursor: grab;
+}
+
+.expr-op {
+  gap: 5px;
+  cursor: grab;
+}
+
+.expr-token-x {
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.expr-error {
+  margin: 12.5px 0 0;
+  color: var(--down);
 }
 
 .expr-gap {

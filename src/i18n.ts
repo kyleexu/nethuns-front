@@ -95,8 +95,12 @@ const EN = {
   '+ 添加指标': '+ Add indicator',
   '全部满足': 'Match all',
   '任一满足': 'Match any',
-  '点击或拖入括号、and、or': 'Click or drag parentheses, and, or',
+  '判断式': 'Condition',
+  '点击或拖入判断式、括号、and、or': 'Click or drag a condition, parentheses, and, or',
+
   '删除括号': 'Remove parentheses',
+  '拖动': 'Drag',
+  '表达式不合法': 'Invalid expression',
   '{0}表达式不完整': '{0} expression is incomplete',
   '加载中…': 'Loading…',
   '标的': 'Symbol',

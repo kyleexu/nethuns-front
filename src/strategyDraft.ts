@@ -261,7 +261,7 @@ export function validateDraft(draft: StrategyDraft): string | null {
     [t('卖出'), draft.exit],
   ] as const) {
     if (!exprValid(tokens)) {
-      return t('{0}表达式不完整', label)
+      return t('表达式不合法')
     }
     for (const rule of conditionsOf(tokens)) {
       if (!refs.includes(rule.left)) {

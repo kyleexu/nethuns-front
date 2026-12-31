@@ -49,8 +49,30 @@ export function exprValid(tokens: ExprToken[]): boolean {
 }
 
 export function appendOperator(tokens: ExprToken[], op: 'and' | 'or', rule: ConditionDraft): ExprToken[] {
-  const next = [...tokens, { kind: op } as ExprToken, condToken(rule)]
-  return exprValid(next) ? next : tokens
+  return [...tokens, { kind: op }, condToken(rule)]
+}
+
+export function insertModule(tokens: ExprToken[], gap: number, module: ExprModule): ExprToken[] {
+  const index = Math.max(0, Math.min(gap, tokens.length))
+  return [...tokens.slice(0, index), { kind: module }, ...tokens.slice(index)]
+}
+
+export function insertCondition(tokens: ExprToken[], gap: number, rule: ConditionDraft): ExprToken[] {
+  const index = Math.max(0, Math.min(gap, tokens.length))
+  return [...tokens.slice(0, index), condToken(rule), ...tokens.slice(index)]
+}
+
+export function moveToken(tokens: ExprToken[], from: number, gap: number): ExprToken[] {
+  if (from < 0 || from >= tokens.length || gap < 0 || gap > tokens.length) {
+    return tokens
+  }
+  if (gap === from || gap === from + 1) {
+    return tokens
+  }
+  const token = tokens[from]
+  const without = tokens.filter((_, index) => index !== from)
+  const target = gap > from ? gap - 1 : gap
+  return [...without.slice(0, target), token, ...without.slice(target)]
 }
 
 export function insertOperatorAt(tokens: ExprToken[], index: number, op: 'and' | 'or', rule: ConditionDraft): ExprToken[] {
@@ -91,49 +113,19 @@ export function dropModule(tokens: ExprToken[], gap: number, module: ExprModule,
   return dropClose(tokens, gap)
 }
 
-export function moveParen(tokens: ExprToken[], from: number, gap: number): ExprToken[] {
-  const token = tokens[from]
-  if (!token || (token.kind !== 'lparen' && token.kind !== 'rparen')) {
-    return tokens
-  }
-  const without = tokens.filter((_, index) => index !== from)
-  const target = gap > from ? gap - 1 : gap
-  const next = [...without.slice(0, target), token, ...without.slice(target)]
-  return exprValid(next) ? next : tokens
-}
-
 export function removeCondition(tokens: ExprToken[], id: string): ExprToken[] {
   const index = tokens.findIndex((token) => token.kind === 'cond' && token.id === id)
   if (index < 0) {
     return tokens
   }
-  const conditions = tokens.filter((token) => token.kind === 'cond')
-  if (conditions.length <= 1) {
-    return tokens
-  }
-  let start = index
-  let end = index + 1
-  if (tokens[index - 1]?.kind === 'and' || tokens[index - 1]?.kind === 'or') {
-    start = index - 1
-  } else if (tokens[index + 1]?.kind === 'and' || tokens[index + 1]?.kind === 'or') {
-    end = index + 2
-  }
-  const next = cleanup([...tokens.slice(0, start), ...tokens.slice(end)])
-  return exprValid(next) ? next : tokens
+  return tokens.filter((_, tokenIndex) => tokenIndex !== index)
 }
 
-export function removeParenPair(tokens: ExprToken[], index: number): ExprToken[] {
-  const token = tokens[index]
-  if (!token || (token.kind !== 'lparen' && token.kind !== 'rparen')) {
+export function removeToken(tokens: ExprToken[], index: number): ExprToken[] {
+  if (index < 0 || index >= tokens.length) {
     return tokens
   }
-  const match = matchingParen(tokens, index)
-  if (match < 0) {
-    return tokens
-  }
-  const drop = new Set([index, match])
-  const next = cleanup(tokens.filter((_, tokenIndex) => !drop.has(tokenIndex)))
-  return exprValid(next) ? next : tokens
+  return tokens.filter((_, tokenIndex) => tokenIndex !== index)
 }
 
 export function updateCondition(tokens: ExprToken[], id: string, patch: Partial<ConditionDraft>): ExprToken[] {
@@ -160,8 +152,31 @@ function dropOpen(tokens: ExprToken[], gap: number): ExprToken[] {
 }
 
 function dropClose(tokens: ExprToken[], gap: number): ExprToken[] {
-  const next = [...tokens.slice(0, gap), { kind: 'rparen' } as ExprToken, ...tokens.slice(gap)]
-  return exprValid(next) ? next : tokens
+  const lone = [...tokens.slice(0, gap), { kind: 'rparen' } as ExprToken, ...tokens.slice(gap)]
+  if (exprValid(lone)) {
+    return lone
+  }
+  for (let open = 0; open < gap; open += 1) {
+    const group = tokens.slice(open, gap)
+    if (alreadyWrapped(tokens, open, gap) || !exprValid(group)) {
+      continue
+    }
+    const next = [
+      ...tokens.slice(0, open),
+      { kind: 'lparen' } as ExprToken,
+      ...group,
+      { kind: 'rparen' } as ExprToken,
+      ...tokens.slice(gap),
+    ]
+    if (exprValid(next)) {
+      return next
+    }
+  }
+  return tokens
+}
+
+function alreadyWrapped(tokens: ExprToken[], open: number, gap: number): boolean {
+  return tokens[open]?.kind === 'lparen' && matchingParen(tokens, open) === gap - 1
 }
 
 function matchingParen(tokens: ExprToken[], index: number): number {
@@ -187,42 +202,6 @@ function matchingParen(tokens: ExprToken[], index: number): number {
     }
   }
   return -1
-}
-
-function cleanup(tokens: ExprToken[]): ExprToken[] {
-  let next = tokens
-  let changed = true
-  while (changed) {
-    changed = false
-    const stripped = stripEmptyParens(next)
-    if (stripped.length !== next.length) {
-      next = stripped
-      changed = true
-    }
-    if (next[0]?.kind === 'and' || next[0]?.kind === 'or') {
-      next = next.slice(1)
-      changed = true
-    }
-    const last = next[next.length - 1]
-    if (last?.kind === 'and' || last?.kind === 'or') {
-      next = next.slice(0, -1)
-      changed = true
-    }
-  }
-  return next
-}
-
-function stripEmptyParens(tokens: ExprToken[]): ExprToken[] {
-  const next: ExprToken[] = []
-  for (const token of tokens) {
-    const prev = next[next.length - 1]
-    if (token.kind === 'rparen' && prev?.kind === 'lparen') {
-      next.pop()
-      continue
-    }
-    next.push(token)
-  }
-  return next
 }
 
 function emit(spec: RuleSpec, parentPrec: number): ExprToken[] {

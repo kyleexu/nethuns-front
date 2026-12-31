@@ -5,6 +5,7 @@ import { createStrategy, updateStrategy } from '../api'
 import { StrategyEditor } from '../components/StrategyEditor'
 import { ErrorNotice, Loading } from '../components/ui'
 import { useCrumbs } from '../sideMenu'
+import { exprValid } from '../ruleExpr'
 import { applyPreset, draftFromStrategy, draftKey, toStrategyWrite, validateDraft, type StrategyDraft } from '../strategyDraft'
 import type { SavedStrategy } from '../types'
 import { useStrategy } from '../useStrategy'
@@ -85,6 +86,7 @@ function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
   }
 
   const needsSave = dirty || !strategy
+  const exprInvalid = !exprValid(draft.entry) || !exprValid(draft.exit)
 
   return (
     <>
@@ -108,14 +110,24 @@ function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
             {t('取消')}
           </Link>
           {strategy ? (
-            <button type="button" className="btn quiet" onClick={() => save('copy')} disabled={saving}>
+            <button type="button" className="btn quiet" onClick={() => save('copy')} disabled={saving || exprInvalid}>
               {t('另存为')}
             </button>
           ) : null}
-          <button type="button" className="btn" onClick={() => save('backtest')} disabled={saving}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => save('backtest')}
+            disabled={saving || (needsSave && exprInvalid)}
+          >
             {needsSave ? t('保存并回测') : t('去回测')}
           </button>
-          <button type="button" className="btn primary" onClick={() => save('save')} disabled={saving || !needsSave}>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => save('save')}
+            disabled={saving || !needsSave || exprInvalid}
+          >
             {saving ? t('保存中…') : t('保存')}
           </button>
         </div>
