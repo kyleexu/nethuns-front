@@ -1,5 +1,20 @@
 import { t } from '../i18n'
-import { useState } from 'react'
+import { useState, type DragEvent } from 'react'
+import {
+  appendOperator,
+  conditionsOf,
+  dropModule,
+  exprValid,
+  mapConditions,
+  moveParen,
+  removeCondition,
+  removeParenPair,
+  specFromTokens,
+  updateCondition,
+  wrapLastAtom,
+  type ExprModule,
+  type ExprToken,
+} from '../ruleExpr'
 import {
   INDICATOR_TYPES,
   PRESETS,
@@ -12,6 +27,7 @@ import {
   indicatorRefs,
   nextId,
   refLabel,
+  ruleSummary,
   type ConditionDraft,
   type PresetName,
   type StrategyDraft,
@@ -47,16 +63,16 @@ export function StrategyEditor({
     const allowed = indicatorRefs(indicators)
     const fallback = next?.id ?? indicators[0]?.id ?? 'close'
     const fix = (ref: string) => (allowed.includes(ref) ? ref : fallback)
-    const fixRules = (rules: ConditionDraft[]) =>
-      rules.map((rule) => ({ ...rule, left: fix(rule.left), rightRef: fix(rule.rightRef) }))
+    const fixExpr = (tokens: ExprToken[]) =>
+      mapConditions(tokens, (rule) => ({ ...rule, left: fix(rule.left), rightRef: fix(rule.rightRef) }))
     patch({
       indicators: indicators.map((item) =>
         (item.type === 'SMA' || item.type === 'EMA') && item.source && !allowed.includes(item.source)
           ? { ...item, source: 'close' }
           : item,
       ),
-      entry: fixRules(draft.entry),
-      exit: fixRules(draft.exit),
+      entry: fixExpr(draft.entry),
+      exit: fixExpr(draft.exit),
     })
   }
 
@@ -150,24 +166,20 @@ export function StrategyEditor({
         </button>
       </section>
 
-      <RuleEditor
+      <ExprEditor
         title={t('买入条件')}
         tone="buy"
-        op={draft.entryOp}
-        rules={draft.entry}
+        tokens={draft.entry}
         refs={refs}
         indicators={draft.indicators}
-        onOp={(entryOp) => patch({ entryOp })}
         onChange={(entry) => patch({ entry })}
       />
-      <RuleEditor
+      <ExprEditor
         title={t('卖出条件')}
         tone="sell"
-        op={draft.exitOp}
-        rules={draft.exit}
+        tokens={draft.exit}
         refs={refs}
         indicators={draft.indicators}
-        onOp={(exitOp) => patch({ exitOp })}
         onChange={(exit) => patch({ exit })}
       />
 
@@ -203,27 +215,61 @@ export function StrategyEditor({
   )
 }
 
-function RuleEditor({
+const EXPR_MODULES: { module: ExprModule; label: string }[] = [
+  { module: 'lparen', label: '(' },
+  { module: 'rparen', label: ')' },
+  { module: 'and', label: 'and' },
+  { module: 'or', label: 'or' },
+]
+
+function ExprEditor({
   title,
   tone,
-  op,
-  rules,
+  tokens,
   refs,
   indicators,
-  onOp,
   onChange,
 }: {
   title: string
   tone: string
-  op: string
-  rules: ConditionDraft[]
+  tokens: ExprToken[]
   refs: string[]
   indicators: IndicatorSpec[]
-  onOp: (value: string) => void
-  onChange: (rules: ConditionDraft[]) => void
+  onChange: (tokens: ExprToken[]) => void
 }) {
-  const updateRule = (index: number, patch: Partial<ConditionDraft>) =>
-    onChange(rules.map((item, rowIndex) => (rowIndex === index ? { ...item, ...patch } : item)))
+  const [overGap, setOverGap] = useState<number | null>(null)
+  const conditionCount = conditionsOf(tokens).length
+  const fallback = indicators[0]?.id ?? 'close'
+  const fresh = () => defaultCondition('gt', fallback, '0')
+
+  function apply(next: ExprToken[]) {
+    if (next !== tokens) {
+      onChange(next)
+    }
+  }
+
+  function clickModule(module: ExprModule) {
+    if (module === 'and' || module === 'or') {
+      apply(appendOperator(tokens, module, fresh()))
+      return
+    }
+    if (module === 'lparen') {
+      apply(wrapLastAtom(tokens))
+      return
+    }
+    apply(dropModule(tokens, tokens.length, 'rparen', fresh()))
+  }
+
+  function onDrop(gap: number, event: DragEvent<HTMLDivElement>) {
+    event.preventDefault()
+    const data = event.dataTransfer.getData('text/plain')
+    if (data.startsWith('module:')) {
+      apply(dropModule(tokens, gap, data.slice(7) as ExprModule, fresh()))
+    } else if (data.startsWith('paren:')) {
+      apply(moveParen(tokens, Number(data.slice(6)), gap))
+    }
+    setOverGap(null)
+  }
 
   return (
     <section className="section">
@@ -232,71 +278,148 @@ function RuleEditor({
           <i className={`dot ${tone}`} />
           {title}
         </h2>
-        {rules.length > 1 ? (
-          <div className="segmented" role="group" aria-label={t('{0}组合方式', title)}>
-            <button type="button" className={op !== 'any' ? 'active' : ''} onClick={() => onOp('all')}>
-              {t('全部满足')}
-            </button>
-            <button type="button" className={op === 'any' ? 'active' : ''} onClick={() => onOp('any')}>
-              {t('任一满足')}
-            </button>
-          </div>
-        ) : null}
       </div>
-      <div className="rows">
-        {rules.map((rule, index) => (
-          <div className="row" key={index}>
-            {rules.length > 1 ? <span className="joiner">{index === 0 ? t('当') : op === 'any' ? t('或') : t('且')}</span> : null}
-            <RefSelect
-              label={t('比较对象')}
-              value={rule.left}
+      <div className="expr-palette">
+        {EXPR_MODULES.map((item) => (
+          <button
+            key={item.module}
+            type="button"
+            className="expr-mod"
+            draggable
+            onClick={() => clickModule(item.module)}
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/plain', `module:${item.module}`)
+              event.dataTransfer.effectAllowed = 'copy'
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+        <span className="muted">{t('点击或拖入括号、and、or')}</span>
+      </div>
+      <div className="expr">
+        <ExprGap index={0} active={overGap === 0} onOver={setOverGap} onDrop={onDrop} />
+        {tokens.flatMap((token, index) => [
+          token.kind === 'cond' ? (
+            <ConditionRow
+              key={token.id}
+              rule={token.rule}
               refs={refs}
               indicators={indicators}
-              onChange={(left) => updateRule(index, { left })}
+              removable={conditionCount > 1}
+              onChange={(patch) => onChange(updateCondition(tokens, token.id, patch))}
+              onRemove={() => apply(removeCondition(tokens, token.id))}
             />
-            <Select
-              label={t('关系')}
-              value={rule.type}
-              options={RULE_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
-              onChange={(type) => updateRule(index, { type })}
-            />
-            {rule.type === 'rising' || rule.type === 'falling' ? null : (
-              <>
-                <RefSelect
-                  label={t('比较目标')}
-                  value={rule.rightKind === 'ref' ? rule.rightRef : ''}
-                  refs={refs}
-                  indicators={indicators}
-                  fixedOption={t('固定数值')}
-                  onChange={(value) =>
-                    updateRule(index, value ? { rightKind: 'ref', rightRef: value } : { rightKind: 'value' })
-                  }
-                />
-                {rule.rightKind === 'value' ? (
-                  <input
-                    className="num"
-                    aria-label={t('数值')}
-                    inputMode="decimal"
-                    value={rule.rightValue}
-                    onChange={(event) => updateRule(index, { rightValue: event.target.value })}
-                  />
-                ) : null}
-              </>
-            )}
-            {rules.length > 1 ? (
-              <RemoveButton label={t('删除条件')} onClick={() => onChange(rules.filter((_, i) => i !== index))} />
-            ) : null}
-          </div>
-        ))}
+          ) : token.kind === 'and' || token.kind === 'or' ? (
+            <span className="expr-op" key={`${token.kind}-${index}`}>
+              {token.kind}
+            </span>
+          ) : (
+            <button
+              key={`${token.kind}-${index}`}
+              type="button"
+              className="expr-paren"
+              draggable
+              aria-label={t('删除括号')}
+              title={t('删除括号')}
+              onClick={() => apply(removeParenPair(tokens, index))}
+              onDragStart={(event) => {
+                event.dataTransfer.setData('text/plain', `paren:${index}`)
+                event.dataTransfer.effectAllowed = 'move'
+              }}
+            >
+              {token.kind === 'lparen' ? '(' : ')'}
+            </button>
+          ),
+          <ExprGap key={`gap-${index + 1}`} index={index + 1} active={overGap === index + 1} onOver={setOverGap} onDrop={onDrop} />,
+        ])}
       </div>
-      <button
-        type="button"
-        className="link-btn"
-        onClick={() => onChange([...rules, defaultCondition('gt', indicators[0]?.id ?? 'close', '0')])}
-      >
-        {t('+ 添加条件')}
-      </button>
+      {exprValid(tokens) && conditionCount > 0 ? (
+        <p className="rule-preview">{ruleSummary(specFromTokens(tokens), indicators)}</p>
+      ) : (
+        <p className="rule-preview">{t('{0}表达式不完整', title)}</p>
+      )}
     </section>
+  )
+}
+
+function ExprGap({
+  index,
+  active,
+  onOver,
+  onDrop,
+}: {
+  index: number
+  active: boolean
+  onOver: (index: number | null) => void
+  onDrop: (index: number, event: DragEvent<HTMLDivElement>) => void
+}) {
+  return (
+    <div
+      className={active ? 'expr-gap active' : 'expr-gap'}
+      onDragOver={(event) => {
+        event.preventDefault()
+        onOver(index)
+      }}
+      onDragLeave={() => onOver(null)}
+      onDrop={(event) => onDrop(index, event)}
+    />
+  )
+}
+
+function ConditionRow({
+  rule,
+  refs,
+  indicators,
+  removable,
+  onChange,
+  onRemove,
+}: {
+  rule: ConditionDraft
+  refs: string[]
+  indicators: IndicatorSpec[]
+  removable: boolean
+  onChange: (patch: Partial<ConditionDraft>) => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="row expr-cond">
+      <RefSelect
+        label={t('比较对象')}
+        value={rule.left}
+        refs={refs}
+        indicators={indicators}
+        onChange={(left) => onChange({ left })}
+      />
+      <Select
+        label={t('关系')}
+        value={rule.type}
+        options={RULE_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
+        onChange={(type) => onChange({ type })}
+      />
+      {rule.type === 'rising' || rule.type === 'falling' ? null : (
+        <>
+          <RefSelect
+            label={t('比较目标')}
+            value={rule.rightKind === 'ref' ? rule.rightRef : ''}
+            refs={refs}
+            indicators={indicators}
+            fixedOption={t('固定数值')}
+            onChange={(value) => onChange(value ? { rightKind: 'ref', rightRef: value } : { rightKind: 'value' })}
+          />
+          {rule.rightKind === 'value' ? (
+            <input
+              className="num"
+              aria-label={t('数值')}
+              inputMode="decimal"
+              value={rule.rightValue}
+              onChange={(event) => onChange({ rightValue: event.target.value })}
+            />
+          ) : null}
+        </>
+      )}
+      {removable ? <RemoveButton label={t('删除条件')} onClick={onRemove} /> : null}
+    </div>
   )
 }
 

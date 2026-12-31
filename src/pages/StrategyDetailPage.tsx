@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ErrorNotice, Loading } from '../components/ui'
 import { formatDateTime } from '../format'
 import { useCrumbs } from '../sideMenu'
-import { indicatorName, ruleList } from '../strategyDraft'
+import { indicatorName, ruleSummary } from '../strategyDraft'
 import type { IndicatorSpec, RuleSpec } from '../types'
 import { confirmDeleteStrategy, useStrategy } from '../useStrategy'
 
@@ -132,7 +132,6 @@ function Rules({
   spec: RuleSpec
   indicators: IndicatorSpec[]
 }) {
-  const { any, joiner, items } = ruleList(spec, indicators)
   return (
     <section className="section">
       <div className="section-head">
@@ -140,16 +139,8 @@ function Rules({
           <i className={`dot ${tone}`} />
           {title}
         </h2>
-        {items.length > 1 ? <span className="muted">{any ? t('任一满足') : t('全部满足')}</span> : null}
       </div>
-      <ul className="rule-lines">
-        {items.map((item, index) => (
-          <li key={index}>
-            {items.length > 1 ? <span className="joiner">{index === 0 ? t('当') : joiner}</span> : null}
-            {item}
-          </li>
-        ))}
-      </ul>
+      <p className="rule-preview">{ruleSummary(spec, indicators)}</p>
     </section>
   )
 }

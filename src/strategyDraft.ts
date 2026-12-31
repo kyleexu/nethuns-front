@@ -1,4 +1,12 @@
 import { t, type MessageKey } from './i18n'
+import {
+  conditionsOf,
+  exprValid,
+  singleExpr,
+  specFromTokens,
+  tokensFromSpec,
+  type ExprToken,
+} from './ruleExpr'
 import type { IndicatorSpec, RuleSpec, SavedStrategy, StrategyWrite } from './types'
 
 export type ConditionDraft = {
@@ -12,10 +20,8 @@ export type ConditionDraft = {
 export type StrategyDraft = {
   name: string
   indicators: IndicatorSpec[]
-  entryOp: string
-  exitOp: string
-  entry: ConditionDraft[]
-  exit: ConditionDraft[]
+  entry: ExprToken[]
+  exit: ExprToken[]
   stopLossPct: string
   takeProfitPct: string
   buyPct: string
@@ -66,10 +72,8 @@ export function emptyDraft(): StrategyDraft {
   return {
     name: '',
     indicators: [defaultIndicator('rsi', 'RSI')],
-    entryOp: 'all',
-    exitOp: 'all',
-    entry: [defaultCondition('crossDown', 'rsi', '30')],
-    exit: [defaultCondition('crossUp', 'rsi', '70')],
+    entry: singleExpr(defaultCondition('crossDown', 'rsi', '30')),
+    exit: singleExpr(defaultCondition('crossUp', 'rsi', '70')),
     stopLossPct: '',
     takeProfitPct: '',
     buyPct: '100',
@@ -81,15 +85,11 @@ export function emptyDraft(): StrategyDraft {
 }
 
 export function draftFromStrategy(strategy: SavedStrategy): StrategyDraft {
-  const entry = fromRuleGroup(strategy.entry)
-  const exit = fromRuleGroup(strategy.exit)
   return {
     name: strategy.name,
     indicators: strategy.indicators?.length ? strategy.indicators : [defaultIndicator('rsi', 'RSI')],
-    entryOp: entry.op,
-    exitOp: exit.op,
-    entry: entry.rules,
-    exit: exit.rules,
+    entry: tokensFromSpec(strategy.entry, defaultCondition('gt', 'close', '0')),
+    exit: tokensFromSpec(strategy.exit, defaultCondition('gt', 'close', '0')),
     stopLossPct: strategy.stopLossPct == null ? '' : String(strategy.stopLossPct),
     takeProfitPct: strategy.takeProfitPct == null ? '' : String(strategy.takeProfitPct),
     buyPct: strategy.buyPct == null ? '100' : String(strategy.buyPct),
@@ -104,8 +104,8 @@ export function toStrategyWrite(draft: StrategyDraft): StrategyWrite {
   return {
     name: draft.name.trim(),
     indicators: draft.indicators,
-    entry: toRuleGroup(draft.entryOp, draft.entry),
-    exit: toRuleGroup(draft.exitOp, draft.exit),
+    entry: specFromTokens(draft.entry),
+    exit: specFromTokens(draft.exit),
     stopLossPct: optionalNumber(draft.stopLossPct),
     takeProfitPct: optionalNumber(draft.takeProfitPct),
     buyPct: optionalNumber(draft.buyPct) ?? 100,
@@ -117,7 +117,11 @@ export function toStrategyWrite(draft: StrategyDraft): StrategyWrite {
 }
 
 export function draftKey(draft: StrategyDraft): string {
-  return JSON.stringify(toStrategyWrite(draft))
+  try {
+    return JSON.stringify(toStrategyWrite(draft))
+  } catch {
+    return JSON.stringify(draft)
+  }
 }
 
 export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
@@ -131,10 +135,8 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
     return {
       name: currentName || t('SMA5 上穿 SMA20'),
       indicators: [defaultIndicator('fast', 'SMA', 5), defaultIndicator('slow', 'SMA', 20)],
-      entryOp: 'all',
-      exitOp: 'all',
-      entry: [defaultCondition('crossUp', 'fast', undefined, 'slow')],
-      exit: [defaultCondition('crossDown', 'fast', undefined, 'slow')],
+      entry: singleExpr(defaultCondition('crossUp', 'fast', undefined, 'slow')),
+      exit: singleExpr(defaultCondition('crossDown', 'fast', undefined, 'slow')),
       stopLossPct: '',
       takeProfitPct: '',
       buyPct: '100',
@@ -147,10 +149,8 @@ export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
   return {
     name: currentName || t('MACD 上穿信号线'),
     indicators: [defaultIndicator('macd', 'MACD')],
-    entryOp: 'all',
-    exitOp: 'all',
-    entry: [defaultCondition('crossUp', 'macd', undefined, 'macd.signal')],
-    exit: [defaultCondition('crossDown', 'macd', undefined, 'macd.signal')],
+    entry: singleExpr(defaultCondition('crossUp', 'macd', undefined, 'macd.signal')),
+    exit: singleExpr(defaultCondition('crossDown', 'macd', undefined, 'macd.signal')),
     stopLossPct: '',
     takeProfitPct: '',
     buyPct: '100',
@@ -223,19 +223,6 @@ export function nextId(indicators: IndicatorSpec[], prefix: string): string {
   return id
 }
 
-export function toRuleGroup(op: string, rules: ConditionDraft[]): RuleSpec {
-  return {
-    op,
-    rules: rules.map((rule) => {
-      const spec: RuleSpec = { type: rule.type, left: rule.left }
-      if (rule.type !== 'rising' && rule.type !== 'falling') {
-        spec.right = rule.rightKind === 'ref' ? rule.rightRef : Number(rule.rightValue)
-      }
-      return spec
-    }),
-  }
-}
-
 export function optionalNumber(raw: string): number | undefined {
   if (!raw.trim()) {
     return undefined
@@ -269,14 +256,14 @@ export function validateDraft(draft: StrategyDraft): string | null {
       }
     }
   }
-  for (const [label, rules] of [
+  for (const [label, tokens] of [
     [t('买入'), draft.entry],
     [t('卖出'), draft.exit],
   ] as const) {
-    if (rules.length === 0) {
-      return t('请至少添加一个{0}条件', label)
+    if (!exprValid(tokens)) {
+      return t('{0}表达式不完整', label)
     }
-    for (const rule of rules) {
+    for (const rule of conditionsOf(tokens)) {
       if (!refs.includes(rule.left)) {
         return t('{0}条件引用了不存在的指标', label)
       }
@@ -323,10 +310,24 @@ export function ruleSummary(spec: RuleSpec | null | undefined, indicators: Indic
   if (!spec) {
     return t('未设置')
   }
-  if (spec.op && spec.rules?.length) {
-    const joiner = spec.op === 'any' || spec.op === 'or' ? ` ${t('或')} ` : ` ${t('且')} `
-    return spec.rules.map((rule) => ruleSummary(rule, indicators)).join(joiner)
+  return summarizeSpec(spec, 0, indicators)
+}
+
+function summarizeSpec(spec: RuleSpec, parentPrec: number, indicators: IndicatorSpec[]): string {
+  const op = (spec.op ?? '').toLowerCase()
+  if ((op === 'all' || op === 'and' || op === 'any' || op === 'or') && spec.rules?.length) {
+    const kind = op === 'any' || op === 'or' ? 'or' : 'and'
+    const prec = kind === 'or' ? 1 : 2
+    const text = spec.rules.map((child) => summarizeSpec(child, prec, indicators)).join(` ${kind} `)
+    return prec < parentPrec ? `(${text})` : text
   }
+  if (spec.type) {
+    return leafSummary(spec, indicators)
+  }
+  return t('未设置')
+}
+
+function leafSummary(spec: RuleSpec, indicators: IndicatorSpec[]): string {
   const known = RULE_TYPES.find((item) => item.value === spec.type)
   const relation = known ? t(known.label) : (spec.type ?? '')
   const left = operandLabel(spec.left, indicators)
@@ -387,31 +388,6 @@ function indicatorLabel(item: IndicatorSpec): string {
     : label
 }
 
-function fromRuleGroup(spec: RuleSpec | null | undefined): { op: string; rules: ConditionDraft[] } {
-  if (!spec) {
-    return { op: 'all', rules: [defaultCondition('gt', 'close', '0')] }
-  }
-  if (spec.op && spec.rules?.length) {
-    return {
-      op: spec.op === 'any' || spec.op === 'or' ? 'any' : 'all',
-      rules: spec.rules.map(fromRule),
-    }
-  }
-  return { op: 'all', rules: [fromRule(spec)] }
-}
-
-function fromRule(spec: RuleSpec): ConditionDraft {
-  const right = spec.right
-  const rightIsRef = typeof right === 'string' && Number.isNaN(Number(right))
-  return {
-    type: spec.type ?? 'gt',
-    left: spec.left == null ? 'close' : String(spec.left),
-    rightKind: rightIsRef ? 'ref' : 'value',
-    rightRef: rightIsRef ? String(right) : 'close',
-    rightValue: right == null || rightIsRef ? '0' : String(right),
-  }
-}
-
 export function riskSummary(strategy: StrategyWrite): string {
   return (
     [
@@ -436,12 +412,3 @@ export function stopSummary(strategy: StrategyWrite): string {
   return parts.length > 0 ? parts.join(t('，')) : t('未设置')
 }
 
-export function ruleList(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []) {
-  const grouped = !!spec?.op && !!spec.rules?.length
-  const rules = grouped ? (spec?.rules ?? []) : spec ? [spec] : []
-  return {
-    any: spec?.op === 'any' || spec?.op === 'or',
-    joiner: spec?.op === 'any' || spec?.op === 'or' ? t('或') : t('且'),
-    items: rules.map((rule) => ruleSummary(rule, indicators)),
-  }
-}

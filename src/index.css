@@ -1169,9 +1169,72 @@ input.num {
   margin-left: 0;
 }
 
-.joiner {
-  min-width: 20px;
+.expr-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.expr-mod,
+.expr-paren,
+.expr-op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42.5px;
+  height: 35px;
+  padding: 0 12.5px;
+  color: var(--text);
+  font-size: 16.25px;
+  background: var(--surface-2);
+  border: 1.25px solid var(--line);
+  border-radius: 7.5px;
+}
+
+.expr-mod {
+  cursor: grab;
+}
+
+.expr-paren {
+  cursor: grab;
+}
+
+.expr-op {
   color: var(--muted);
+}
+
+.expr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7.5px 0;
+  margin-bottom: 12.5px;
+}
+
+.expr-cond {
+  padding: 10px 12.5px;
+  background: var(--surface);
+  border: 1.25px solid var(--line);
+  border-radius: 10px;
+}
+
+.expr-gap {
+  width: 15px;
+  min-height: 35px;
+  border-radius: 7.5px;
+}
+
+.expr-gap.active {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 1.25px var(--accent);
+}
+
+.rule-preview {
+  margin: 12.5px 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 /* Strategy list and detail */
@@ -1276,22 +1339,6 @@ td.ellipsis > span {
   border-radius: 7.5px;
 }
 
-.rule-lines {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rule-lines li {
-  display: flex;
-  gap: 12.5px;
-}
-
-:lang(en) .joiner {
-  min-width: 35px;
-}
 
 /* Backtest */
 
