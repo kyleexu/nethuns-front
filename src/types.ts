@@ -296,6 +296,7 @@ export type ReportSummaryStats = {
 }
 
 export type BacktestReport = {
+  id?: string
   title?: string
   symbol: string
   startDate: string
