@@ -19,7 +19,7 @@ export type IndicatorDraft = {
 
 const RESERVED_ALIASES = new Set(['close', 'open', 'high', 'low', 'volume', 'score'])
 
-export function emptyIndicatorDraft(kind: 'RAW' | 'COMBO' = 'RAW'): IndicatorDraft {
+export function emptyIndicatorDraft(kind: 'RAW' | 'COMBO' = 'COMBO'): IndicatorDraft {
   const spec = defaultIndicator('rsi', 'RSI')
   return {
     name: '',

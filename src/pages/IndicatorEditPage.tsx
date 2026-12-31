@@ -44,7 +44,9 @@ export function IndicatorEditPage() {
 
 function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
   const navigate = useNavigate()
-  const [draft, setDraft] = useState<IndicatorDraft>(() => (indicator ? draftFromIndicator(indicator) : emptyIndicatorDraft()))
+  const [draft, setDraft] = useState<IndicatorDraft>(() =>
+    indicator ? draftFromIndicator(indicator) : emptyIndicatorDraft('COMBO'),
+  )
   const [tokens, setTokens] = useState<FormulaToken[]>(() =>
     indicator?.kind === 'COMBO' ? tokensFromFormula(indicator.formula ?? '', []) : [],
   )
@@ -123,20 +125,6 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
       </div>
 
       {error ? <ErrorNotice message={error} /> : null}
-
-      <section className="section">
-        <div className="section-head">
-          <h2>{t('类型')}</h2>
-        </div>
-        <div className="segmented" role="group" aria-label={t('类型')}>
-          <button type="button" className={draft.kind === 'RAW' ? 'active' : ''} onClick={() => patch({ kind: 'RAW' })}>
-            {t('原始指标')}
-          </button>
-          <button type="button" className={draft.kind === 'COMBO' ? 'active' : ''} onClick={() => patch({ kind: 'COMBO' })}>
-            {t('组合指标')}
-          </button>
-        </div>
-      </section>
 
       {draft.kind === 'RAW' ? (
         <section className="section">
