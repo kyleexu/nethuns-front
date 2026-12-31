@@ -21,6 +21,38 @@ function isOverlay(name: string): boolean {
   return /^(SMA|EMA|BOLL)/i.test(name)
 }
 
+function seriesId(name: string): string {
+  const sep = name.lastIndexOf(' · ')
+  return sep >= 0 ? name.slice(sep + 3) : ''
+}
+
+function macdPaneKey(name: string): string | null {
+  const label = name.split(' · ')[0]
+  if (!/^MACD\b/.test(label)) {
+    return null
+  }
+  const id = seriesId(name)
+  return id ? id.replace(/\.(signal|hist|histogram)$/i, '') : label.replace(/\s+(signal|hist|信号线|柱)$/i, '')
+}
+
+function groupPanes(items: IndicatorSeries[]): IndicatorSeries[][] {
+  const groups: IndicatorSeries[][] = []
+  const macdIndex = new Map<string, number>()
+  for (const item of items) {
+    const key = macdPaneKey(item.name)
+    const existing = key == null ? undefined : macdIndex.get(key)
+    if (existing != null) {
+      groups[existing].push(item)
+      continue
+    }
+    if (key != null) {
+      macdIndex.set(key, groups.length)
+    }
+    groups.push([item])
+  }
+  return groups
+}
+
 function cleanName(name: string, lang: Lang): string {
   if (lang === 'en') {
     return name.split(' · ')[0]
@@ -43,7 +75,10 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
     [indicators, lang],
   )
   const panes = useMemo(
-    () => indicators.filter((item) => !isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name, lang) })),
+    () =>
+      groupPanes(indicators.filter((item) => !isOverlay(item.name))).map((group) =>
+        group.map((item) => ({ ...item, name: cleanName(item.name, lang) })),
+      ),
     [indicators, lang],
   )
   const at = hovered?.t
@@ -139,6 +174,15 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
           {overlays.map((item, index) => (
             <span className="key" key={index} style={{ color: SERIES_COLORS[index % SERIES_COLORS.length] }}>
               {item.name} {formatNumber(valueAt(item.values), precision)}
+            </span>
+          ))}
+          {panes.flat().map((item, index) => (
+            <span
+              className="key"
+              key={`${item.name}-${index}`}
+              style={{ color: SERIES_COLORS[(overlays.length + index) % SERIES_COLORS.length] }}
+            >
+              {item.name} {formatNumber(valueAt(item.values), item.name.startsWith('RSI') ? 2 : precision)}
             </span>
           ))}
           <span className="key chart-tip">

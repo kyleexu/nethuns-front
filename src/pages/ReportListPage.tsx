@@ -100,7 +100,7 @@ export function ReportListPage() {
       {!loading && !error && reports.length === 0 ? (
         <EmptyState
           action={
-            <Link className="btn primary" to="/backtest">
+            <Link className="btn primary" to="/strategies">
               {t('去回测')}
             </Link>
           }
@@ -133,7 +133,7 @@ export function ReportListPage() {
                 <th className="right" title={t('同期从开始一直持有到结束的收益率')}>{t('持有收益率')}</th>
                 <th className="right">{t('回测收益率')}</th>
                 <th className="right">{t('生成时间')}</th>
-                <th className="right" aria-label={t('操作')} />
+                <th>{t('操作')}</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +162,7 @@ export function ReportListPage() {
                     {formatSignedPct(report.returnPct)}
                   </td>
                   <td className="right muted">{report.exportedAt || '-'}</td>
-                  <td className="right row-actions">
+                  <td className="row-actions">
                     <Link to={`/reports/${report.id}`}>{t('查看')}</Link>
                     <button type="button" className="link-btn danger" onClick={() => onDelete(report)}>
                       {t('删除')}

@@ -1,16 +1,17 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { fetchBacktest, fetchStrategies, fetchSymbols, submitBacktest } from '../api'
+import { useNavigate, useParams } from 'react-router-dom'
+import { fetchBacktest, fetchSymbols, submitBacktest } from '../api'
 import { Select } from '../components/Select'
-import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
+import { ErrorNotice, Loading, SymbolSelect } from '../components/ui'
 import { periodLabel, PERIODS, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import { riskSummary, ruleSummary } from '../strategyDraft'
-import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
+import type { BacktestJob, SymbolInfo } from '../types'
+import { useStrategy } from '../useStrategy'
 
-type FormState = { strategyId: string; symbol: string; period: string; start: string; end: string }
+type FormState = { symbol: string; period: string; start: string; end: string }
 
 const RANGE_PRESETS: Record<string, [MessageKey, number][]> = {
   '1m': [['1天', 1]],
@@ -28,7 +29,7 @@ function rangeLabel(label: MessageKey): string {
 }
 
 function defaultForm(): FormState {
-  return { strategyId: '', symbol: 'QQQUSD', period: '1d', ...recentRange(365) }
+  return { symbol: 'QQQUSD', period: '1d', ...recentRange(365) }
 }
 
 function isActive(job: BacktestJob) {
@@ -42,37 +43,35 @@ function errorText(err: unknown, fallback: string) {
 export function BacktestPage() {
   useLang()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const requested = params.get('strategy')
+  const { id = '' } = useParams()
+  const { strategy, error: strategyError, loading: strategyLoading, retry } = useStrategy(id)
   const [symbols, setSymbols] = useState<SymbolInfo[]>([])
-  const [strategies, setStrategies] = useState<SavedStrategy[]>([])
-  const [form, setForm] = useState<FormState>(() => {
-    const saved = { ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }
-    return requested ? { ...saved, strategyId: requested } : saved
-  })
+  const [form, setForm] = useState<FormState>(() => ({ ...defaultForm(), ...readPref<Partial<FormState>>('backtest.form', {}) }))
   const [job, setJob] = useState<BacktestJob | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [symbolsLoading, setSymbolsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const selected = strategies.find((item) => item.id === form.strategyId) ?? strategies[0] ?? null
   const activeId = job && isActive(job) ? job.id : ''
   const busy = submitting || !!activeId
+  const loading = strategyLoading || symbolsLoading
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
 
-  useCrumbs([], [])
+  useCrumbs(
+    strategy ? [{ label: strategy.name, to: `/strategies/${strategy.id}` }, { label: t('回测') }] : [{ label: t('回测') }],
+    [strategy?.id, strategy?.name],
+  )
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchSymbols(), fetchStrategies()])
-      .then(([nextSymbols, nextStrategies]) => {
+    fetchSymbols()
+      .then((nextSymbols) => {
         if (cancelled) {
           return
         }
         setSymbols(nextSymbols)
-        setStrategies(nextStrategies)
         setLoadError(null)
         setForm((current) =>
           nextSymbols.length > 0 && !nextSymbols.some((item) => item.symbol === current.symbol)
@@ -87,7 +86,7 @@ export function BacktestPage() {
       })
       .finally(() => {
         if (!cancelled) {
-          setLoading(false)
+          setSymbolsLoading(false)
         }
       })
     return () => {
@@ -139,20 +138,20 @@ export function BacktestPage() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!selected || rangeError || busy) {
+    if (!strategy || rangeError || busy) {
       return
     }
     setSubmitting(true)
     setError(null)
     try {
       const next = await submitBacktest({
-        strategyId: selected.id,
+        strategyId: strategy.id,
         symbol: form.symbol,
         period: form.period,
         startDate: toApiDate(form.start),
         endDate: toApiDate(form.end),
       })
-      writePref('backtest.form', { ...form, strategyId: selected.id })
+      writePref('backtest.form', form)
       setJob(next)
     } catch (err: unknown) {
       setError(errorText(err, t('提交回测失败')))
@@ -163,18 +162,19 @@ export function BacktestPage() {
 
   if (loading) {
     return (
-      <div className="page full">
+      <div className="page narrow">
         <Loading />
       </div>
     )
   }
-  if (loadError) {
+  if (strategyError || loadError) {
     return (
-      <div className="page full">
+      <div className="page narrow">
         <ErrorNotice
-          message={loadError}
+          message={strategyError ?? loadError ?? t('无法加载回测数据')}
           onRetry={() => {
-            setLoading(true)
+            retry()
+            setSymbolsLoading(true)
             setAttempt((value) => value + 1)
           }}
         />
@@ -183,23 +183,17 @@ export function BacktestPage() {
   }
 
   return (
-    <div className="page full">
+    <div className="page narrow">
       <div className="page-head">
-        <h1>{t('回测')}</h1>
+        <div>
+          <h1>{t('回测')}</h1>
+          {strategy ? <div className="sub">{strategy.name}</div> : null}
+        </div>
       </div>
 
-      {selected ? (
+      {strategy ? (
         <form onSubmit={onSubmit}>
           <div className="backtest-form">
-            <div className="field strategy-field">
-              <span>{t('策略')}</span>
-              <Select
-                label={t('策略')}
-                value={selected.id}
-                options={strategies.map((item) => ({ value: item.id, label: item.name }))}
-                onChange={(strategyId) => patch({ strategyId })}
-              />
-            </div>
             <div className="field symbol-field">
               <span>{t('标的')}</span>
               <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
@@ -257,17 +251,17 @@ export function BacktestPage() {
           <dl className="rules">
             <div>
               <dt><i className="dot buy" />{t('买入')}</dt>
-              <dd>{ruleSummary(selected.entry, selected.indicators)}</dd>
+              <dd>{ruleSummary(strategy.entry, strategy.indicators)}</dd>
             </div>
             <div>
               <dt><i className="dot sell" />{t('卖出')}</dt>
-              <dd>{ruleSummary(selected.exit, selected.indicators)}</dd>
+              <dd>{ruleSummary(strategy.exit, strategy.indicators)}</dd>
             </div>
-            {selected.stopLossPct != null || selected.takeProfitPct != null ? (
+            {strategy.stopLossPct != null || strategy.takeProfitPct != null ? (
               <div>
                 <dt><i className="dot" />{t('风控')}</dt>
                 <dd>
-                  {riskSummary(selected)}
+                  {riskSummary(strategy)}
                 </dd>
               </div>
             ) : null}
@@ -283,18 +277,7 @@ export function BacktestPage() {
           ) : null}
           {error ? <ErrorNotice message={error} /> : null}
         </form>
-      ) : (
-        <EmptyState
-          action={
-            <Link className="btn primary" to="/strategies/new">
-              {t('创建策略')}
-            </Link>
-          }
-        >
-          {t('先创建一条策略，再来回测')}
-        </EmptyState>
-      )}
-
+      ) : null}
     </div>
   )
 }

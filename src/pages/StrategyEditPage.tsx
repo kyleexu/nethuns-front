@@ -59,7 +59,7 @@ function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
 
   async function save(mode: 'save' | 'copy' | 'backtest') {
     if (mode === 'backtest' && strategy && !dirty) {
-      navigate(`/backtest?strategy=${encodeURIComponent(strategy.id)}`)
+      navigate(`/strategies/${strategy.id}/backtest`)
       return
     }
     const invalid = validateDraft(draft)
@@ -75,7 +75,7 @@ function EditForm({ strategy }: { strategy: SavedStrategy | null }) {
         body.name = t('{0} 副本', body.name)
       }
       const saved = strategy && mode !== 'copy' ? await updateStrategy(strategy.id, body) : await createStrategy(body)
-      navigate(mode === 'backtest' ? `/backtest?strategy=${encodeURIComponent(saved.id)}` : `/strategies/${saved.id}`, {
+      navigate(mode === 'backtest' ? `/strategies/${saved.id}/backtest` : `/strategies/${saved.id}`, {
         replace: true,
       })
     } catch (err: unknown) {

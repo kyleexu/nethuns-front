@@ -31,11 +31,12 @@ type Props = {
   showVolume?: boolean
   showMa?: boolean
   overlays?: IndicatorSeries[]
-  panes?: IndicatorSeries[]
+  panes?: IndicatorSeries[][]
   height?: number
 }
 
 const EMPTY_SERIES: IndicatorSeries[] = []
+const EMPTY_PANES: IndicatorSeries[][] = []
 
 const MA_PERIODS = [
   { period: 5, color: '#f0b90b' },
@@ -95,7 +96,7 @@ export function PriceChart({
   showVolume = false,
   showMa = false,
   overlays = EMPTY_SERIES,
-  panes = EMPTY_SERIES,
+  panes = EMPTY_PANES,
   height,
 }: Props) {
   const lang = useLang()
@@ -106,6 +107,7 @@ export function PriceChart({
   const maRefs = useRef<ISeriesApi<'Line'>[]>([])
   const overlayRefs = useRef<ISeriesApi<'Line'>[]>([])
   const paneRefs = useRef<ISeriesApi<'Line'>[]>([])
+  const paneSeriesRef = useRef<IndicatorSeries[]>([])
   const markersRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null)
   const fittedTokenRef = useRef<string | null>(null)
   const fittedCountRef = useRef(0)
@@ -188,24 +190,30 @@ export function PriceChart({
     if (panes.length > 0) {
       chart.panes()[0]?.setStretchFactor(3)
     }
-    panes.forEach((item, index) => {
+    paneSeriesRef.current = panes.flat()
+    panes.forEach((group, index) => {
       chart.addPane()
       const paneIndex = (showVolume ? 1 : 0) + index + 1
-      paneRefs.current[index] = chart.addSeries(
-        LineSeries,
-        {
-          color: SERIES_COLORS[(overlays.length + index) % SERIES_COLORS.length],
-          lineWidth: 1,
-          priceLineVisible: false,
-          lastValueVisible: true,
-          title: item.name,
-          priceFormat: item.name.startsWith('RSI')
-            ? { type: 'price', precision: 2, minMove: 0.01 }
-            : { type: 'price', precision, minMove: 1 / 10 ** precision },
-        },
-        paneIndex,
-      )
-      chart.panes()[paneIndex]?.setStretchFactor(1)
+      group.forEach((item) => {
+        const seriesIndex = paneRefs.current.length
+        paneRefs.current.push(
+          chart.addSeries(
+            LineSeries,
+            {
+              color: SERIES_COLORS[(overlays.length + seriesIndex) % SERIES_COLORS.length],
+              lineWidth: 1,
+              priceLineVisible: false,
+              lastValueVisible: group.length === 1,
+              title: group.length === 1 ? item.name : '',
+              priceFormat: item.name.startsWith('RSI')
+                ? { type: 'price', precision: 2, minMove: 0.01 }
+                : { type: 'price', precision, minMove: 1 / 10 ** precision },
+            },
+            paneIndex,
+          ),
+        )
+      })
+      chart.panes()[paneIndex]?.setStretchFactor(group.length > 1 ? 1.4 : 1)
     })
     let stopVolumeLock = () => {}
     if (showVolume) {
@@ -265,6 +273,7 @@ export function PriceChart({
       maRefs.current = []
       overlayRefs.current = []
       paneRefs.current = []
+      paneSeriesRef.current = []
       markersRef.current = null
     }
   }, [onReady, timeVisible, precision, showVolume, showMa, overlays, panes])
@@ -301,7 +310,7 @@ export function PriceChart({
         })),
       )
     })
-    panes.forEach((item, index) => {
+    paneSeriesRef.current.forEach((item, index) => {
       paneRefs.current[index]?.setData(
         item.values.map((point) => ({
           time: toUtc(point.t),

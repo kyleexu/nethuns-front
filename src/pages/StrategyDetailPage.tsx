@@ -47,16 +47,16 @@ export function StrategyDetailPage() {
               </div>
             </div>
             <div className="actions">
-              <button type="button" className="btn quiet danger" onClick={remove}>
+              <button type="button" className="btn danger" onClick={remove}>
                 {t('删除')}
               </button>
-              <Link className="btn quiet" to={`/reports?strategy=${encodeURIComponent(strategy.id)}`}>
+              <Link className="btn" to={`/reports?strategy=${encodeURIComponent(strategy.id)}`}>
                 {t('报告')}
               </Link>
               <Link className="btn" to={`/strategies/${strategy.id}/edit`}>
                 {t('编辑')}
               </Link>
-              <Link className="btn primary" to={`/backtest?strategy=${encodeURIComponent(strategy.id)}`}>
+              <Link className="btn primary" to={`/strategies/${strategy.id}/backtest`}>
                 {t('去回测')}
               </Link>
             </div>

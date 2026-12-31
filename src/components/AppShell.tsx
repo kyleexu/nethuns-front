@@ -7,7 +7,6 @@ import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuMod
 const tabs: { to: string; label: MessageKey; end: boolean }[] = [
   { to: '/', label: '行情', end: true },
   { to: '/strategies', label: '策略列表', end: false },
-  { to: '/backtest', label: '回测', end: true },
   { to: '/reports', label: '报告列表', end: false },
 ]
 

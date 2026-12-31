@@ -17,7 +17,7 @@ import {
   signedClass,
 } from '../format'
 import { periodLabel } from '../marketTime'
-import { useCrumbs, useSideMenu } from '../sideMenu'
+import { useCrumbs } from '../sideMenu'
 import type { BacktestReport } from '../types'
 import { useReports } from '../useReports'
 
@@ -26,28 +26,11 @@ type Loaded = { id: string; report?: BacktestReport; error?: string }
 export function ReportDetailPage() {
   useLang()
   const { id = '' } = useParams()
-  const { reports, loading: listLoading, remove } = useReports()
+  const { reports, remove } = useReports()
   const navigate = useNavigate()
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [attempt, setAttempt] = useState(0)
-
-  useSideMenu(
-    {
-      title: t('报告列表'),
-      empty: listLoading ? t('加载中…') : t('还没有报告'),
-      items: reports.map((item) => ({
-        key: item.id,
-        label: item.strategy || t('未知策略'),
-        hint: [displaySymbol(item.symbol) || t('未知标的'), periodLabel(item.period)].filter(Boolean).join(' · '),
-        value: formatSignedPct(item.returnPct),
-        valueClass: signedClass(item.returnPct),
-        to: `/reports/${item.id}`,
-        active: item.id === id,
-      })),
-    },
-    [reports, id, listLoading],
-  )
 
   useEffect(() => {
     let cancelled = false

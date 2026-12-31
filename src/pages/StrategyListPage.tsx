@@ -92,7 +92,7 @@ export function StrategyListPage() {
                 <th>{t('卖出条件')}</th>
                 <th>{t('风控')}</th>
                 <th>{t('更新时间')}</th>
-                <th className="right" aria-label={t('操作')} />
+                <th>{t('操作')}</th>
               </tr>
             </thead>
             <tbody>
@@ -108,7 +108,8 @@ export function StrategyListPage() {
                   <EllipsisCell label={t('卖出')} text={ruleSummary(item.exit, item.indicators)} />
                   <td className="muted" data-label={t('风控')}>{riskSummary(item)}</td>
                   <td className="muted">{formatDateTime(item.updatedAt)}</td>
-                  <td className="right row-actions">
+                  <td className="row-actions">
+                    <Link to={`/strategies/${item.id}/backtest`}>{t('去回测')}</Link>
                     <Link to={`/strategies/${item.id}`}>{t('查看')}</Link>
                     <Link to={`/strategies/${item.id}/edit`}>{t('编辑')}</Link>
                     <button

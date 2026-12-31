@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { BacktestPage } from './pages/BacktestPage'
 import { MarketPage } from './pages/MarketPage'
@@ -7,6 +7,12 @@ import { StrategyEditPage } from './pages/StrategyEditPage'
 import { StrategyListPage } from './pages/StrategyListPage'
 import { ReportDetailPage } from './pages/ReportDetailPage'
 import { ReportListPage } from './pages/ReportListPage'
+
+function BacktestRedirect() {
+  const [params] = useSearchParams()
+  const strategy = params.get('strategy')
+  return <Navigate to={strategy ? `/strategies/${encodeURIComponent(strategy)}/backtest` : '/strategies'} replace />
+}
 
 function App() {
   return (
@@ -20,7 +26,8 @@ function App() {
           <Route path="/strategies/new" element={<StrategyEditPage key="new" />} />
           <Route path="/strategies/:id" element={<StrategyDetailPage />} />
           <Route path="/strategies/:id/edit" element={<StrategyEditPage />} />
-          <Route path="/backtest" element={<BacktestPage />} />
+          <Route path="/strategies/:id/backtest" element={<BacktestPage />} />
+          <Route path="/backtest" element={<BacktestRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
