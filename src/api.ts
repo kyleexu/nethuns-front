@@ -12,9 +12,12 @@ import type {
   PaperStart,
   Quote,
   ReportSummary,
+  SavedIndicator,
   SavedStrategy,
   StrategyWrite,
   SymbolInfo,
+  IndicatorSpec,
+  IndicatorWrite,
 } from './types'
 
 async function readError(response: Response): Promise<string> {
@@ -199,6 +202,66 @@ export async function updateStrategy(id: string, body: StrategyWrite): Promise<S
 
 export async function deleteStrategy(id: string): Promise<void> {
   const response = await fetch(`/api/strategies/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+}
+
+export async function fetchIndicators(): Promise<SavedIndicator[]> {
+  const response = await get('/api/indicators')
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedIndicator[]
+}
+
+export async function fetchIndicator(id: string): Promise<SavedIndicator> {
+  const response = await get(`/api/indicators/${encodeURIComponent(id)}`)
+  if (response.status === 404) {
+    throw new Error(t('这条指标不存在或已被删除'))
+  }
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedIndicator
+}
+
+export async function fetchIndicatorSnapshot(id: string): Promise<IndicatorSpec[]> {
+  const response = await get(`/api/indicators/${encodeURIComponent(id)}/snapshot`)
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as IndicatorSpec[]
+}
+
+export async function createIndicator(body: IndicatorWrite): Promise<SavedIndicator> {
+  const response = await fetch('/api/indicators', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedIndicator
+}
+
+export async function updateIndicator(id: string, body: IndicatorWrite): Promise<SavedIndicator> {
+  const response = await fetch(`/api/indicators/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SavedIndicator
+}
+
+export async function deleteIndicator(id: string): Promise<void> {
+  const response = await fetch(`/api/indicators/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {

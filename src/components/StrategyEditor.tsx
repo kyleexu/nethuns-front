@@ -1,5 +1,7 @@
 import { t } from '../i18n'
-import { useState, type DragEvent } from 'react'
+import { useEffect, useState, type DragEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { fetchIndicatorSnapshot, fetchIndicators } from '../api'
 import {
   appendOperator,
   conditionsOf,
@@ -25,14 +27,15 @@ import {
   defaultCondition,
   defaultIndicator,
   defaultPeriod,
+  indicatorLabel,
   indicatorRefs,
-  nextId,
   refLabel,
   type ConditionDraft,
   type PresetName,
   type StrategyDraft,
 } from '../strategyDraft'
-import type { IndicatorSpec } from '../types'
+import { savedIndicatorSummary } from '../indicatorDraft'
+import type { IndicatorSpec, SavedIndicator } from '../types'
 import { Select } from './Select'
 
 export function StrategyEditor({
@@ -45,6 +48,28 @@ export function StrategyEditor({
   confirmPreset: boolean
 }) {
   const refs = indicatorRefs(draft.indicators)
+  const [library, setLibrary] = useState<SavedIndicator[]>([])
+  const [picked, setPicked] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchIndicators()
+      .then((items) => {
+        if (!cancelled) {
+          setLibrary(items)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLibrary([])
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   function patch(next: Partial<StrategyDraft>) {
     onChange({ ...draft, ...next })
@@ -57,8 +82,10 @@ export function StrategyEditor({
   }
 
   function replaceIndicator(index: number, next: IndicatorSpec | null) {
-    const indicators = draft.indicators.flatMap((item, rowIndex) =>
-      rowIndex !== index ? [item] : next ? [next] : [],
+    const removed = next ? null : draft.indicators[index]
+    const indicators = pruneBroken(
+      draft.indicators.flatMap((item, rowIndex) => (rowIndex !== index ? [item] : next ? [next] : [])),
+      removed,
     )
     const allowed = indicatorRefs(indicators)
     const fallback = next?.id ?? indicators[0]?.id ?? 'close'
@@ -100,7 +127,14 @@ export function StrategyEditor({
           </div>
         </div>
         <div className="rows">
-          {draft.indicators.map((item, index) => (
+          {draft.indicators.map((item, index) =>
+            item.libraryId ? (
+              <div className="row" key={item.id || index}>
+                <span className="strong">{indicatorLabel(item)}</span>
+                <span className="muted">{item.type === 'FORMULA' ? item.formula : item.type}</span>
+                <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
+              </div>
+            ) : (
             <div className="row" key={item.id || index}>
               <Select
                 label={t('指标类型')}
@@ -153,17 +187,50 @@ export function StrategyEditor({
               ) : null}
               <RemoveButton label={t('删除指标')} onClick={() => replaceIndicator(index, null)} />
             </div>
-          ))}
+            ),
+          )}
         </div>
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() =>
-            patch({ indicators: [...draft.indicators, defaultIndicator(nextId(draft.indicators, 'ind'), 'SMA', 20)] })
-          }
-        >
-          {t('+ 添加指标')}
-        </button>
+        <div className="row">
+          <Select
+            label={t('从指标库选择')}
+            value={picked}
+            options={[
+              { value: '', label: library.length ? t('请选择') : t('指标库还是空的') },
+              ...library.map((item) => ({ value: item.id, label: `${item.name} · ${savedIndicatorSummary(item)}` })),
+            ]}
+            onChange={setPicked}
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={!picked || adding}
+            onClick={async () => {
+              setAdding(true)
+              setAddError(null)
+              try {
+                const snapshot = await fetchIndicatorSnapshot(picked)
+                const existing = new Set(draft.indicators.map((item) => item.id))
+                const added = snapshot.filter((item) => !existing.has(item.id))
+                if (added.length === 0) {
+                  setAddError(t('这个指标已经在策略里'))
+                } else {
+                  patch({ indicators: [...draft.indicators, ...added] })
+                  setPicked('')
+                }
+              } catch (err: unknown) {
+                setAddError(err instanceof Error ? err.message : t('无法加入指标'))
+              } finally {
+                setAdding(false)
+              }
+            }}
+          >
+            {adding ? t('加入中…') : t('+ 添加指标')}
+          </button>
+          <Link className="link-btn" to="/indicators/new">
+            {t('去新建指标')}
+          </Link>
+        </div>
+        {addError ? <p className="form-hint warn">{addError}</p> : null}
       </section>
 
       <ExprEditor
@@ -561,6 +628,34 @@ function PercentField({ label, value, onChange }: { label: string; value: string
       <span>%</span>
     </label>
   )
+}
+
+function pruneBroken(indicators: IndicatorSpec[], removed: IndicatorSpec | null | undefined): IndicatorSpec[] {
+  if (!removed?.id) {
+    return indicators
+  }
+  let current = indicators
+  const gone = new Set([removed.id])
+  let changed = true
+  while (changed) {
+    changed = false
+    current = current.filter((item) => {
+      if (item.type !== 'FORMULA' || !item.formula) {
+        return true
+      }
+      for (const id of gone) {
+        if (new RegExp(`\\b${id}\\b`).test(item.formula)) {
+          if (item.id) {
+            gone.add(item.id)
+          }
+          changed = true
+          return false
+        }
+      }
+      return true
+    })
+  }
+  return current
 }
 
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {

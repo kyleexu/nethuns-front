@@ -239,6 +239,12 @@ export function validateDraft(draft: StrategyDraft): string | null {
     return t('请至少添加一个指标')
   }
   for (const item of draft.indicators) {
+    if (item.type === 'FORMULA') {
+      if (!item.formula?.trim()) {
+        return t('{0} 缺少公式', indicatorLabel(item))
+      }
+      continue
+    }
     const periods = [item.period, item.fast, item.slow, item.signal].filter((value) => value != null)
     if (periods.some((value) => !Number.isInteger(value) || value < 1)) {
       return t('{0} 的周期需要是大于 0 的整数', indicatorLabel(item))
@@ -370,7 +376,13 @@ export function indicatorName(item: IndicatorSpec, indicators: IndicatorSpec[]):
   return item.type === 'BOLL' ? indicatorLabel(item) : refLabel(item.id, indicators)
 }
 
-function indicatorLabel(item: IndicatorSpec): string {
+export function indicatorLabel(item: IndicatorSpec): string {
+  if (item.name?.trim()) {
+    return item.name.trim()
+  }
+  if (item.type === 'FORMULA') {
+    return item.formula?.trim() || t('组合指标')
+  }
   if (item.type === 'MACD') {
     return `MACD(${item.fast ?? 12},${item.slow ?? 26},${item.signal ?? 9})`
   }

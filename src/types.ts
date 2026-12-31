@@ -50,6 +50,36 @@ export type IndicatorSpec = {
   slow?: number
   signal?: number
   multiplier?: number
+  formula?: string
+  name?: string
+  libraryId?: string
+}
+
+export type IndicatorKind = 'RAW' | 'COMBO'
+
+export type IndicatorInput = {
+  alias: string
+  indicatorId: string
+}
+
+export type IndicatorWrite = {
+  name: string
+  kind: IndicatorKind | string
+  type?: string
+  source?: string
+  period?: number
+  fast?: number
+  slow?: number
+  signal?: number
+  multiplier?: number
+  formula?: string
+  inputs?: IndicatorInput[]
+}
+
+export type SavedIndicator = IndicatorWrite & {
+  id: string
+  createdAt: number
+  updatedAt: number
 }
 
 export type RuleSpec = {

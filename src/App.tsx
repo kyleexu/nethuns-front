@@ -12,6 +12,9 @@ import { ReportDetailPage } from './pages/ReportDetailPage'
 import { ReportListPage } from './pages/ReportListPage'
 import { FeeTemplatesPage } from './pages/FeeTemplatesPage'
 import { LivePage } from './pages/LivePage'
+import { IndicatorDetailPage } from './pages/IndicatorDetailPage'
+import { IndicatorEditPage } from './pages/IndicatorEditPage'
+import { IndicatorListPage } from './pages/IndicatorListPage'
 
 function BacktestRedirect() {
   const [params] = useSearchParams()
@@ -30,6 +33,10 @@ function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="/" element={<MarketPage />} />
+          <Route path="/indicators" element={<IndicatorListPage />} />
+          <Route path="/indicators/new" element={<IndicatorEditPage key="new" />} />
+          <Route path="/indicators/:id" element={<IndicatorDetailPage />} />
+          <Route path="/indicators/:id/edit" element={<IndicatorEditPage />} />
           <Route path="/backtests" element={<ReportListPage />} />
           <Route path="/fees" element={<FeeTemplatesPage />} />
           <Route path="/backtests/new" element={<BacktestPage />} />
