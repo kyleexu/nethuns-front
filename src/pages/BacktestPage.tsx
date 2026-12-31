@@ -6,8 +6,8 @@ import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
 import { periodLabel, PERIODS, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
-import { useCrumbs, useSideMenu } from '../sideMenu'
-import { riskSummary, ruleSummary, strategySummary } from '../strategyDraft'
+import { useCrumbs } from '../sideMenu'
+import { riskSummary, ruleSummary } from '../strategyDraft'
 import type { BacktestJob, SavedStrategy, SymbolInfo } from '../types'
 
 type FormState = { strategyId: string; symbol: string; period: string; start: string; end: string }
@@ -62,24 +62,7 @@ export function BacktestPage() {
 
   const patch = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }))
 
-  useCrumbs([{ label: selected?.name ?? '' }], [selected?.name])
-
-  useSideMenu(
-    {
-      title: t('策略列表'),
-      actionLabel: t('管理'),
-      actionTo: '/strategies',
-      empty: loading ? t('加载中…') : t('还没有策略'),
-      items: strategies.map((item) => ({
-        key: item.id,
-        label: item.name,
-        hint: strategySummary(item),
-        active: item.id === selected?.id,
-        onClick: () => patch({ strategyId: item.id }),
-      })),
-    },
-    [strategies, selected?.id, loading],
-  )
+  useCrumbs([], [])
 
   useEffect(() => {
     let cancelled = false
@@ -180,14 +163,14 @@ export function BacktestPage() {
 
   if (loading) {
     return (
-      <div className="page">
+      <div className="page full">
         <Loading />
       </div>
     )
   }
   if (loadError) {
     return (
-      <div className="page">
+      <div className="page full">
         <ErrorNotice
           message={loadError}
           onRetry={() => {
@@ -200,42 +183,23 @@ export function BacktestPage() {
   }
 
   return (
-    <div className="page">
+    <div className="page full">
       <div className="page-head">
-        <h1 className={selected ? 'desktop-only' : ''}>{selected ? selected.name : t('回测')}</h1>
-        {selected ? (
-          <Select
-            className="mobile-only"
-            label={t('策略')}
-            value={selected.id}
-            options={strategies.map((item) => ({ value: item.id, label: item.name }))}
-            onChange={(strategyId) => patch({ strategyId })}
-          />
-        ) : null}
+        <h1>{t('回测')}</h1>
       </div>
 
       {selected ? (
         <form onSubmit={onSubmit}>
-          <dl className="rules">
-            <div>
-              <dt><i className="dot buy" />{t('买入')}</dt>
-              <dd>{ruleSummary(selected.entry, selected.indicators)}</dd>
-            </div>
-            <div>
-              <dt><i className="dot sell" />{t('卖出')}</dt>
-              <dd>{ruleSummary(selected.exit, selected.indicators)}</dd>
-            </div>
-            {selected.stopLossPct != null || selected.takeProfitPct != null ? (
-              <div>
-                <dt><i className="dot" />{t('风控')}</dt>
-                <dd>
-                  {riskSummary(selected)}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-
           <div className="backtest-form">
+            <div className="field strategy-field">
+              <span>{t('策略')}</span>
+              <Select
+                label={t('策略')}
+                value={selected.id}
+                options={strategies.map((item) => ({ value: item.id, label: item.name }))}
+                onChange={(strategyId) => patch({ strategyId })}
+              />
+            </div>
             <div className="field symbol-field">
               <span>{t('标的')}</span>
               <SymbolSelect symbols={symbols} value={form.symbol} onChange={(symbol) => patch({ symbol })} />
@@ -290,6 +254,24 @@ export function BacktestPage() {
               {busy ? t('回测中…') : t('开始回测')}
             </button>
           </div>
+          <dl className="rules">
+            <div>
+              <dt><i className="dot buy" />{t('买入')}</dt>
+              <dd>{ruleSummary(selected.entry, selected.indicators)}</dd>
+            </div>
+            <div>
+              <dt><i className="dot sell" />{t('卖出')}</dt>
+              <dd>{ruleSummary(selected.exit, selected.indicators)}</dd>
+            </div>
+            {selected.stopLossPct != null || selected.takeProfitPct != null ? (
+              <div>
+                <dt><i className="dot" />{t('风控')}</dt>
+                <dd>
+                  {riskSummary(selected)}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
           {rangeError ? <div className="form-hint neg">{rangeError}</div> : null}
           {tooLong ? (
             <div className="form-hint warn">{t('币安单次最多取 1000 根 K 线，超出的后半段不会参与回测。')}</div>

@@ -89,8 +89,9 @@ function SideMenu({ menu, filter, setFilter }: { menu: SideMenuModel; filter: Fi
   const setSearch = (value: string) => setFilter({ search: value, group })
   const setGroup = (value: string) => setFilter({ search, group: value })
   const groups = [...new Set(menu.items.map((item) => item.group).filter((item): item is string => !!item))]
-  const query = search.trim().toLowerCase()
-  const items = menu.items.filter((item) => (!group || item.group === group) && (!query || matches(item, query)))
+  const query = menu.searchable ? search.trim().toLowerCase() : ''
+  const activeGroup = groups.includes(group) ? group : ''
+  const items = menu.items.filter((item) => (!activeGroup || item.group === activeGroup) && (!query || matches(item, query)))
 
   return (
     <aside className="shell-sider" aria-label={menu.title}>
@@ -174,6 +175,7 @@ function ShellFrame() {
   useLang()
   const { menu, trail } = useSideMenuState()
   const { pathname } = useLocation()
+  const section = pathname.split('/')[1] ?? ''
   const [filter, setFilter] = useState<Filter>({ search: '', group: '' })
   const crumbs = trail.map((crumb) =>
     crumb.group ? { ...crumb, onClick: () => setFilter({ search: '', group: crumb.group ?? '' }) } : crumb,
@@ -184,6 +186,10 @@ function ShellFrame() {
     mainRef.current?.scrollTo(0, 0)
     window.scrollTo(0, 0)
   }, [pathname])
+
+  useEffect(() => {
+    setFilter({ search: '', group: '' })
+  }, [section])
 
   return (
     <div className="shell">
