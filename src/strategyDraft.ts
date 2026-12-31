@@ -19,7 +19,32 @@ export type StrategyDraft = {
   takeProfitPct: string
 }
 
-export const INDICATOR_TYPES = ['RSI', 'SMA', 'EMA', 'MACD', 'BOLL', 'ATR', 'PRICE'] as const
+export const INDICATOR_TYPES = [
+  { value: 'RSI', label: 'RSI 相对强弱' },
+  { value: 'SMA', label: 'SMA 简单均线' },
+  { value: 'EMA', label: 'EMA 指数均线' },
+  { value: 'MACD', label: 'MACD' },
+  { value: 'BOLL', label: 'BOLL 布林带' },
+  { value: 'ATR', label: 'ATR 真实波幅' },
+  { value: 'PRICE', label: '价格' },
+] as const
+
+export const PRICE_LABELS: Record<string, string> = {
+  close: '收盘价',
+  open: '开盘价',
+  high: '最高价',
+  low: '最低价',
+  volume: '成交量',
+}
+
+export const PRESETS = [
+  { value: 'rsi', label: 'RSI 超买超卖' },
+  { value: 'sma', label: '均线交叉' },
+  { value: 'macd', label: 'MACD 金叉死叉' },
+] as const
+
+export type PresetName = (typeof PRESETS)[number]['value']
+
 export const RULE_TYPES = [
   { value: 'crossDown', label: '下穿' },
   { value: 'crossUp', label: '上穿' },
@@ -74,7 +99,7 @@ export function draftKey(draft: StrategyDraft): string {
   return JSON.stringify(toStrategyWrite(draft))
 }
 
-export function applyPreset(name: 'rsi' | 'sma' | 'macd', currentName = ''): StrategyDraft {
+export function applyPreset(name: PresetName, currentName = ''): StrategyDraft {
   if (name === 'rsi') {
     return {
       ...emptyDraft(),
@@ -158,8 +183,8 @@ export function indicatorRefs(indicators: IndicatorSpec[]): string[] {
 }
 
 export function nextId(indicators: IndicatorSpec[], prefix: string): string {
-  let index = indicators.length + 1
-  let id = `${prefix}${index}`
+  let index = 1
+  let id = prefix
   while (indicators.some((item) => item.id === id)) {
     index += 1
     id = `${prefix}${index}`
@@ -188,37 +213,129 @@ export function optionalNumber(raw: string): number | undefined {
   return Number.isFinite(value) ? value : undefined
 }
 
+export function validateDraft(draft: StrategyDraft): string | null {
+  if (!draft.name.trim()) {
+    return '请填写策略名称'
+  }
+  if (draft.indicators.length === 0) {
+    return '请至少添加一个指标'
+  }
+  for (const item of draft.indicators) {
+    const periods = [item.period, item.fast, item.slow, item.signal].filter((value) => value != null)
+    if (periods.some((value) => !Number.isInteger(value) || value < 1)) {
+      return `${indicatorLabel(item)} 的周期需要是大于 0 的整数`
+    }
+    if (item.multiplier != null && !(item.multiplier > 0)) {
+      return '布林带倍数需要大于 0'
+    }
+  }
+  const refs = indicatorRefs(draft.indicators)
+  for (const [index, item] of draft.indicators.entries()) {
+    if ((item.type === 'SMA' || item.type === 'EMA') && item.source) {
+      const allowed = indicatorRefs(draft.indicators.slice(0, index))
+      if (!allowed.includes(item.source)) {
+        return `${indicatorLabel(item)} 的计算来源需要排在它前面`
+      }
+    }
+  }
+  for (const [label, rules] of [
+    ['买入', draft.entry],
+    ['卖出', draft.exit],
+  ] as const) {
+    if (rules.length === 0) {
+      return `请至少添加一个${label}条件`
+    }
+    for (const rule of rules) {
+      if (!refs.includes(rule.left)) {
+        return `${label}条件引用了不存在的指标`
+      }
+      if (rule.type === 'rising' || rule.type === 'falling') {
+        continue
+      }
+      if (rule.rightKind === 'ref' && !refs.includes(rule.rightRef)) {
+        return `${label}条件引用了不存在的指标`
+      }
+      if (rule.rightKind === 'value' && (!rule.rightValue.trim() || !Number.isFinite(Number(rule.rightValue)))) {
+        return `请填写${label}条件的数值`
+      }
+    }
+  }
+  for (const [label, raw] of [
+    ['止损', draft.stopLossPct],
+    ['止盈', draft.takeProfitPct],
+  ]) {
+    if (raw.trim() && !(Number(raw) > 0)) {
+      return `${label}需要是大于 0 的数字`
+    }
+  }
+  return null
+}
+
 export function strategySummary(strategy: SavedStrategy): string {
-  const indicators = (strategy.indicators ?? []).map(indicatorLabel).join('，')
+  const indicators = (strategy.indicators ?? []).map(indicatorLabel).join('、')
   return indicators || '未设置指标'
 }
 
-export function ruleSummary(spec: RuleSpec | null | undefined): string {
+export function ruleSummary(spec: RuleSpec | null | undefined, indicators: IndicatorSpec[] = []): string {
   if (!spec) {
     return '未设置'
   }
   if (spec.op && spec.rules?.length) {
     const joiner = spec.op === 'any' || spec.op === 'or' ? ' 或 ' : ' 且 '
-    return spec.rules.map(ruleSummary).join(joiner)
+    return spec.rules.map((rule) => ruleSummary(rule, indicators)).join(joiner)
   }
   const relation = RULE_TYPES.find((item) => item.value === spec.type)?.label ?? spec.type ?? ''
+  const left = operandLabel(spec.left, indicators)
   if (spec.type === 'rising' || spec.type === 'falling') {
-    return `${spec.left ?? ''} ${relation}`
+    return `${left} ${relation}`
   }
-  return `${spec.left ?? ''} ${relation} ${spec.right ?? ''}`
+  return `${left} ${relation} ${operandLabel(spec.right, indicators)}`
+}
+
+function operandLabel(value: string | number | null | undefined, indicators: IndicatorSpec[]): string {
+  if (value == null) {
+    return ''
+  }
+  if (typeof value === 'number' || !Number.isNaN(Number(value))) {
+    return String(value)
+  }
+  return refLabel(value, indicators)
+}
+
+export function refLabel(ref: string, indicators: IndicatorSpec[]): string {
+  if (PRICE_LABELS[ref]) {
+    return PRICE_LABELS[ref]
+  }
+  const [id, line] = ref.split('.')
+  const item = indicators.find((candidate) => candidate.id === id)
+  if (!item) {
+    return ref
+  }
+  const sameLabel = indicators.filter((other) => indicatorLabel(other) === indicatorLabel(item))
+  const suffix = sameLabel.length > 1 ? ` #${sameLabel.indexOf(item) + 1}` : ''
+  const base = indicatorLabel(item) + suffix
+  const lines: Record<string, string> = { signal: '信号线', hist: '柱', upper: '上轨', lower: '下轨' }
+  if (line) {
+    return `${base} ${lines[line] ?? line}`
+  }
+  return item.type === 'BOLL' ? `${base} 中轨` : base
 }
 
 function indicatorLabel(item: IndicatorSpec): string {
   if (item.type === 'MACD') {
-    return `${item.id} MACD(${item.fast ?? 12},${item.slow ?? 26},${item.signal ?? 9})`
+    return `MACD(${item.fast ?? 12},${item.slow ?? 26},${item.signal ?? 9})`
   }
   if (item.type === 'BOLL') {
-    return `${item.id} BOLL(${item.period ?? 20},${item.multiplier ?? 2})`
+    return `BOLL(${item.period ?? 20},${item.multiplier ?? 2})`
   }
   if (item.type === 'PRICE') {
-    return `${item.id} ${item.source ?? 'CLOSE'}`
+    return PRICE_LABELS[(item.source ?? 'CLOSE').toLowerCase()] ?? item.source ?? '价格'
   }
-  return `${item.id} ${item.type}${item.period ? `(${item.period})` : ''}`
+  const label = `${item.type}(${item.period ?? (item.type === 'RSI' || item.type === 'ATR' ? 14 : 20)})`
+  const source = (item.source ?? 'close').toLowerCase()
+  return (item.type === 'SMA' || item.type === 'EMA') && source !== 'close'
+    ? `${label}·${PRICE_LABELS[source] ?? item.source}`
+    : label
 }
 
 function fromRuleGroup(spec: RuleSpec | null | undefined): { op: string; rules: ConditionDraft[] } {

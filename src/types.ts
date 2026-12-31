@@ -33,6 +33,7 @@ export type BacktestJob = {
   startDate: string
   endDate: string
   strategy: string
+  paramsJson?: string | null
   reportId: string | null
   error: string | null
   createdAt: number

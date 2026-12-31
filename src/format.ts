@@ -1,8 +1,21 @@
+import type { SymbolInfo } from './types'
+
+function missing(value: number | null | undefined): value is null | undefined {
+  return value === null || value === undefined || !Number.isFinite(Number(value))
+}
+
 export function formatNumber(value: number | null | undefined, digits = 2): string {
-  if (value === null || value === undefined || Number.isNaN(value)) {
+  if (missing(value)) {
     return '-'
   }
-  return Number(value).toFixed(digits)
+  return Number(value).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+export function formatSigned(value: number | null | undefined, digits = 2): string {
+  if (missing(value)) {
+    return '-'
+  }
+  return `${value > 0 ? '+' : ''}${formatNumber(value, digits)}`
 }
 
 export function priceDigits(value: number | null | undefined): number {
@@ -30,25 +43,29 @@ export function formatDate(raw: string | null | undefined): string {
   return text || '-'
 }
 
+export function formatRange(start: string | null | undefined, end: string | null | undefined): string {
+  return `${formatDate(start)} ~ ${formatDate(end)}`
+}
+
 export function formatPct(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) {
+  if (missing(value)) {
     return '-'
   }
   return `${formatNumber(value)}%`
 }
 
+export function formatSignedPct(value: number | null | undefined): string {
+  if (missing(value)) {
+    return '-'
+  }
+  return `${formatSigned(value)}%`
+}
+
 export function signedClass(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value) || value === 0) {
+  if (value === null || value === undefined || value === 0) {
     return ''
   }
   return value > 0 ? 'pos' : 'neg'
-}
-
-export function displayPair(base: string, quote: string): string {
-  if (quote === 'HKD' && base.startsWith('HK')) {
-    return base.slice(2)
-  }
-  return `${base}/${quote}`
 }
 
 const SYMBOL_NAMES: Record<string, string> = {
@@ -63,11 +80,35 @@ const SYMBOL_NAMES: Record<string, string> = {
   HK02800HKD: '盈富基金',
 }
 
-export function symbolName(symbol: string | null | undefined): string {
-  return (symbol && SYMBOL_NAMES[symbol]) || ''
+/** Splits a symbol into a primary label and a secondary code or quote currency. */
+export function symbolParts(symbol: string): { name: string; code: string } {
+  const name = SYMBOL_NAMES[symbol]
+  if (name) {
+    return { name, code: symbol.slice(2, 7) }
+  }
+  const quote = ['USDT', 'USD', 'HKD'].find((item) => symbol.endsWith(item) && symbol.length > item.length)
+  return quote ? { name: symbol.slice(0, -quote.length), code: `/${quote}` } : { name: symbol, code: '' }
 }
 
 export function displaySymbol(symbol: string | null | undefined): string {
-  const name = symbolName(symbol)
-  return name ? `${name} ${String(symbol).slice(2, 7)}` : symbol || ''
+  if (!symbol) {
+    return ''
+  }
+  const { name, code } = symbolParts(symbol)
+  return SYMBOL_NAMES[symbol] ? `${name} ${code}` : `${name}${code}`
+}
+
+export const MARKETS = ['美股', '港股', '加密货币'] as const
+
+export function marketOf(item: SymbolInfo): string {
+  if (item.source === 'BINANCE') {
+    return '加密货币'
+  }
+  return item.quote === 'HKD' ? '港股' : '美股'
+}
+
+export function groupSymbols(symbols: SymbolInfo[]): { market: string; items: SymbolInfo[] }[] {
+  return MARKETS.map((market) => ({ market, items: symbols.filter((item) => marketOf(item) === market) })).filter(
+    (group) => group.items.length > 0,
+  )
 }

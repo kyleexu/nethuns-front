@@ -12,6 +12,7 @@ import type { SeriesPoint } from '../types'
 type Props = {
   equity: SeriesPoint[]
   buyHoldEquity: SeriesPoint[]
+  timeVisible?: boolean
   onReady?: (chart: IChartApi, series: ISeriesApi<'Line'>) => void
 }
 
@@ -26,7 +27,7 @@ function toLine(points: SeriesPoint[]) {
   }))
 }
 
-export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
+export function EquityChart({ equity, buyHoldEquity, timeVisible = false, onReady }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const equityRef = useRef<ISeriesApi<'Line'> | null>(null)
@@ -40,26 +41,29 @@ export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
     const chart = createChart(container, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0e11' },
-        textColor: '#848e9c',
+        background: { type: ColorType.Solid, color: '#0e1116' },
+        textColor: '#8a93a1',
         fontSize: 11,
+        panes: { separatorColor: '#232933', separatorHoverColor: '#2c333e' },
       },
       grid: {
-        vertLines: { color: '#1e2329' },
-        horzLines: { color: '#1e2329' },
+        vertLines: { visible: false },
+        horzLines: { color: '#191e26' },
       },
-      rightPriceScale: { borderColor: '#2b3139' },
-      timeScale: { borderColor: '#2b3139', timeVisible: false },
+      rightPriceScale: { borderVisible: false, minimumWidth: 76 },
+      timeScale: { borderColor: '#232933', timeVisible, secondsVisible: false },
     })
     equityRef.current = chart.addSeries(LineSeries, {
       color: '#60a5fa',
       lineWidth: 2,
-      title: '策略',
+      priceLineVisible: false,
+      priceFormat: { type: 'price', precision: 0, minMove: 1 },
     })
     buyHoldRef.current = chart.addSeries(LineSeries, {
-      color: '#8b98a8',
-      lineWidth: 2,
-      title: '买入持有',
+      color: '#6b7482',
+      lineWidth: 1,
+      priceLineVisible: false,
+      priceFormat: { type: 'price', precision: 0, minMove: 1 },
     })
     chartRef.current = chart
     onReady?.(chart, equityRef.current!)
@@ -69,7 +73,7 @@ export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
       equityRef.current = null
       buyHoldRef.current = null
     }
-  }, [onReady])
+  }, [onReady, timeVisible])
 
   useEffect(() => {
     const chart = chartRef.current
@@ -81,7 +85,7 @@ export function EquityChart({ equity, buyHoldEquity, onReady }: Props) {
     equitySeries.setData(toLine(equity))
     buyHoldSeries.setData(toLine(buyHoldEquity))
     chart.timeScale().fitContent()
-  }, [equity, buyHoldEquity])
+  }, [equity, buyHoldEquity, onReady, timeVisible])
 
   return <div className="chart equity" ref={containerRef} />
 }

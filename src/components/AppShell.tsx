@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { SideMenuProvider, useSideMenuState, type SideMenuItem } from '../sideMenu'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuModel } from '../sideMenu'
 
 const tabs = [
   { to: '/', label: '行情', end: true },
@@ -26,31 +27,139 @@ function TabLinks() {
 }
 
 function SideItem({ item }: { item: SideMenuItem }) {
+  const ref = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (item.active) {
+      ref.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [item.active])
   const className = `sider-item${item.active ? ' active' : ''}`
   const body = (
     <>
-      <strong>{item.label}</strong>
-      {item.hint ? <span>{item.hint}</span> : null}
+      <span className="sider-text">
+        <span className="sider-label">
+          {item.label}
+          {item.code ? <small>{item.code}</small> : null}
+        </span>
+        {item.hint ? <span className="sider-hint">{item.hint}</span> : null}
+      </span>
+      {item.value ? <span className={`sider-value ${item.valueClass ?? ''}`.trim()}>{item.value}</span> : null}
     </>
   )
   if (item.to) {
     return (
-      <NavLink to={item.to} className={className} onClick={item.onClick}>
+      <Link
+        ref={(node) => {
+          ref.current = node
+        }}
+        to={item.to}
+        className={className}
+        aria-current={item.active ? 'page' : undefined}
+      >
         {body}
-      </NavLink>
+      </Link>
     )
   }
   return (
-    <button type="button" className={className} onClick={item.onClick}>
+    <button
+      ref={(node) => {
+        ref.current = node
+      }}
+      type="button"
+      className={className}
+      aria-pressed={item.active ?? false}
+      onClick={item.onClick}
+    >
       {body}
     </button>
   )
 }
 
+function matches(item: SideMenuItem, query: string): boolean {
+  const text = `${item.label}${item.code ?? ''} ${item.key} ${item.hint ?? ''}`.toLowerCase()
+  return text.includes(query)
+}
+
+function SideMenu({ menu }: { menu: SideMenuModel }) {
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState('')
+  const groups = [...new Set(menu.items.map((item) => item.group).filter((item): item is string => !!item))]
+  const query = search.trim().toLowerCase()
+  const items = menu.items.filter((item) => (!group || item.group === group) && (!query || matches(item, query)))
+
+  return (
+    <aside className="shell-sider" aria-label={menu.title}>
+      {menu.searchable ? (
+        <div className="sider-tools">
+          <input
+            type="search"
+            value={search}
+            placeholder="搜索代码或名称"
+            aria-label="搜索标的"
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && items[0]) {
+                items[0].onClick?.()
+              }
+              if (event.key === 'Escape') {
+                setSearch('')
+              }
+            }}
+          />
+          {groups.length > 1 ? (
+            <div className="segmented" role="group" aria-label="市场">
+              {['', ...groups].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={group === item ? 'active' : ''}
+                  aria-pressed={group === item}
+                  onClick={() => setGroup(item)}
+                >
+                  {item === '加密货币' ? '加密' : item || '全部'}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="sider-head">
+          <span>{menu.title}</span>
+          {menu.actionLabel && menu.actionTo ? <Link to={menu.actionTo}>{menu.actionLabel}</Link> : null}
+          {menu.actionLabel && menu.onAction ? (
+            <button type="button" className="btn small" onClick={menu.onAction}>
+              {menu.actionLabel}
+            </button>
+          ) : null}
+        </div>
+      )}
+      {items.length === 0 ? (
+        <div className="sider-empty">{menu.items.length > 0 ? '没有匹配的结果' : (menu.empty ?? '')}</div>
+      ) : (
+        <div className="sider-list">
+          {items.map((item, index) => (
+            <Fragment key={item.key}>
+              {item.group && !group && item.group !== items[index - 1]?.group ? (
+                <div className="sider-group">{item.group}</div>
+              ) : null}
+              <SideItem item={item} />
+            </Fragment>
+          ))}
+        </div>
+      )}
+    </aside>
+  )
+}
+
 function ShellFrame() {
   const { menu, mobileShowContent } = useSideMenuState()
-  const items = menu?.items ?? []
-  let lastGroup = ''
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0)
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
     <div className={`shell${mobileShowContent ? '' : ' show-sider'}`}>
@@ -65,34 +174,9 @@ function ShellFrame() {
           </nav>
         </div>
       </header>
-      <div className="shell-body">
-        <aside className="shell-sider" aria-label="左侧菜单">
-          <div className="sider-head">
-            <span>{menu?.title ?? '菜单'}</span>
-            {menu?.actionLabel && menu.onAction ? (
-              <button type="button" className="ghost" onClick={menu.onAction}>
-                {menu.actionLabel}
-              </button>
-            ) : null}
-          </div>
-          {items.length === 0 ? (
-            <div className="sider-empty">{menu?.empty ?? '暂无菜单'}</div>
-          ) : (
-            <div className="sider-list">
-              {items.map((item) => {
-                const group = item.group && item.group !== lastGroup ? item.group : null
-                lastGroup = item.group ?? lastGroup
-                return (
-                  <div key={item.key}>
-                    {group ? <div className="sider-group">{group}</div> : null}
-                    <SideItem item={item} />
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </aside>
-        <main className="shell-main">
+      <div className={menu ? 'shell-body' : 'shell-body no-sider'}>
+        {menu ? <SideMenu key={pathname.split('/')[1]} menu={menu} /> : null}
+        <main className="shell-main" ref={mainRef}>
           <Outlet />
         </main>
       </div>

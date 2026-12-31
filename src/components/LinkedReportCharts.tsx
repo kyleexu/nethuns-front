@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IChartApi, ISeriesApi, UTCTimestamp } from 'lightweight-charts'
-import { syncChartCrosshairs, syncChartTimeScales } from '../chartSync'
+import { SERIES_COLORS, syncChartCrosshairs, syncChartTimeScales } from '../chartSync'
+import { formatNumber } from '../format'
 import type { Candle, IndicatorSeries, OrderRow, SeriesPoint } from '../types'
 import { EquityChart } from './EquityChart'
 import { PriceChart } from './PriceChart'
@@ -11,19 +12,35 @@ type Props = {
   equity: SeriesPoint[]
   buyHoldEquity: SeriesPoint[]
   indicators?: IndicatorSeries[]
+  precision?: number
+  intraday?: boolean
 }
 
 function isOverlay(name: string): boolean {
-  return /SMA|EMA|BOLL|CLOSE|OPEN|HIGH|LOW/i.test(name) && !/RSI|MACD|ATR|VOLUME/i.test(name)
+  return /^(SMA|EMA|BOLL)/i.test(name)
+}
+
+function cleanName(name: string): string {
+  return name.split(' · ')[0].replace('signal', '信号线').replace('hist', '柱').replace('mid', '中轨').replace('upper', '上轨').replace('lower', '下轨')
 }
 
 function toUtc(timestamp: number): UTCTimestamp {
   return Math.floor(timestamp / 1000) as UTCTimestamp
 }
 
-export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, indicators = [] }: Props) {
-  const overlays = useMemo(() => indicators.filter((item) => isOverlay(item.name)), [indicators])
-  const panes = useMemo(() => indicators.filter((item) => !isOverlay(item.name)), [indicators])
+export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, indicators = [], precision = 2, intraday = false }: Props) {
+  const [hovered, setHovered] = useState<Candle | null>(null)
+  const overlays = useMemo(
+    () => indicators.filter((item) => isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name) })),
+    [indicators],
+  )
+  const panes = useMemo(
+    () => indicators.filter((item) => !isOverlay(item.name)).map((item) => ({ ...item, name: cleanName(item.name) })),
+    [indicators],
+  )
+  const at = hovered?.t
+  const valueAt = (points: { t: number; v: number }[]) =>
+    (at == null ? points[points.length - 1] : points.find((point) => point.t === at))?.v
   const priceRef = useRef<{ chart: IChartApi; series: ISeriesApi<'Candlestick'> } | null>(null)
   const equityRef = useRef<{ chart: IChartApi; series: ISeriesApi<'Line'> } | null>(null)
   const unsyncRef = useRef<(() => void) | null>(null)
@@ -94,32 +111,44 @@ export function LinkedReportCharts({ candles, orders, equity, buyHoldEquity, ind
   }, [])
 
   return (
-    <>
+    <section className="report-charts">
       {equity.length > 0 ? (
-        <section className="panel">
-          <h2>资金曲线</h2>
-          <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} onReady={onEquityReady} />
-          <div className="hint">与 K 线共用时间轴和十字光标。蓝线是策略资金，灰线是同期买入持有。</div>
-        </section>
+        <div className="chart-block">
+          <div className="chart-head">
+            <h2>资金曲线</h2>
+            <span className="key" style={{ color: '#60a5fa' }}>策略 {formatNumber(valueAt(equity))}</span>
+            {buyHoldEquity.length > 0 ? (
+              <span className="key muted">买入持有 {formatNumber(valueAt(buyHoldEquity))}</span>
+            ) : null}
+          </div>
+          <EquityChart equity={equity} buyHoldEquity={buyHoldEquity} timeVisible={intraday} onReady={onEquityReady} />
+        </div>
       ) : null}
-
-      <section className="panel">
-        <h2>K 线与成交</h2>
+      <div className="chart-block">
+        <div className="chart-head">
+          <h2>K 线与成交</h2>
+          <span className="key">收 {formatNumber((hovered ?? candles[candles.length - 1])?.close, precision)}</span>
+          {overlays.map((item, index) => (
+            <span className="key" key={index} style={{ color: SERIES_COLORS[index % SERIES_COLORS.length] }}>
+              {item.name} {formatNumber(valueAt(item.values), precision)}
+            </span>
+          ))}
+          <span className="key chart-tip">
+            <span className="buy">▲ 买入</span> <span style={{ color: '#ff9f43' }}>▼ 卖出</span>
+          </span>
+        </div>
         <PriceChart
           candles={candles}
           orders={orders}
           overlays={overlays}
           panes={panes}
-          className={indicators.length > 0 ? 'report-chart' : undefined}
+          precision={precision}
+          timeVisible={intraday}
+          height={340 + panes.length * 100}
           onReady={onPriceReady}
+          onHoverCandle={setHovered}
         />
-        <div className="hint">
-          滚轮缩放，拖动平移。
-          {equity.length > 0 ? '资金曲线和 K 线的时间轴、十字光标会一起变化。' : ''}
-          绿色标记买入，橙色标记卖出。
-          {indicators.length > 0 ? '主图叠加均线和布林带，RSI、MACD、ATR 画在副图。' : ''}
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
 }

@@ -7,6 +7,8 @@ import type {
   UTCTimestamp,
 } from 'lightweight-charts'
 
+export const SERIES_COLORS = ['#f0b90b', '#42a5f5', '#e040fb', '#0ecb81', '#ff8a65', '#26c6da']
+
 type SeriesValue = {
   time: UTCTimestamp
   value: number
@@ -29,12 +31,16 @@ export function syncChartTimeScales(left: IChartApi, right: IChartApi): () => vo
   left.timeScale().subscribeVisibleLogicalRangeChange(onLeft)
   right.timeScale().subscribeVisibleLogicalRangeChange(onRight)
 
-  const initial = left.timeScale().getVisibleLogicalRange()
-  if (initial) {
-    right.timeScale().setVisibleLogicalRange(initial)
-  }
+  // Fit once both charts have data and a measured width.
+  const frame = requestAnimationFrame(() => {
+    locked = true
+    left.timeScale().fitContent()
+    right.timeScale().fitContent()
+    locked = false
+  })
 
   return () => {
+    cancelAnimationFrame(frame)
     left.timeScale().unsubscribeVisibleLogicalRangeChange(onLeft)
     right.timeScale().unsubscribeVisibleLogicalRangeChange(onRight)
   }

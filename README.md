@@ -1,6 +1,6 @@
 # Nethuns Front
 
-Nethuns 的 Web 前端。布局是上方 Tab、左侧菜单的管理后台，Tab 顺序为行情、策略、回测、报告：行情读取 Futu / Binance，策略保存指标和买卖规则，回测选择已保存策略后再选交易对、时间范围和 K 线周期，报告浏览已导出结果。
+Nethuns 的 Web 前端。布局是上方 Tab、左侧菜单，Tab 顺序为行情、策略、回测、报告：行情读取 Futu / Binance，策略保存指标和买卖规则，回测选择已保存策略后再选交易对、时间范围和 K 线周期，报告浏览已导出结果。
 
 ## 环境
 
@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-浏览器打开 [http://localhost:5173](http://localhost:5173)。开发服务器会把 `/api` 代理到 `http://localhost:8080`。
+浏览器打开 [http://localhost:5173](http://localhost:5173)。开发服务器会把 `/api` 代理到 `http://localhost:8080`。要连接其他后端，在 `.env.local` 里设置 `NETHUNS_API_TARGET=http://host:port`。
 
 ## 当前能力
 

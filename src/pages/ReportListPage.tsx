@@ -1,89 +1,89 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchReports } from '../api'
-import { displaySymbol, formatDate, formatPct, signedClass } from '../format'
-import { useSideMenu } from '../sideMenu'
-import type { ReportSummary } from '../types'
+import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { displaySymbol, formatRange, formatSignedPct, signedClass } from '../format'
+import { periodLabel } from '../marketTime'
+import { useReports } from '../useReports'
 
 export function ReportListPage() {
-  const [reports, setReports] = useState<ReportSummary[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let cancelled = false
-    fetchReports()
-      .then((items) => {
-        if (!cancelled) {
-          setReports(items)
-          setError(null)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : '无法加载报告列表')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useSideMenu(
-    {
-      title: '报告列表',
-      empty: '还没有报告',
-      items: reports.map((report) => ({
-        key: report.id,
-        label: `${displaySymbol(report.symbol) || '未知标的'} ${formatPct(report.returnPct)}`,
-        hint: report.exportedAt || `${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`,
-        to: `/reports/${report.id}`,
-      })),
-    },
-    [reports],
-  )
+  const { reports, error, loading, retry } = useReports()
+  const [filter, setFilter] = useState('')
+  const [byReturn, setByReturn] = useState(false)
+  const symbols = [...new Set(reports.map((item) => item.symbol).filter((item): item is string => !!item))]
+  const visible = reports.filter((item) => !filter || item.symbol === filter)
+  if (byReturn) {
+    visible.sort((left, right) => (right.returnPct ?? -Infinity) - (left.returnPct ?? -Infinity))
+  }
 
   return (
     <div className="page">
-      <div className="topbar">
-        <div>
-          <h1>报告</h1>
-          <div className="sub">读取后端已导出的回测报告，按导出时间倒序排列。</div>
-        </div>
+      <div className="page-head">
+        <h1>报告</h1>
+        {reports.length > 1 ? (
+          <div className="actions">
+            {symbols.length > 1 ? (
+              <select aria-label="按标的筛选" value={filter} onChange={(event) => setFilter(event.target.value)}>
+                <option value="">全部标的</option>
+                {symbols.map((item) => (
+                  <option key={item} value={item}>
+                    {displaySymbol(item)}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <div className="segmented" role="group" aria-label="排序">
+              <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>
+                最新
+              </button>
+              <button type="button" className={byReturn ? 'active' : ''} onClick={() => setByReturn(true)}>
+                收益最高
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      {loading ? <div className="status">正在加载报告...</div> : null}
-      {error ? (
-        <div className="status">
-          无法连接 nethuns 后端。请先在 nethuns 目录启动 Spring Boot（端口 8080），再刷新本页。
-          <div className="hint">{error}</div>
-        </div>
-      ) : null}
+      {loading ? <Loading /> : null}
+      {!loading && error ? <ErrorNotice message={error} onRetry={retry} /> : null}
       {!loading && !error && reports.length === 0 ? (
-        <div className="status">还没有导出报告。先运行回测，结果会写到 alpha/export。</div>
+        <EmptyState
+          action={
+            <Link className="btn primary" to="/backtest">
+              去回测
+            </Link>
+          }
+        >
+          还没有报告
+        </EmptyState>
       ) : null}
 
-      <div className="report-list">
-        {reports.map((report) => (
-          <Link className="report-row" key={report.id} to={`/reports/${report.id}`}>
-            <div>
-              <div className="symbol">{displaySymbol(report.symbol) || '未知标的'}</div>
-              <div className="muted">{report.exportedAt || '-'}</div>
-            </div>
-            <div>
-              {formatDate(report.startDate)} ~ {formatDate(report.endDate)}
-            </div>
-            <div className={signedClass(report.returnPct)}>{formatPct(report.returnPct)}</div>
-            <div className="muted">{report.tradeCount ?? 0} 笔完整交易</div>
-            <div>查看</div>
-          </Link>
-        ))}
-      </div>
+      {visible.length > 0 ? (
+        <div className="report-list">
+          <div className="report-row head" aria-hidden="true">
+            <span>标的 / 策略</span>
+            <span>时间范围</span>
+            <span className="right">交易</span>
+            <span className="right">收益率</span>
+            <span className="right">生成时间</span>
+          </div>
+          {visible.map((report) => (
+            <Link className="report-row" key={report.id} to={`/reports/${report.id}`}>
+              <span>
+                <span className="strong">{displaySymbol(report.symbol) || '未知标的'}</span>
+                <span className="sub">
+                  {[report.strategy, periodLabel(report.period)].filter(Boolean).join(' · ') || '-'}
+                </span>
+              </span>
+              <span className="muted range">{formatRange(report.startDate, report.endDate)}</span>
+              <span className="right trades">{report.tradeCount ?? 0} 笔</span>
+              <span className={`right strong ret ${signedClass(report.returnPct)}`}>
+                {formatSignedPct(report.returnPct)}
+              </span>
+              <span className="right muted created">{report.exportedAt || '-'}</span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

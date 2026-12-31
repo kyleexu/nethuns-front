@@ -26,11 +26,32 @@ async function readError(response: Response): Promise<string> {
   if (response.status === 400) {
     return '请求无效'
   }
-  return `${response.status} ${response.statusText}`
+  if (response.status >= 500) {
+    return `服务暂时不可用（${response.status}），请稍后重试`
+  }
+  return `请求失败（${response.status}）`
+}
+
+// Reads are safe to repeat, so retry brief gateway failures.
+async function get(url: string): Promise<Response> {
+  for (let attempt = 0; ; attempt += 1) {
+    const last = attempt >= 3
+    try {
+      const response = await fetch(url)
+      if (last || ![502, 503, 504].includes(response.status)) {
+        return response
+      }
+    } catch {
+      if (last) {
+        throw new Error('无法连接服务器，请检查网络后重试')
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+  }
 }
 
 export async function fetchReports(): Promise<ReportSummary[]> {
-  const response = await fetch('/api/reports')
+  const response = await get('/api/reports')
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -38,7 +59,7 @@ export async function fetchReports(): Promise<ReportSummary[]> {
 }
 
 export async function fetchReport(id: string): Promise<BacktestReport> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(id)}`)
+  const response = await get(`/api/reports/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -46,7 +67,7 @@ export async function fetchReport(id: string): Promise<BacktestReport> {
 }
 
 export async function fetchSymbols(): Promise<SymbolInfo[]> {
-  const response = await fetch('/api/symbols')
+  const response = await get('/api/symbols')
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -54,7 +75,7 @@ export async function fetchSymbols(): Promise<SymbolInfo[]> {
 }
 
 export async function fetchQuote(symbol: string): Promise<Quote> {
-  const response = await fetch(`/api/quote?symbol=${encodeURIComponent(symbol)}`)
+  const response = await get(`/api/quote?symbol=${encodeURIComponent(symbol)}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -97,7 +118,7 @@ export async function fetchKlines(
   end: string,
 ): Promise<KlineResponse> {
   const query = new URLSearchParams({ symbol, period, start, end })
-  const response = await fetch(`/api/klines?${query.toString()}`)
+  const response = await get(`/api/klines?${query.toString()}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -105,7 +126,7 @@ export async function fetchKlines(
 }
 
 export async function fetchBacktests(): Promise<BacktestJob[]> {
-  const response = await fetch('/api/backtests')
+  const response = await get('/api/backtests')
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -113,7 +134,7 @@ export async function fetchBacktests(): Promise<BacktestJob[]> {
 }
 
 export async function fetchBacktest(id: string): Promise<BacktestJob> {
-  const response = await fetch(`/api/backtests/${encodeURIComponent(id)}`)
+  const response = await get(`/api/backtests/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -121,7 +142,7 @@ export async function fetchBacktest(id: string): Promise<BacktestJob> {
 }
 
 export async function fetchStrategies(): Promise<SavedStrategy[]> {
-  const response = await fetch('/api/strategies')
+  const response = await get('/api/strategies')
   if (!response.ok) {
     throw new Error(await readError(response))
   }

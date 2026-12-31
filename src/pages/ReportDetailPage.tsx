@@ -1,221 +1,247 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchReport, fetchReports } from '../api'
+import { fetchReport } from '../api'
 import { LinkedReportCharts } from '../components/LinkedReportCharts'
-import { displaySymbol, formatDate, formatNumber, formatPct, signedClass } from '../format'
+import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import {
+  displaySymbol,
+  formatDate,
+  formatNumber,
+  formatPct,
+  formatRange,
+  formatSigned,
+  formatSignedPct,
+  priceDigits,
+  signedClass,
+} from '../format'
+import { periodLabel } from '../marketTime'
 import { useSideMenu } from '../sideMenu'
-import type { BacktestReport, ReportSummary } from '../types'
+import type { BacktestReport } from '../types'
+import { useReports } from '../useReports'
 
-function reportSubtitle(report: BacktestReport | null): string {
-  if (!report) {
-    return '加载报告详情'
-  }
-  const parts = [displaySymbol(report.symbol), report.period, report.strategy].filter(Boolean)
-  parts.push(`${formatDate(report.startDate)} ~ ${formatDate(report.endDate)}`)
-  return parts.join(' · ')
-}
+type Loaded = { id: string; report?: BacktestReport; error?: string }
 
 export function ReportDetailPage() {
-  const { id } = useParams()
-  const [report, setReport] = useState<BacktestReport | null>(null)
-  const [reports, setReports] = useState<ReportSummary[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetchReports()
-      .then(setReports)
-      .catch(() => {
-        setReports([])
-      })
-  }, [])
+  const { id = '' } = useParams()
+  const { reports, loading: listLoading } = useReports()
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useSideMenu(
     {
-      title: '报告列表',
-      empty: '还没有报告',
+      title: '报告',
+      actionLabel: '全部',
+      actionTo: '/reports',
+      empty: listLoading ? '加载中…' : '还没有报告',
       items: reports.map((item) => ({
         key: item.id,
-        label: `${displaySymbol(item.symbol) || '未知标的'} ${formatPct(item.returnPct)}`,
-        hint: item.exportedAt || `${formatDate(item.startDate)} ~ ${formatDate(item.endDate)}`,
+        label: displaySymbol(item.symbol) || '未知标的',
+        hint: item.strategy || item.exportedAt || undefined,
+        value: formatSignedPct(item.returnPct),
+        valueClass: signedClass(item.returnPct),
         to: `/reports/${item.id}`,
         active: item.id === id,
       })),
     },
-    [reports, id],
+    [reports, id, listLoading],
   )
 
   useEffect(() => {
-    if (!id) {
-      return
-    }
     let cancelled = false
-    setLoading(true)
     fetchReport(id)
-      .then((payload) => {
+      .then((report) => {
         if (!cancelled) {
-          setReport(payload)
-          setError(null)
+          setLoaded({ id, report })
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : '无法加载报告')
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false)
+          setLoaded({ id, error: err instanceof Error ? err.message : '无法加载报告' })
         }
       })
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, attempt])
 
-  const summary = report?.summary
-  const equity = report?.equity ?? []
-  const buyHoldEquity = report?.buyHoldEquity ?? []
+  const current = loaded?.id === id ? loaded : null
 
   return (
-    <div className="page">
-      <div className="topbar">
-        <div>
-          <h1>{report?.title || 'Nethuns 回测报告'}</h1>
-          <div className="sub">{reportSubtitle(report)}</div>
-        </div>
-        <Link to="/reports">返回列表</Link>
-      </div>
-
-      {!id ? <div className="status">缺少报告 id</div> : null}
-      {id && loading ? <div className="status">正在加载报告...</div> : null}
-      {error ? <div className="status">{error}</div> : null}
-
-      {report && summary ? (
-        <>
-          <div className="cards summary-cards">
-            <SummaryCard label="初始资金" value={formatNumber(summary.initialBalance)} />
-            <SummaryCard label="期末资金" value={formatNumber(summary.finalBalance)} />
-            <SummaryCard
-              label="收益率"
-              value={formatPct(summary.returnPct)}
-              className={signedClass(summary.returnPct)}
-            />
-            {summary.buyHoldReturnPct != null ? (
-              <SummaryCard
-                label="买入持有"
-                value={formatPct(summary.buyHoldReturnPct)}
-                className={signedClass(summary.buyHoldReturnPct)}
-              />
-            ) : null}
-            {summary.maxDrawdownPct != null ? (
-              <SummaryCard label="最大回撤" value={formatPct(summary.maxDrawdownPct)} />
-            ) : null}
-            {summary.winRate != null ? (
-              <SummaryCard
-                label="胜率"
-                value={`${formatPct(summary.winRate)} · ${summary.winCount ?? 0}/${summary.tradeCount ?? 0}`}
-              />
-            ) : null}
-            <SummaryCard label="手续费" value={formatNumber(summary.fees)} />
-            <SummaryCard label="订单数" value={String(summary.orderCount ?? 0)} />
-            <SummaryCard label="完整交易" value={String(summary.tradeCount ?? 0)} />
-          </div>
-
-          <LinkedReportCharts
-            candles={report.candles}
-            orders={report.orders}
-            equity={equity}
-            buyHoldEquity={buyHoldEquity}
-            indicators={report.indicators ?? []}
-          />
-
-          <section className="panel">
-            <h2>订单</h2>
-            {report.orders.length === 0 ? (
-              <div className="empty">无数据</div>
-            ) : (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>时间</th>
-                      <th>方向</th>
-                      <th>价格</th>
-                      <th>数量</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.orders.map((order) => (
-                      <tr key={`${order.t}-${order.side}-${order.price}`}>
-                        <td>{formatDate(order.date)}</td>
-                        <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side}</td>
-                        <td>{formatNumber(order.price)}</td>
-                        <td>{formatNumber(order.quantity, 4)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <section className="panel">
-            <h2>成交记录</h2>
-            {report.trades.length === 0 ? (
-              <div className="empty">无数据</div>
-            ) : (
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>买入</th>
-                      <th>卖出</th>
-                      <th>买价</th>
-                      <th>卖价</th>
-                      <th>数量</th>
-                      <th>盈亏</th>
-                      <th>收益率</th>
-                      <th>持有天数</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {report.trades.map((trade) => (
-                      <tr key={`${trade.buyDate}-${trade.sellDate}-${trade.buyPrice}`}>
-                        <td>{formatDate(trade.buyDate)}</td>
-                        <td>{formatDate(trade.sellDate)}</td>
-                        <td>{formatNumber(trade.buyPrice)}</td>
-                        <td>{formatNumber(trade.sellPrice)}</td>
-                        <td>{formatNumber(trade.quantity, 4)}</td>
-                        <td className={signedClass(trade.profit)}>{formatNumber(trade.profit)}</td>
-                        <td className={signedClass(trade.profitRate)}>{formatPct(trade.profitRate)}</td>
-                        <td>{trade.holdDays ?? '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
+    <div className="page wide">
+      <Link className="back-link mobile-only" to="/reports">
+        ‹ 全部报告
+      </Link>
+      {!current ? <Loading /> : null}
+      {current?.error ? (
+        <ErrorNotice
+          message={current.error}
+          onRetry={() => {
+            setLoaded(null)
+            setAttempt((value) => value + 1)
+          }}
+        />
       ) : null}
+      {current?.report ? <ReportBody key={id} report={current.report} /> : null}
     </div>
   )
 }
 
-function SummaryCard({
+function ReportBody({ report }: { report: BacktestReport }) {
+  const [tab, setTab] = useState<'trades' | 'orders'>(report.trades.length > 0 ? 'trades' : 'orders')
+  const summary = report.summary
+  const digits = priceDigits(report.candles[report.candles.length - 1]?.close)
+  const intraday = !!report.period && report.period !== '1d'
+  const meta = [report.strategy, periodLabel(report.period), formatRange(report.startDate, report.endDate)]
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>{displaySymbol(report.symbol) || report.title || '回测报告'}</h1>
+          <div className="sub">{meta.filter(Boolean).join(' · ')}</div>
+        </div>
+      </div>
+
+      <div className="metrics">
+        <Metric
+          primary
+          label="收益率"
+          value={formatSignedPct(summary.returnPct)}
+          tone={signedClass(summary.returnPct)}
+          note={`${formatNumber(summary.initialBalance, 0)} → ${formatNumber(summary.finalBalance)}`}
+        />
+        {summary.buyHoldReturnPct != null ? (
+          <Metric
+            label="买入持有"
+            value={formatSignedPct(summary.buyHoldReturnPct)}
+            tone={signedClass(summary.buyHoldReturnPct)}
+            note={`超额 ${formatSignedPct(summary.returnPct - summary.buyHoldReturnPct)}`}
+          />
+        ) : null}
+        {summary.maxDrawdownPct != null ? <Metric label="最大回撤" value={formatPct(summary.maxDrawdownPct)} /> : null}
+        {summary.winRate != null ? (
+          <Metric
+            label="胜率"
+            value={formatPct(summary.winRate)}
+            note={`${summary.winCount ?? 0} / ${summary.tradeCount ?? 0} 笔盈利`}
+          />
+        ) : (
+          <Metric label="交易次数" value={String(summary.tradeCount ?? 0)} />
+        )}
+        <Metric label="手续费" value={formatNumber(summary.fees)} note={`${summary.orderCount ?? 0} 笔订单`} />
+      </div>
+
+      <LinkedReportCharts
+        candles={report.candles}
+        orders={report.orders}
+        equity={report.equity ?? []}
+        buyHoldEquity={report.buyHoldEquity ?? []}
+        indicators={report.indicators ?? []}
+        precision={digits}
+        intraday={intraday}
+      />
+
+      <section className="section">
+        <div className="section-head">
+          <div className="segmented" role="group" aria-label="记录类型">
+            <button type="button" className={tab === 'trades' ? 'active' : ''} onClick={() => setTab('trades')}>
+              交易 {report.trades.length}
+            </button>
+            <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>
+              订单 {report.orders.length}
+            </button>
+          </div>
+        </div>
+        {tab === 'trades' ? (
+          report.trades.length === 0 ? (
+            <EmptyState>没有完成的交易</EmptyState>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>买入</th>
+                    <th>卖出</th>
+                    <th className="right">买价</th>
+                    <th className="right">卖价</th>
+                    <th className="right">数量</th>
+                    <th className="right">持有</th>
+                    <th className="right">盈亏</th>
+                    <th className="right">收益率</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.trades.map((trade, index) => (
+                    <tr key={index}>
+                      <td>{formatDate(trade.buyDate)}</td>
+                      <td>{formatDate(trade.sellDate)}</td>
+                      <td className="right">{formatNumber(trade.buyPrice, digits)}</td>
+                      <td className="right">{formatNumber(trade.sellPrice, digits)}</td>
+                      <td className="right">{formatNumber(trade.quantity, 4)}</td>
+                      <td className="right">{trade.holdDays == null ? '-' : `${trade.holdDays} 天`}</td>
+                      <td className={`right ${signedClass(trade.profit)}`}>{formatSigned(trade.profit)}</td>
+                      <td className={`right ${signedClass(trade.profitRate)}`}>{formatSignedPct(trade.profitRate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : report.orders.length === 0 ? (
+          <EmptyState>没有订单</EmptyState>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>方向</th>
+                  <th className="right">价格</th>
+                  <th className="right">数量</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.orders.map((order, index) => (
+                  <tr key={index}>
+                    <td>{intraday ? formatTime(order.t) : formatDate(order.date)}</td>
+                    <td className={order.side === 'BUY' ? 'buy' : 'sell'}>{order.side === 'BUY' ? '买入' : '卖出'}</td>
+                    <td className="right">{formatNumber(order.price, digits)}</td>
+                    <td className="right">{formatNumber(order.quantity, 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
+  )
+}
+
+function formatTime(t: number): string {
+  const date = new Date(t)
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function Metric({
   label,
   value,
-  className,
+  note,
+  tone = '',
+  primary,
 }: {
   label: string
   value: string
-  className?: string
+  note?: string
+  tone?: string
+  primary?: boolean
 }) {
   return (
-    <div className="card">
-      <div className="label">{label}</div>
-      <div className={`value ${className ?? ''}`.trim()}>{value}</div>
+    <div className={primary ? 'metric primary' : 'metric'}>
+      <div className="metric-label">{label}</div>
+      <div className={`metric-value ${tone}`.trim()}>{value}</div>
+      {note ? <div className="metric-note">{note}</div> : null}
     </div>
   )
 }

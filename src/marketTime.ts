@@ -115,3 +115,18 @@ export function isHkCashSession(now = new Date()): boolean {
 export function toApiDate(value: string): string {
   return value.replaceAll('-', '')
 }
+
+export function periodLabel(period: string | null | undefined): string {
+  return PERIOD_LABELS[period as keyof typeof PERIOD_LABELS] ?? period ?? ''
+}
+
+export function isoDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+export function recentRange(days: number): { start: string; end: string } {
+  const end = new Date()
+  const start = new Date(end)
+  start.setDate(end.getDate() - days)
+  return { start: isoDay(start), end: isoDay(end) }
+}

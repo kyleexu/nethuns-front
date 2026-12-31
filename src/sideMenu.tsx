@@ -3,7 +3,10 @@ import { createContext, useContext, useEffect, useMemo, useState, type Dependenc
 export type SideMenuItem = {
   key: string
   label: string
+  code?: string
   hint?: string
+  value?: string
+  valueClass?: string
   group?: string
   active?: boolean
   to?: string
@@ -14,6 +17,8 @@ export type SideMenuModel = {
   title: string
   actionLabel?: string
   onAction?: () => void
+  actionTo?: string
+  searchable?: boolean
   items: SideMenuItem[]
   empty?: string
 }

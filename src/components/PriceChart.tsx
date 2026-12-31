@@ -14,6 +14,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
+import { SERIES_COLORS } from '../chartSync'
 import type { Candle, IndicatorSeries, OrderRow } from '../types'
 
 type Props = {
@@ -30,9 +31,9 @@ type Props = {
   showMa?: boolean
   overlays?: IndicatorSeries[]
   panes?: IndicatorSeries[]
+  height?: number
 }
 
-const SERIES_COLORS = ['#f0b90b', '#42a5f5', '#e040fb', '#0ecb81', '#ff8a65', '#26c6da']
 const EMPTY_SERIES: IndicatorSeries[] = []
 
 const MA_PERIODS = [
@@ -94,6 +95,7 @@ export function PriceChart({
   showMa = false,
   overlays = EMPTY_SERIES,
   panes = EMPTY_SERIES,
+  height,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
@@ -130,16 +132,17 @@ export function PriceChart({
     const chart = createChart(container, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0e11' },
-        textColor: '#848e9c',
+        background: { type: ColorType.Solid, color: '#0e1116' },
+        textColor: '#8a93a1',
         fontSize: 11,
+        panes: { separatorColor: '#232933', separatorHoverColor: '#2c333e' },
       },
       grid: {
-        vertLines: { color: '#1e2329' },
-        horzLines: { color: '#1e2329' },
+        vertLines: { visible: false },
+        horzLines: { color: '#191e26' },
       },
-      rightPriceScale: { borderColor: '#2b3139' },
-      timeScale: { borderColor: '#2b3139', timeVisible, secondsVisible: false },
+      rightPriceScale: { borderVisible: false, minimumWidth: onReady ? 76 : 0 },
+      timeScale: { borderColor: '#232933', timeVisible, secondsVisible: false },
       crosshair: {
         vertLine: { color: '#758696', labelBackgroundColor: '#2b3139' },
         horzLine: { color: '#758696', labelBackgroundColor: '#2b3139' },
@@ -171,15 +174,18 @@ export function PriceChart({
         }),
       )
     }
-    overlayRefs.current = overlays.map((item, index) =>
+    overlayRefs.current = overlays.map((_, index) =>
       chart.addSeries(LineSeries, {
         color: SERIES_COLORS[index % SERIES_COLORS.length],
         lineWidth: 1,
         priceLineVisible: false,
-        lastValueVisible: true,
-        title: item.name,
+        lastValueVisible: false,
+        priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision },
       }),
     )
+    if (panes.length > 0) {
+      chart.panes()[0]?.setStretchFactor(3)
+    }
     panes.forEach((item, index) => {
       chart.addPane()
       const paneIndex = (showVolume ? 1 : 0) + index + 1
@@ -191,10 +197,13 @@ export function PriceChart({
           priceLineVisible: false,
           lastValueVisible: true,
           title: item.name,
+          priceFormat: item.name.startsWith('RSI')
+            ? { type: 'price', precision: 2, minMove: 0.01 }
+            : { type: 'price', precision, minMove: 1 / 10 ** precision },
         },
         paneIndex,
       )
-      chart.panes()[paneIndex]?.setHeight(72)
+      chart.panes()[paneIndex]?.setStretchFactor(1)
     })
     let stopVolumeLock = () => {}
     if (showVolume) {
@@ -316,7 +325,7 @@ export function PriceChart({
       orders.map((order) => ({
         time: toUtc(order.t),
         position: order.side === 'BUY' ? 'belowBar' : 'aboveBar',
-        color: order.side === 'BUY' ? '#22c55e' : '#f97316',
+        color: order.side === 'BUY' ? '#0ecb81' : '#ff9f43',
         shape: order.side === 'BUY' ? 'arrowUp' : 'arrowDown',
         text: order.side === 'BUY' ? '买' : '卖',
       })),
@@ -333,9 +342,9 @@ export function PriceChart({
     }
     fittedCountRef.current = candles.length
     firstTimeRef.current = candles[0]?.t ?? null
-  }, [candles, orders, fitToken, showMa, overlays, panes])
+  }, [candles, orders, fitToken, showMa, showVolume, overlays, panes, onReady, timeVisible, precision])
 
-  return <div className={className ? `chart ${className}` : 'chart'} ref={containerRef} />
+  return <div className={className ? `chart ${className}` : 'chart'} style={height ? { height } : undefined} ref={containerRef} />
 }
 
 function lockVolumePane(chart: IChartApi, scale: IPriceScaleApi): () => void {
