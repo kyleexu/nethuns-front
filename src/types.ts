@@ -106,6 +106,13 @@ export type FeeTemplate = {
   updatedAt?: number
 }
 
+export type FeeTemplateWrite = {
+  name: string
+  market: string
+  feeMode: string
+  feeValue: number
+}
+
 export type PaperOrder = {
   orderId: number
   t: number

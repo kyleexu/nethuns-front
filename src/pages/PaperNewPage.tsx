@@ -5,7 +5,7 @@ import { fetchFeeTemplates, fetchStrategies, fetchSymbols, startPaperSession } f
 import { RunCapitalFields } from '../components/RunCapitalFields'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading, SymbolSelect } from '../components/ui'
-import { defaultFee, marketOf, parseFeeValue } from '../fee'
+import { defaultTemplate, marketOf, templatesForMarket } from '../fee'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
 import type { FeeTemplate, SavedStrategy, SymbolInfo } from '../types'
@@ -37,20 +37,20 @@ export function PaperNewPage() {
   const [symbol, setSymbol] = useState(() => readPref<string>('paper.symbol', 'QQQUSD'))
   const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [initialBalance, setInitialBalance] = useState(() => readPref<string>('paper.initialBalance', '10000'))
-  const [feeMode, setFeeMode] = useState(() => readPref<string>('paper.feeMode', 'RATE'))
-  const [feeInput, setFeeInput] = useState(() => readPref<string>('paper.feeInput', '0.1'))
+  const [feeTemplateId, setFeeTemplateId] = useState(() => readPref<string>('paper.feeTemplateId', ''))
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const dailySymbols = symbols.filter((item) => item.periods.includes('1d'))
+  const marketTemplates = templatesForMarket(templates, marketOf(dailySymbols.find((item) => item.symbol === symbol)))
 
   useCrumbs([{ label: t('新建仿真盘') }], [])
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchStrategies(), fetchSymbols(), fetchFeeTemplates().catch(() => [] as FeeTemplate[])])
+    Promise.all([fetchStrategies(), fetchSymbols(), fetchFeeTemplates()])
       .then(([nextStrategies, nextSymbols, nextTemplates]) => {
         if (cancelled) {
           return
@@ -69,9 +69,11 @@ export function PaperNewPage() {
         )
         setSymbol((current) => {
           const nextSymbol = daily.some((item) => item.symbol === current) ? current : (daily[0]?.symbol ?? current)
-          const nextFee = defaultFee(nextTemplates, marketOf(daily.find((item) => item.symbol === nextSymbol)))
-          setFeeMode(nextFee.feeMode)
-          setFeeInput(nextFee.feeInput)
+          const market = marketOf(daily.find((item) => item.symbol === nextSymbol))
+          setFeeTemplateId((selectedId) => {
+            const selected = nextTemplates.find((item) => item.id === selectedId)
+            return selected && selected.market === market ? selected.id : (defaultTemplate(nextTemplates, market)?.id ?? '')
+          })
           return nextSymbol
         })
       })
@@ -104,9 +106,8 @@ export function PaperNewPage() {
         setStarting(false)
         return
       }
-      const feeValue = parseFeeValue(feeMode, feeInput)
-      if (feeValue == null) {
-        setError(t('手续费数值无效'))
+      if (!feeTemplateId) {
+        setError(t('请选择手续费模板'))
         setStarting(false)
         return
       }
@@ -115,13 +116,11 @@ export function PaperNewPage() {
         symbol,
         pollSeconds: 60,
         initialBalance: balance,
-        feeMode,
-        feeValue,
+        feeTemplateId,
       })
       writePref('paper.symbol', symbol)
       writePref('paper.initialBalance', initialBalance)
-      writePref('paper.feeMode', feeMode)
-      writePref('paper.feeInput', feeInput)
+      writePref('paper.feeTemplateId', feeTemplateId)
       if (next.id) {
         navigate(`/paper/${next.id}`)
       }
@@ -191,22 +190,18 @@ export function PaperNewPage() {
                 value={symbol}
                 onChange={(next) => {
                   setSymbol(next)
-                  const nextFee = defaultFee(templates, marketOf(dailySymbols.find((item) => item.symbol === next)))
-                  setFeeMode(nextFee.feeMode)
-                  setFeeInput(nextFee.feeInput)
+                  const market = marketOf(dailySymbols.find((item) => item.symbol === next))
+                  const selected = templates.find((item) => item.id === feeTemplateId)
+                  setFeeTemplateId(selected && selected.market === market ? selected.id : (defaultTemplate(templates, market)?.id ?? ''))
                 }}
               />
             </div>
             <RunCapitalFields
               initialBalance={initialBalance}
-              feeMode={feeMode}
-              feeInput={feeInput}
+              feeTemplateId={feeTemplateId}
+              templates={marketTemplates}
               onBalance={setInitialBalance}
-              onFeeMode={(next) => {
-                setFeeMode(next)
-                setFeeInput(next === 'FIXED' ? '1' : '0.1')
-              }}
-              onFeeInput={setFeeInput}
+              onTemplate={setFeeTemplateId}
             />
             <button type="submit" className="btn primary" disabled={starting || !strategyId}>
               {starting ? t('启动中…') : t('启动仿真盘')}

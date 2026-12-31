@@ -743,6 +743,10 @@ input.num {
   min-width: 225px;
 }
 
+.fee-template-field {
+  min-width: 280px;
+}
+
 .actions,
 .inline-actions {
   display: flex;

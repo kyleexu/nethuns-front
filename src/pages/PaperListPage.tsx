@@ -1,7 +1,8 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { deletePaperSession, fetchPaperSessions, stopPaperSession } from '../api'
+import { Select, type SelectOption } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedClass } from '../format'
 import type { PaperSession } from '../types'
@@ -16,15 +17,51 @@ function equityOf(session: PaperSession): number | null {
   return session.balance + (session.quantity ?? 0) * (session.lastPrice ?? 0)
 }
 
+function strategyKey(session: PaperSession): string {
+  return session.strategyId || session.strategyName || 'unknown'
+}
+
+function filterOptions(all: string, sessions: PaperSession[], pick: (item: PaperSession) => [string, string] | null) {
+  const counts = new Map<string, { label: string; count: number }>()
+  for (const item of sessions) {
+    const picked = pick(item)
+    if (picked) {
+      const entry = counts.get(picked[0]) ?? { label: picked[1], count: 0 }
+      entry.count += 1
+      counts.set(picked[0], entry)
+    }
+  }
+  const options: SelectOption[] = [{ value: '', label: all }]
+  counts.forEach((entry, value) => options.push({ value, label: entry.label, hint: String(entry.count) }))
+  return options
+}
+
 export function PaperListPage() {
   useLang()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [byReturn, setByReturn] = useState(false)
   const [sessions, setSessions] = useState<PaperSession[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const running = sessions.some((item) => item.status === 'RUNNING')
+  const strategy = params.get('strategy') ?? ''
+  const symbol = params.get('symbol') ?? ''
+  const strategyOptions = filterOptions(t('全部策略'), sessions, (item) => [
+    strategyKey(item),
+    item.strategyName || t('未知策略'),
+  ])
+  const symbolOptions = filterOptions(t('全部标的'), sessions, (item) =>
+    item.symbol ? [item.symbol, displaySymbol(item.symbol)] : null,
+  )
+  const visible = sessions.filter(
+    (item) => (!strategy || strategyKey(item) === strategy) && (!symbol || item.symbol === symbol),
+  )
+  if (byReturn) {
+    visible.sort((left, right) => (right.returnPct ?? -Infinity) - (left.returnPct ?? -Infinity))
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -63,6 +100,16 @@ export function PaperListPage() {
     }, 3000)
     return () => window.clearInterval(timer)
   }, [running])
+
+  function setFilter(key: string, value: string) {
+    const next = new URLSearchParams(params)
+    if (value) {
+      next.set(key, value)
+    } else {
+      next.delete(key)
+    }
+    setParams(next, { replace: true })
+  }
 
   async function stop(session: PaperSession) {
     if (!session.id || !window.confirm(t('确定停止当前仿真盘吗？'))) {
@@ -104,7 +151,38 @@ export function PaperListPage() {
     <div className="page full">
       <div className="page-head">
         <h1>{t('仿真盘')}</h1>
-        {sessions.length > 0 ? create : null}
+        <div className="actions">
+          {sessions.length > 0 ? create : null}
+          <Link className="btn" to="/fees">
+            {t('手续费模板')}
+          </Link>
+          {sessions.length > 0 ? (
+            <>
+              <Select
+                label={t('按策略筛选')}
+                placeholder={t('全部策略')}
+                value={strategy}
+                options={strategyOptions}
+                onChange={(value) => setFilter('strategy', value)}
+              />
+              <Select
+                label={t('按标的筛选')}
+                placeholder={t('全部标的')}
+                value={symbol}
+                options={symbolOptions}
+                onChange={(value) => setFilter('symbol', value)}
+              />
+              <div className="segmented" role="group" aria-label={t('排序')}>
+                <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>
+                  {t('最新')}
+                </button>
+                <button type="button" className={byReturn ? 'active' : ''} onClick={() => setByReturn(true)}>
+                  {t('收益最高')}
+                </button>
+              </div>
+            </>
+          ) : null}
+        </div>
       </div>
 
       {loading ? <Loading /> : null}
@@ -119,8 +197,19 @@ export function PaperListPage() {
       ) : null}
       {actionError ? <ErrorNotice message={actionError} /> : null}
       {!loading && !error && sessions.length === 0 ? <EmptyState action={create}>{t('还没有仿真盘')}</EmptyState> : null}
+      {sessions.length > 0 && visible.length === 0 ? (
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+              {t('清除筛选')}
+            </button>
+          }
+        >
+          {t('没有符合条件的仿真盘')}
+        </EmptyState>
+      ) : null}
 
-      {sessions.length > 0 ? (
+      {visible.length > 0 ? (
         <div className="table-scroll">
           <table className="report-table">
             <thead>
@@ -135,7 +224,7 @@ export function PaperListPage() {
               </tr>
             </thead>
             <tbody>
-              {sessions.map((session) => {
+              {visible.map((session) => {
                 const equity = equityOf(session)
                 return (
                   <tr

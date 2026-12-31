@@ -1,16 +1,17 @@
 import { t } from '../i18n'
+import { feeSummary } from '../fee'
+import type { FeeTemplate } from '../types'
 import { Select } from './Select'
 
 type Props = {
   initialBalance: string
-  feeMode: string
-  feeInput: string
+  feeTemplateId: string
+  templates: FeeTemplate[]
   onBalance: (value: string) => void
-  onFeeMode: (value: string) => void
-  onFeeInput: (value: string) => void
+  onTemplate: (value: string) => void
 }
 
-export function RunCapitalFields({ initialBalance, feeMode, feeInput, onBalance, onFeeMode, onFeeInput }: Props) {
+export function RunCapitalFields({ initialBalance, feeTemplateId, templates, onBalance, onTemplate }: Props) {
   return (
     <>
       <div className="field">
@@ -25,28 +26,14 @@ export function RunCapitalFields({ initialBalance, feeMode, feeInput, onBalance,
           onChange={(event) => onBalance(event.target.value)}
         />
       </div>
-      <div className="field">
-        <span>{t('计费方式')}</span>
+      <div className="field fee-template-field">
+        <span>{t('手续费模板')}</span>
         <Select
-          label={t('计费方式')}
-          value={feeMode}
-          options={[
-            { value: 'RATE', label: t('按比例') },
-            { value: 'FIXED', label: t('按笔') },
-          ]}
-          onChange={onFeeMode}
-        />
-      </div>
-      <div className="field">
-        <span>{feeMode === 'FIXED' ? t('每笔金额') : t('比例 %')}</span>
-        <input
-          className="num"
-          type="number"
-          min="0"
-          step="0.01"
-          aria-label={feeMode === 'FIXED' ? t('每笔金额') : t('比例 %')}
-          value={feeInput}
-          onChange={(event) => onFeeInput(event.target.value)}
+          label={t('手续费模板')}
+          value={feeTemplateId}
+          placeholder={t('请选择手续费模板')}
+          options={templates.map((item) => ({ value: item.id, label: feeSummary(item) }))}
+          onChange={onTemplate}
         />
       </div>
     </>

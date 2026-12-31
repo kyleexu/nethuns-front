@@ -14,6 +14,16 @@ export function marketOf(symbol?: SymbolInfo | null): string {
   return 'US'
 }
 
+export function marketLabel(market: string): string {
+  if (market === 'HK') {
+    return t('港股')
+  }
+  if (market === 'CRYPTO') {
+    return t('加密货币')
+  }
+  return t('美股')
+}
+
 export function feeModeLabel(mode: string): string {
   return mode === 'FIXED' ? t('按笔') : t('按比例')
 }
@@ -28,30 +38,17 @@ export function feeValueLabel(mode: string, value: number | null | undefined): s
   return `${trimNumber(value * 100)}%`
 }
 
+export function templatesForMarket(templates: FeeTemplate[], market: string): FeeTemplate[] {
+  return templates.filter((item) => item.market === market)
+}
+
 export function defaultTemplate(templates: FeeTemplate[], market: string): FeeTemplate | undefined {
-  return templates.find((item) => item.market === market) ?? templates[0]
+  const matched = templatesForMarket(templates, market)
+  return matched.find((item) => item.id.endsWith('-default')) ?? matched[0]
 }
 
-export function defaultFee(templates: FeeTemplate[], market: string): { feeMode: string; feeInput: string } {
-  const template = defaultTemplate(templates, market)
-  if (!template) {
-    return { feeMode: 'RATE', feeInput: '0.1' }
-  }
-  return {
-    feeMode: template.feeMode === 'FIXED' ? 'FIXED' : 'RATE',
-    feeInput: template.feeMode === 'FIXED' ? String(template.feeValue) : String(rateToPercent(template.feeValue)),
-  }
-}
-
-export function parseFeeValue(feeMode: string, feeInput: string): number | null {
-  const value = Number(feeInput)
-  if (!Number.isFinite(value) || value < 0) {
-    return null
-  }
-  if (feeMode === 'RATE' && value > 100) {
-    return null
-  }
-  return feeMode === 'FIXED' ? value : percentToRate(value)
+export function feeSummary(template: Pick<FeeTemplate, 'name' | 'feeMode' | 'feeValue'>): string {
+  return `${template.name} · ${feeModeLabel(template.feeMode)} ${feeValueLabel(template.feeMode, template.feeValue)}`
 }
 
 export function percentToRate(percent: number): number {

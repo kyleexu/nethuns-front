@@ -70,6 +70,9 @@ export function ReportListPage() {
           <Link className="btn primary" to="/backtests/new">
             {t('+ 新建回测')}
           </Link>
+          <Link className="btn" to="/fees">
+            {t('手续费模板')}
+          </Link>
         {reports.length > 0 ? (
           <>
             <Select

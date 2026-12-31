@@ -5,7 +5,7 @@ import { fetchBacktest, fetchFeeTemplates, fetchStrategies, fetchSymbols, submit
 import { RunCapitalFields } from '../components/RunCapitalFields'
 import { Select } from '../components/Select'
 import { ErrorNotice, Loading, SymbolSelect } from '../components/ui'
-import { defaultFee, marketOf, parseFeeValue } from '../fee'
+import { defaultTemplate, marketOf, templatesForMarket } from '../fee'
 import { periodLabel, recentRange, toApiDate } from '../marketTime'
 import { readPref, writePref } from '../prefs'
 import { useCrumbs } from '../sideMenu'
@@ -19,8 +19,7 @@ type FormState = {
   start: string
   end: string
   initialBalance: string
-  feeMode: string
-  feeInput: string
+  feeTemplateId: string
 }
 
 const RANGE_PRESETS: Record<string, [MessageKey, number][]> = {
@@ -39,7 +38,7 @@ function rangeLabel(label: MessageKey): string {
 }
 
 function defaultForm(): FormState {
-  return { symbol: 'QQQUSD', period: '1d', initialBalance: '10000', feeMode: 'RATE', feeInput: '0.1', ...recentRange(365) }
+  return { symbol: 'QQQUSD', period: '1d', initialBalance: '10000', feeTemplateId: '', ...recentRange(365) }
 }
 
 function isActive(job: BacktestJob) {
@@ -121,7 +120,7 @@ export function BacktestPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchSymbols(), fetchFeeTemplates().catch(() => [] as FeeTemplate[])])
+    Promise.all([fetchSymbols(), fetchFeeTemplates()])
       .then(([nextSymbols, nextTemplates]) => {
         if (cancelled) {
           return
@@ -134,12 +133,13 @@ export function BacktestPage() {
             nextSymbols.length > 0 && !nextSymbols.some((item) => item.symbol === current.symbol)
               ? nextSymbols[0].symbol
               : current.symbol
-          const nextFee = defaultFee(nextTemplates, marketOf(nextSymbols.find((item) => item.symbol === symbol)))
+          const market = marketOf(nextSymbols.find((item) => item.symbol === symbol))
+          const selected = nextTemplates.find((item) => item.id === current.feeTemplateId)
+          const fallback = defaultTemplate(nextTemplates, market)
           return {
             ...current,
             symbol,
-            feeMode: current.feeMode || nextFee.feeMode,
-            feeInput: current.feeInput || nextFee.feeInput,
+            feeTemplateId: selected && selected.market === market ? selected.id : (fallback?.id ?? ''),
           }
         })
       })
@@ -225,9 +225,8 @@ export function BacktestPage() {
         setSubmitting(false)
         return
       }
-      const feeValue = parseFeeValue(form.feeMode, form.feeInput)
-      if (feeValue == null) {
-        setError(t('手续费数值无效'))
+      if (!form.feeTemplateId) {
+        setError(t('请选择手续费模板'))
         setSubmitting(false)
         return
       }
@@ -238,8 +237,7 @@ export function BacktestPage() {
         startDate: toApiDate(form.start),
         endDate: toApiDate(form.end),
         initialBalance,
-        feeMode: form.feeMode,
-        feeValue,
+        feeTemplateId: form.feeTemplateId,
       })
       writePref('backtest.form', form)
       setJob(next)
@@ -309,8 +307,13 @@ export function BacktestPage() {
                 symbols={symbols}
                 value={form.symbol}
                 onChange={(symbol) => {
-                  const nextFee = defaultFee(templates, marketOf(symbols.find((item) => item.symbol === symbol)))
-                  patch({ symbol, feeMode: nextFee.feeMode, feeInput: nextFee.feeInput })
+                  const market = marketOf(symbols.find((item) => item.symbol === symbol))
+                  const selected = templates.find((item) => item.id === form.feeTemplateId)
+                  const fallback = defaultTemplate(templates, market)
+                  patch({
+                    symbol,
+                    feeTemplateId: selected && selected.market === market ? selected.id : (fallback?.id ?? ''),
+                  })
                 }}
               />
             </div>
@@ -362,11 +365,10 @@ export function BacktestPage() {
             </div>
             <RunCapitalFields
               initialBalance={form.initialBalance}
-              feeMode={form.feeMode}
-              feeInput={form.feeInput}
+              feeTemplateId={form.feeTemplateId}
+              templates={templatesForMarket(templates, marketOf(symbols.find((item) => item.symbol === form.symbol)))}
               onBalance={(initialBalance) => patch({ initialBalance })}
-              onFeeMode={(feeMode) => patch({ feeMode, feeInput: feeMode === 'FIXED' ? '1' : '0.1' })}
-              onFeeInput={(feeInput) => patch({ feeInput })}
+              onTemplate={(feeTemplateId) => patch({ feeTemplateId })}
             />
             <button type="submit" className="btn primary" disabled={busy || !!rangeError}>
               {busy ? t('回测中…') : t('开始回测')}

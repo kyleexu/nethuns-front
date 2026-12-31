@@ -5,6 +5,7 @@ import type {
   BacktestSubmit,
   Candle,
   FeeTemplate,
+  FeeTemplateWrite,
   KlineResponse,
   PaperSession,
   PaperStart,
@@ -279,4 +280,35 @@ export async function fetchFeeTemplates(): Promise<FeeTemplate[]> {
     throw new Error(await readError(response))
   }
   return (await response.json()) as FeeTemplate[]
+}
+
+export async function createFeeTemplate(body: FeeTemplateWrite): Promise<FeeTemplate> {
+  const response = await fetch('/api/fee-templates', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as FeeTemplate
+}
+
+export async function updateFeeTemplate(id: string, body: FeeTemplateWrite): Promise<FeeTemplate> {
+  const response = await fetch(`/api/fee-templates/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as FeeTemplate
+}
+
+export async function deleteFeeTemplate(id: string): Promise<void> {
+  const response = await fetch(`/api/fee-templates/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
 }
