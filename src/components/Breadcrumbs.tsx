@@ -11,12 +11,13 @@ const TOP_LEVEL_SECTIONS = new Set([
   'backtests',
   'paper',
   'live',
-  'symbols',
+  'config',
 ])
 
 /** Pages opened from a main area (not a top tab); show parent link before section. */
 const SECTION_PARENT: Record<string, Crumb> = {
-  fees: { label: '回测', to: '/backtests' },
+  fees: { label: '配置管理', to: '/config' },
+  symbols: { label: '配置管理', to: '/config' },
 }
 
 const SECTIONS: Record<string, Crumb> = {
@@ -26,8 +27,9 @@ const SECTIONS: Record<string, Crumb> = {
   backtests: { label: '回测', to: '/backtests' },
   paper: { label: '仿真盘', to: '/paper' },
   live: { label: '实盘', to: '/live' },
-  fees: { label: '手续费模板', to: '/fees' },
-  symbols: { label: '标的', to: '/symbols' },
+  config: { label: '配置管理', to: '/config' },
+  fees: { label: '手续费管理', to: '/fees' },
+  symbols: { label: '标的管理', to: '/symbols' },
 }
 
 export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSection?: () => void }) {

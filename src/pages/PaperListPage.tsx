@@ -147,7 +147,7 @@ export function PaperListPage() {
         <h1>{t('仿真盘')}</h1>
         <div className="actions">
           <Link className="btn" to="/fees">
-            {t('手续费模板')}
+            {t('手续费管理')}
           </Link>
           {sessions.length > 0 ? (
             <>

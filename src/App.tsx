@@ -20,6 +20,7 @@ import { LivePage } from './pages/LivePage'
 import { IndicatorDetailPage } from './pages/IndicatorDetailPage'
 import { IndicatorEditPage } from './pages/IndicatorEditPage'
 import { IndicatorListPage } from './pages/IndicatorListPage'
+import { ConfigHubPage } from './pages/ConfigHubPage'
 import { SymbolAdminPage } from './pages/SymbolAdminPage'
 import { SymbolEditPage } from './pages/SymbolEditPage'
 
@@ -75,6 +76,7 @@ function App() {
           <Route path="/indicators/:id" element={<IndicatorDetailPage />} />
           <Route path="/indicators/:id/edit" element={<IndicatorEditPage />} />
           <Route path="/backtests" element={<ReportListPage />} />
+          <Route path="/config" element={<ConfigHubPage />} />
           <Route path="/fees" element={<FeeTemplatesPage />} />
           <Route path="/fees/new" element={<FeeTemplateEditPage key="new" />} />
           <Route path="/fees/:id/edit" element={<FeeTemplateEditPage />} />

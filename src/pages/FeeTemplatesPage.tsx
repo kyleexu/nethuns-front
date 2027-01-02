@@ -58,7 +58,7 @@ export function FeeTemplatesPage() {
   return (
     <div className="page full">
       <div className="page-head list-toolbar">
-        <h1>{t('手续费模板')}</h1>
+        <h1>{t('手续费管理')}</h1>
         <div className="actions">{templates.length > 0 ? create : null}</div>
       </div>
 

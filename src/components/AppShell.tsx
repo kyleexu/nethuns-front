@@ -8,29 +8,37 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { readPref, writePref } from '../prefs'
 import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuModel } from '../sideMenu'
 
-const tabs: { to: string; label: MessageKey; end: boolean }[] = [
+const CONFIG_PATHS = ['/config', '/symbols', '/fees']
+
+const tabs: { to: string; label: MessageKey; end: boolean; activePrefix?: string[] }[] = [
   { to: '/', label: '行情', end: true },
-  { to: '/symbols', label: '标的', end: false },
   { to: '/indicators', label: '指标', end: false },
   { to: '/strategies', label: '策略列表', end: false },
   { to: '/backtests', label: '回测', end: false },
   { to: '/paper', label: '仿真盘', end: false },
   { to: '/live', label: '实盘', end: false },
+  { to: '/config', label: '配置管理', end: true, activePrefix: CONFIG_PATHS },
 ]
 
+function tabActive(pathname: string, tab: (typeof tabs)[number]) {
+  if (tab.activePrefix) {
+    return tab.activePrefix.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  }
+  return tab.end ? pathname === tab.to : pathname === tab.to || pathname.startsWith(`${tab.to}/`)
+}
+
 function TabLinks() {
+  const { pathname } = useLocation()
   return (
     <>
-      {tabs.map((tab) => (
-        <NavLink
-          key={tab.to}
-          to={tab.to}
-          end={tab.end}
-          className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
-        >
-          {t(tab.label)}
-        </NavLink>
-      ))}
+      {tabs.map((tab) => {
+        const isActive = tabActive(pathname, tab)
+        return (
+          <NavLink key={tab.to} to={tab.to} end={tab.end} className={isActive ? 'tab active' : 'tab'}>
+            {t(tab.label)}
+          </NavLink>
+        )
+      })}
     </>
   )
 }
