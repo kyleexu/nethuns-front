@@ -5,6 +5,7 @@ import { createSymbol, fetchSymbols, updateSymbol } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { SYMBOL_PERIOD_OPTIONS, periodLabel } from '../marketTime'
+import { isListedStock, normalizeStockSymbol, stockQuoteForSymbol } from '../symbolFormat'
 import { useCrumbs } from '../sideMenu'
 import type { SymbolInfo, SymbolWrite } from '../types'
 
@@ -139,6 +140,19 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
   )
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const stock = isListedStock(draft.source)
+
+  function patchSymbolFields(symbol: string, source: string) {
+    if (!isListedStock(source)) {
+      return { symbol }
+    }
+    const normalized = normalizeStockSymbol(symbol, source)
+    return {
+      symbol: normalized,
+      base: normalized,
+      quote: stockQuoteForSymbol(normalized),
+    }
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -154,10 +168,17 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
     setSaving(true)
     setFormError(null)
     try {
+      const normalized = stock
+        ? patchSymbolFields(draft.symbol, draft.source)
+        : {
+            symbol: draft.symbol.trim().toUpperCase(),
+            base: draft.base.trim().toUpperCase(),
+            quote: draft.quote.trim().toUpperCase(),
+          }
       const body: SymbolWrite = {
-        symbol: draft.symbol.trim().toUpperCase(),
-        base: draft.base.trim().toUpperCase(),
-        quote: draft.quote.trim().toUpperCase(),
+        symbol: normalized.symbol,
+        base: normalized.base ?? draft.base.trim().toUpperCase(),
+        quote: normalized.quote ?? draft.quote.trim().toUpperCase(),
         source: draft.source,
         periods,
         enabled: draft.enabled,
@@ -198,23 +219,30 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
               aria-label={t('标的代码')}
               value={draft.symbol}
               disabled={Boolean(item)}
-              onChange={(event) => setDraft((current) => ({ ...current, symbol: event.target.value }))}
-              placeholder="QQQUSD"
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  ...patchSymbolFields(event.target.value, current.source),
+                }))
+              }
+              placeholder={stock ? 'TSLA / 700.HK' : 'BTCUSDT'}
             />
           </div>
           <div className="field">
-            <span>{t('基础资产')}</span>
+            <span>{t('Base')}</span>
             <input
-              aria-label={t('基础资产')}
+              aria-label={t('Base')}
               value={draft.base}
+              disabled={stock}
               onChange={(event) => setDraft((current) => ({ ...current, base: event.target.value }))}
             />
           </div>
           <div className="field">
-            <span>{t('报价资产')}</span>
+            <span>{t('Quote')}</span>
             <input
-              aria-label={t('报价资产')}
+              aria-label={t('Quote')}
               value={draft.quote}
+              disabled={stock}
               onChange={(event) => setDraft((current) => ({ ...current, quote: event.target.value }))}
             />
           </div>
@@ -223,7 +251,15 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
             <Select
               label={t('数据源')}
               value={draft.source}
-              onChange={(value) => setDraft((current) => ({ ...current, source: value }))}
+              onChange={(value) =>
+                setDraft((current) => {
+                  if (isListedStock(value)) {
+                    const fields = patchSymbolFields(current.symbol, value)
+                    return { ...current, source: value, ...fields }
+                  }
+                  return { ...current, source: value }
+                })
+              }
               options={[
                 { value: 'FUTU', label: 'FUTU' },
                 { value: 'BINANCE', label: 'BINANCE' },

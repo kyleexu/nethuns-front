@@ -42,6 +42,8 @@ const EN = {
   '编辑标的': 'Edit symbol',
   '标的代码': 'Symbol code',
   '基础资产': 'Base asset',
+  Base: 'Base',
+  Quote: 'Quote',
   '报价资产': 'Quote asset',
   '数据源': 'Data source',
   'K 线周期': 'Bar periods',

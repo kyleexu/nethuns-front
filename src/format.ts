@@ -87,54 +87,54 @@ export function signedClass(value: number | null | undefined): string {
 }
 
 const SYMBOL_NAMES: Record<string, string> = {
-  QQQUSD: '纳指100',
-  TQQQUSD: '三倍做多纳指',
-  SQQQUSD: '三倍做空纳指',
-  SPYUSD: '标普500',
-  AAPLUSD: '苹果',
-  MSFTUSD: '微软',
-  NVDAUSD: '英伟达',
-  TSLAUSD: '特斯拉',
-  AMZNUSD: '亚马逊',
-  GOOGLUSD: '谷歌',
-  METAUSD: 'Meta',
-  HK00700HKD: '腾讯控股',
-  HK09988HKD: '阿里巴巴',
-  HK03690HKD: '美团',
-  HK01810HKD: '小米集团',
-  HK00005HKD: '汇丰控股',
-  HK00941HKD: '中国移动',
-  HK01299HKD: '友邦保险',
-  HK02318HKD: '中国平安',
-  HK02800HKD: '盈富基金',
+  QQQ: '纳指100',
+  TQQQ: '三倍做多纳指',
+  SQQQ: '三倍做空纳指',
+  SPY: '标普500',
+  AAPL: '苹果',
+  MSFT: '微软',
+  NVDA: '英伟达',
+  TSLA: '特斯拉',
+  AMZN: '亚马逊',
+  GOOGL: '谷歌',
+  META: 'Meta',
+  '700.HK': '腾讯控股',
+  '9988.HK': '阿里巴巴',
+  '3690.HK': '美团',
+  '1810.HK': '小米集团',
+  '005.HK': '汇丰控股',
+  '941.HK': '中国移动',
+  '1299.HK': '友邦保险',
+  '2318.HK': '中国平安',
+  '2800.HK': '盈富基金',
 }
 
 const SYMBOL_NAMES_EN: Record<string, string> = {
-  QQQUSD: 'Nasdaq-100',
-  TQQQUSD: 'UltraPro',
-  SQQQUSD: 'UltraPro Short',
-  SPYUSD: 'S&P 500',
-  AAPLUSD: 'Apple',
-  MSFTUSD: 'Microsoft',
-  NVDAUSD: 'NVIDIA',
-  TSLAUSD: 'Tesla',
-  AMZNUSD: 'Amazon',
-  GOOGLUSD: 'Alphabet',
-  METAUSD: 'Meta',
-  HK00700HKD: 'Tencent',
-  HK09988HKD: 'Alibaba',
-  HK03690HKD: 'Meituan',
-  HK01810HKD: 'Xiaomi',
-  HK00005HKD: 'HSBC',
-  HK00941HKD: 'China Mobile',
-  HK01299HKD: 'AIA',
-  HK02318HKD: 'Ping An',
-  HK02800HKD: 'Tracker Fund',
+  QQQ: 'Nasdaq-100',
+  TQQQ: 'UltraPro',
+  SQQQ: 'UltraPro Short',
+  SPY: 'S&P 500',
+  AAPL: 'Apple',
+  MSFT: 'Microsoft',
+  NVDA: 'NVIDIA',
+  TSLA: 'Tesla',
+  AMZN: 'Amazon',
+  GOOGL: 'Alphabet',
+  META: 'Meta',
+  '700.HK': 'Tencent',
+  '9988.HK': 'Alibaba',
+  '3690.HK': 'Meituan',
+  '1810.HK': 'Xiaomi',
+  '005.HK': 'HSBC',
+  '941.HK': 'China Mobile',
+  '1299.HK': 'AIA',
+  '2318.HK': 'Ping An',
+  '2800.HK': 'Tracker Fund',
 }
 
 function stockCode(symbol: string): string {
-  if (symbol.startsWith('HK') && symbol.endsWith('HKD') && symbol.length > 5) {
-    return symbol.slice(2, 7)
+  if (symbol.toUpperCase().endsWith('.HK')) {
+    return symbol.toUpperCase().replace('.HK', '')
   }
   if (symbol.endsWith('USD') && !symbol.endsWith('USDT') && symbol.length > 3) {
     return symbol.slice(0, -3)
@@ -148,7 +148,10 @@ export function symbolParts(symbol: string): { name: string; code: string } {
   if (name) {
     return { name: getLang() === 'en' ? SYMBOL_NAMES_EN[symbol] : name, code: stockCode(symbol) }
   }
-  const quote = ['USDT', 'USD', 'HKD'].find((item) => symbol.endsWith(item) && symbol.length > item.length)
+  if (symbol.toUpperCase().endsWith('.HK')) {
+    return { name: symbol.toUpperCase(), code: '' }
+  }
+  const quote = ['USDT'].find((item) => symbol.endsWith(item) && symbol.length > item.length)
   return quote ? { name: symbol.slice(0, -quote.length), code: `/${quote}` } : { name: symbol, code: '' }
 }
 
@@ -169,7 +172,10 @@ export function marketOf(item: SymbolInfo): string {
   if (item.source === 'BINANCE') {
     return '加密货币'
   }
-  return item.quote === 'HKD' ? '港股' : '美股'
+  if (item.quote === 'HKD' || item.symbol.toUpperCase().endsWith('.HK')) {
+    return '港股'
+  }
+  return '美股'
 }
 
 export function groupSymbols(symbols: SymbolInfo[]): { market: string; items: SymbolInfo[] }[] {

@@ -8,7 +8,7 @@ export function marketOf(symbol?: SymbolInfo | null): string {
   if (symbol.source === 'BINANCE' || symbol.quote === 'USDT') {
     return 'CRYPTO'
   }
-  if (symbol.quote === 'HKD' || symbol.symbol.startsWith('HK')) {
+  if (symbol.quote === 'HKD' || symbol.symbol.toUpperCase().endsWith('.HK')) {
     return 'HK'
   }
   return 'US'

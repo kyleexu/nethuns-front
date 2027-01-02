@@ -194,8 +194,8 @@ export function SymbolAdminPage() {
             <thead>
               <tr>
                 <th>{t('标的代码')}</th>
-                <th>{t('基础资产')}</th>
-                <th>{t('报价资产')}</th>
+                <th>{t('Base')}</th>
+                <th>{t('Quote')}</th>
                 <th>{t('数据源')}</th>
                 <th>{t('K 线周期')}</th>
                 <th>{t('启用')}</th>
