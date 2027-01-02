@@ -12,8 +12,12 @@ const TOP_LEVEL_SECTIONS = new Set([
   'paper',
   'live',
   'symbols',
-  'fees',
 ])
+
+/** Pages opened from a main area (not a top tab); show parent link before section. */
+const SECTION_PARENT: Record<string, Crumb> = {
+  fees: { label: '回测', to: '/backtests' },
+}
 
 const SECTIONS: Record<string, Crumb> = {
   '': { label: '行情' },
@@ -31,11 +35,16 @@ export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSect
   const key = pathname.split('/')[1] ?? ''
   const found = SECTIONS[key] ?? SECTIONS['']
   const section = { ...found, label: t(found.label as MessageKey) }
-  const crumbs: Crumb[] = [
-    ...(key && !TOP_LEVEL_SECTIONS.has(key) ? [{ label: t('首页'), to: '/' }] : []),
-    onSection ? { label: section.label, onClick: onSection } : section,
-    ...trail.filter((crumb) => crumb.label),
-  ]
+  const parent = SECTION_PARENT[key]
+  const crumbs: Crumb[] = []
+  if (key && !TOP_LEVEL_SECTIONS.has(key) && !parent) {
+    crumbs.push({ label: t('首页'), to: '/' })
+  }
+  if (parent) {
+    crumbs.push({ ...parent, label: t(parent.label as MessageKey) })
+  }
+  crumbs.push(onSection ? { label: section.label, onClick: onSection } : section)
+  crumbs.push(...trail.filter((crumb) => crumb.label))
 
   return (
     <nav className="breadcrumbs" aria-label={t('面包屑')}>

@@ -13,7 +13,6 @@ const EMPTY: Draft = { name: '', market: 'US', feeMode: 'RATE', feeValue: '0.1' 
 
 export function FeeTemplatesPage() {
   useLang()
-  useCrumbs([], [])
   const [templates, setTemplates] = useState<FeeTemplate[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -22,6 +21,8 @@ export function FeeTemplatesPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [saving, setSaving] = useState(false)
+
+  useCrumbs(editing != null ? [{ label: editing === '' ? t('新建模板') : t('编辑') }] : [], [editing])
 
   useEffect(() => {
     let cancelled = false

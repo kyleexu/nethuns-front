@@ -390,6 +390,7 @@ const EN = {
   '每笔金额': 'Amount per trade',
   '比例 %': 'Rate %',
   '+ 新建模板': '+ New template',
+  '新建模板': 'New template',
   '还没有手续费模板': 'No fee templates yet',
   '无法加载手续费模板': 'Could not load fee templates',
   '保存手续费模板失败': 'Could not save fee template',
