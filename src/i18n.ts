@@ -44,7 +44,11 @@ const EN = {
   '报价资产': 'Quote asset',
   '数据源': 'Data source',
   'K 线周期': 'Bar periods',
-  '排序值': 'Sort order',
+  '启用': 'Enabled',
+  '已启用': 'On',
+  '已停用': 'Off',
+  '停用后不会出现在行情与回测等处的标的列表中。':
+    'Disabled symbols are hidden from market, backtest, and other symbol pickers.',
   '还没有标的': 'No symbols yet',
   '无法加载标的列表': 'Could not load symbols',
   '保存标的失败': 'Could not save symbol',

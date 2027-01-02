@@ -1,6 +1,6 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
-import { createSymbol, deleteSymbol, fetchSymbols, updateSymbol } from '../api'
+import { createSymbol, fetchSymbols, updateSymbol } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { useCrumbs } from '../sideMenu'
@@ -14,7 +14,7 @@ type Draft = {
   quote: string
   source: string
   periods: string
-  sortOrder: string
+  enabled: boolean
 }
 
 const EMPTY: Draft = {
@@ -23,7 +23,7 @@ const EMPTY: Draft = {
   quote: 'USD',
   source: 'FUTU',
   periods: DEFAULT_PERIODS.join(', '),
-  sortOrder: '0',
+  enabled: true,
 }
 
 function parsePeriods(raw: string) {
@@ -53,6 +53,10 @@ function symbolError(message: string) {
   return message
 }
 
+function sortSymbols(rows: SymbolInfo[]) {
+  return [...rows].sort((a, b) => a.symbol.localeCompare(b.symbol))
+}
+
 export function SymbolAdminPage() {
   useLang()
   useCrumbs([], [])
@@ -64,13 +68,14 @@ export function SymbolAdminPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [saving, setSaving] = useState(false)
+  const [toggling, setToggling] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    fetchSymbols()
+    fetchSymbols({ all: true })
       .then((rows) => {
         if (!cancelled) {
-          setItems(rows)
+          setItems(sortSymbols(rows))
           setError(null)
         }
       })
@@ -103,7 +108,7 @@ export function SymbolAdminPage() {
       quote: item.quote,
       source: item.source,
       periods: item.periods.join(', '),
-      sortOrder: String(item.sortOrder ?? 0),
+      enabled: item.enabled,
     })
     setFormError(null)
   }
@@ -112,11 +117,6 @@ export function SymbolAdminPage() {
     event.preventDefault()
     if (!draft.symbol.trim() || !draft.base.trim() || !draft.quote.trim()) {
       setFormError(t('请填写标的代码、基础资产和报价资产'))
-      return
-    }
-    const sortOrder = Number(draft.sortOrder)
-    if (!Number.isFinite(sortOrder)) {
-      setFormError(t('排序值无效'))
       return
     }
     let periods: string[]
@@ -135,7 +135,7 @@ export function SymbolAdminPage() {
         quote: draft.quote.trim().toUpperCase(),
         source: draft.source,
         periods,
-        sortOrder,
+        enabled: draft.enabled,
       }
       const saved = editing
         ? await updateSymbol(editing, {
@@ -143,16 +143,10 @@ export function SymbolAdminPage() {
             quote: body.quote,
             source: body.source,
             periods: body.periods,
-            sortOrder: body.sortOrder,
+            enabled: body.enabled,
           })
         : await createSymbol(body)
-      setItems((current) => {
-        const next = current.filter((item) => item.symbol !== saved.symbol)
-        return [...next, saved].sort((a, b) => {
-          const order = (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
-          return order !== 0 ? order : a.symbol.localeCompare(b.symbol)
-        })
-      })
+      setItems((current) => sortSymbols([...current.filter((item) => item.symbol !== saved.symbol), saved]))
       setEditing(null)
       setDraft(EMPTY)
     } catch (err: unknown) {
@@ -163,19 +157,23 @@ export function SymbolAdminPage() {
     }
   }
 
-  async function onDelete(item: SymbolInfo) {
-    if (!window.confirm(t('确定删除标的「{0}」吗？', item.symbol))) {
-      return
-    }
+  async function onToggleEnabled(item: SymbolInfo) {
+    const next = !item.enabled
+    setToggling(item.symbol)
+    setError(null)
     try {
-      await deleteSymbol(item.symbol)
-      setItems((current) => current.filter((row) => row.symbol !== item.symbol))
-      if (editing === item.symbol) {
-        setEditing(null)
-        setDraft(EMPTY)
-      }
+      const saved = await updateSymbol(item.symbol, {
+        base: item.base,
+        quote: item.quote,
+        source: item.source,
+        periods: item.periods,
+        enabled: next,
+      })
+      setItems((current) => sortSymbols(current.map((row) => (row.symbol === saved.symbol ? saved : row))))
     } catch (err: unknown) {
-      setError(err instanceof Error ? symbolError(err.message) : t('删除标的失败'))
+      setError(err instanceof Error ? symbolError(err.message) : t('保存标的失败'))
+    } finally {
+      setToggling(null)
     }
   }
 
@@ -185,6 +183,7 @@ export function SymbolAdminPage() {
         <div>
           <h1>{t('标的')}</h1>
           <p className="page-note">{t('修改后会刷新服务端标的目录；行情 WebSocket 订阅也会按需要重载。')}</p>
+          <p className="page-note">{t('停用后不会出现在行情与回测等处的标的列表中。')}</p>
         </div>
         <button className="btn" type="button" onClick={startCreate}>
           {t('新建标的')}
@@ -240,12 +239,21 @@ export function SymbolAdminPage() {
               placeholder={DEFAULT_PERIODS.join(', ')}
             />
           </label>
-          <label className="field">
-            <span>{t('排序值')}</span>
-            <input
-              value={draft.sortOrder}
-              onChange={(event) => setDraft((current) => ({ ...current, sortOrder: event.target.value }))}
-            />
+          <label className="field switch-field">
+            <span>{t('启用')}</span>
+            <button
+              type="button"
+              className="switch-btn"
+              role="switch"
+              aria-checked={draft.enabled}
+              disabled={saving}
+              onClick={() => setDraft((current) => ({ ...current, enabled: !current.enabled }))}
+            >
+              <span className="switch-track" aria-hidden>
+                <span className={draft.enabled ? 'switch-thumb on' : 'switch-thumb'} />
+              </span>
+              <span className="switch-label">{draft.enabled ? t('已启用') : t('已停用')}</span>
+            </button>
           </label>
           {formError ? <ErrorNotice message={formError} /> : null}
           <div className="form-actions">
@@ -279,25 +287,36 @@ export function SymbolAdminPage() {
                 <th>{t('报价资产')}</th>
                 <th>{t('数据源')}</th>
                 <th>{t('K 线周期')}</th>
-                <th className="right">{t('排序值')}</th>
+                <th>{t('启用')}</th>
                 <th>{t('操作')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
-                <tr key={item.symbol}>
+                <tr key={item.symbol} className={item.enabled ? undefined : 'row-muted'}>
                   <td className="strong">{item.symbol}</td>
                   <td>{item.base}</td>
                   <td>{item.quote}</td>
                   <td>{item.source}</td>
                   <td>{item.periods.join(', ')}</td>
-                  <td className="right">{item.sortOrder ?? 0}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="switch-btn compact"
+                      role="switch"
+                      aria-checked={item.enabled}
+                      aria-label={item.enabled ? t('已启用') : t('已停用')}
+                      disabled={toggling === item.symbol}
+                      onClick={() => void onToggleEnabled(item)}
+                    >
+                      <span className="switch-track" aria-hidden>
+                        <span className={item.enabled ? 'switch-thumb on' : 'switch-thumb'} />
+                      </span>
+                    </button>
+                  </td>
                   <td className="row-actions">
                     <button type="button" className="link-btn" onClick={() => startEdit(item)}>
                       {t('编辑')}
-                    </button>
-                    <button type="button" className="link-btn danger" onClick={() => void onDelete(item)}>
-                      {t('删除')}
                     </button>
                   </td>
                 </tr>

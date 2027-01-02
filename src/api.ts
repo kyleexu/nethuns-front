@@ -195,8 +195,9 @@ export async function deleteReport(id: string): Promise<void> {
   }
 }
 
-export async function fetchSymbols(): Promise<SymbolInfo[]> {
-  const response = await get('/api/symbols')
+export async function fetchSymbols(options?: { all?: boolean }): Promise<SymbolInfo[]> {
+  const suffix = options?.all ? '?all=true' : ''
+  const response = await get(`/api/symbols${suffix}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }

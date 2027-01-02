@@ -41,7 +41,7 @@ npm run build
 - `/reports`、`/reports/:id` 浏览已导出回测报告
 - `/paper` 仿真盘会话列表；`/paper/new`、`/paper/:id` 启动、查看与停止仿真
 - `/fees` 手续费模板
-- `/symbols` 标的：维护代码、市场、Futu/Binance 数据源、K 线周期与排序（写入后端 `symbol` 表）；顶栏 Tab 在「行情」与「指标」之间
+- `/symbols` 标的：维护代码、数据源、K 线周期与 **启用开关**（停用后从行情/回测下拉中隐藏，数据仍保留）；顶栏 Tab 在「行情」与「指标」之间
 
 实盘下单尚未实现，前端不做下单页。
 

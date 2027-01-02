@@ -4,7 +4,7 @@ export type SymbolInfo = {
   quote: string
   source: string
   periods: string[]
-  sortOrder?: number
+  enabled: boolean
 }
 
 export type SymbolWrite = {
@@ -13,7 +13,7 @@ export type SymbolWrite = {
   quote: string
   source: string
   periods: string[]
-  sortOrder?: number
+  enabled?: boolean
 }
 
 export type Quote = {

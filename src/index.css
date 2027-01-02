@@ -267,6 +267,74 @@ button:disabled {
   line-height: 1.45;
 }
 
+.switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.switch-btn.compact {
+  gap: 0;
+}
+
+.switch-track {
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 35%, var(--panel));
+  border: 1px solid var(--line-strong);
+  position: relative;
+  transition: background 0.15s ease;
+}
+
+.switch-btn[aria-checked='true'] .switch-track {
+  background: color-mix(in srgb, var(--accent) 55%, var(--panel));
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch-thumb.on {
+  transform: translateX(18px);
+  background: var(--panel);
+}
+
+.switch-label {
+  font-size: 16.25px;
+  color: var(--muted);
+}
+
+.switch-field {
+  align-self: end;
+}
+
+tr.row-muted td {
+  color: var(--muted);
+}
+
+tr.row-muted .strong {
+  color: var(--muted);
+}
+
 .auth-banner {
   margin: 0 0 16px;
   padding: 12px 14px;
