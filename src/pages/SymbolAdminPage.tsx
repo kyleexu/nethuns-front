@@ -194,7 +194,7 @@ export function SymbolAdminPage() {
       {error ? <ErrorNotice message={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
 
       {editing !== null ? (
-        <form className="card form-grid" onSubmit={onSubmit}>
+        <form className="form-grid" onSubmit={onSubmit}>
           <h2>{editing === '' ? t('新建标的') : t('编辑标的')}</h2>
           <label className="field">
             <span>{t('标的代码')}</span>
@@ -239,23 +239,30 @@ export function SymbolAdminPage() {
               placeholder={DEFAULT_PERIODS.join(', ')}
             />
           </label>
-          <label className="field switch-field">
-            <span>{t('启用')}</span>
+          <div className="form-switch-row">
+            <div className="form-switch-copy">
+              <span className="form-switch-title">{t('启用')}</span>
+              <span className="form-switch-hint">{draft.enabled ? t('已启用') : t('已停用')}</span>
+            </div>
             <button
               type="button"
               className="switch-btn"
               role="switch"
               aria-checked={draft.enabled}
+              aria-label={draft.enabled ? t('已启用') : t('已停用')}
               disabled={saving}
               onClick={() => setDraft((current) => ({ ...current, enabled: !current.enabled }))}
             >
               <span className="switch-track" aria-hidden>
                 <span className="switch-thumb" />
               </span>
-              <span className="switch-label">{draft.enabled ? t('已启用') : t('已停用')}</span>
             </button>
-          </label>
-          {formError ? <ErrorNotice message={formError} /> : null}
+          </div>
+          {formError ? (
+            <div className="form-span-full">
+              <ErrorNotice message={formError} />
+            </div>
+          ) : null}
           <div className="form-actions">
             <button className="btn primary" type="submit" disabled={saving}>
               {saving ? t('保存中…') : t('保存')}
