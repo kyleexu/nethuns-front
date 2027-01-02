@@ -117,7 +117,7 @@ export function SymbolAdminPage() {
 
   return (
     <div className="page full">
-      <div className="page-head">
+      <div className="page-head list-toolbar">
         <h1>{t('标的')}</h1>
         <div className="actions">
           {items.length > 0 ? (

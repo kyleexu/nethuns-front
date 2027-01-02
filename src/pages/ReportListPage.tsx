@@ -53,7 +53,7 @@ export function ReportListPage() {
 
   return (
     <div className="page full">
-      <div className="page-head">
+      <div className="page-head list-toolbar">
         <h1>{t('回测')}</h1>
         <div className="actions">
           <Link className="btn primary" to="/backtests/new">

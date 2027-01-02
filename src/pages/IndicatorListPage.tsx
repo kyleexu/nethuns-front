@@ -86,7 +86,7 @@ export function IndicatorListPage() {
 
   return (
     <div className="page full">
-      <div className="page-head">
+      <div className="page-head list-toolbar">
         <h1>{t('指标列表')}</h1>
         <div className="actions">
           {indicators.length > 0 ? (

@@ -1114,6 +1114,48 @@ input.num {
   color: var(--muted);
 }
 
+.page-head.list-toolbar {
+  flex-wrap: nowrap;
+  gap: 12px 16px;
+}
+
+.page-head.list-toolbar h1 {
+  flex: 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.page-head.list-toolbar .actions {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+
+.page-head.list-toolbar .actions .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.page-head.list-toolbar .actions .select {
+  width: 9.25rem;
+  min-width: 9.25rem;
+  flex-shrink: 0;
+}
+
+.page-head.list-toolbar .actions .list-search {
+  width: 10.5rem;
+  min-width: 10.5rem;
+  flex-shrink: 0;
+}
+
+.page-head.list-toolbar .actions .segmented {
+  flex-shrink: 0;
+}
+
 .inline-actions {
   font-size: 16.25px;
 }
@@ -2135,6 +2177,23 @@ tbody tr:hover {
   .page-head > .select {
     display: flex;
     width: 100%;
+  }
+
+  .page-head.list-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .page-head.list-toolbar .actions {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: visible;
+  }
+
+  .page-head.list-toolbar .actions .select,
+  .page-head.list-toolbar .actions .list-search {
+    width: 100%;
+    min-width: 0;
   }
 
   .title-input {

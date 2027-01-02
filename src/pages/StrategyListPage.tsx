@@ -79,7 +79,7 @@ export function StrategyListPage() {
 
   return (
     <div className="page full">
-      <div className="page-head">
+      <div className="page-head list-toolbar">
         <h1>{t('策略列表')}</h1>
         <div className="actions">
           {strategies.length > 0 ? (

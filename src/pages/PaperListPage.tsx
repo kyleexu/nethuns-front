@@ -143,7 +143,7 @@ export function PaperListPage() {
 
   return (
     <div className="page full">
-      <div className="page-head">
+      <div className="page-head list-toolbar">
         <h1>{t('仿真盘')}</h1>
         <div className="actions">
           {sessions.length > 0 ? create : null}
