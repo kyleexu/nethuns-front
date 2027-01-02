@@ -45,8 +45,8 @@ export function draftFromIndicator(indicator: SavedIndicator): IndicatorDraft {
     type: indicator.type ?? 'RSI',
     source: indicator.source ?? (indicator.type === 'PRICE' ? 'CLOSE' : 'close'),
     period: String(indicator.period ?? defaultPeriod(indicator.type ?? 'RSI')),
-    fast: String(indicator.fast ?? 12),
-    slow: String(indicator.slow ?? 26),
+    fast: String(indicator.fast ?? (indicator.type === 'KDJ' ? 3 : 12)),
+    slow: String(indicator.slow ?? (indicator.type === 'KDJ' ? 3 : 26)),
     signal: String(indicator.signal ?? 9),
     multiplier: String(indicator.multiplier ?? 2),
     line: indicator.line ?? '',
@@ -82,6 +82,9 @@ export function toIndicatorWrite(draft: IndicatorDraft): IndicatorWrite {
     write.source = draft.source.toUpperCase()
     return write
   }
+  if (draft.type === 'OBV') {
+    return write
+  }
   write.period = Number(draft.period)
   if (draft.type === 'BOLL') {
     write.multiplier = Number(draft.multiplier)
@@ -91,6 +94,13 @@ export function toIndicatorWrite(draft: IndicatorDraft): IndicatorWrite {
   }
   if (draft.type === 'SMA' || draft.type === 'EMA') {
     write.source = draft.source || 'close'
+  }
+  if (draft.type === 'KDJ') {
+    write.fast = Number(draft.fast)
+    write.slow = Number(draft.slow)
+  }
+  if (draft.line) {
+    write.line = draft.line
   }
   return write
 }
@@ -115,7 +125,19 @@ export function validateIndicatorDraft(draft: IndicatorDraft, selfId?: string, r
       }
       return null
     }
-    if (draft.type !== 'PRICE' && (!/^\d+$/.test(draft.period.trim()) || Number(draft.period) < 1)) {
+    if (draft.type === 'KDJ') {
+      for (const [label, raw] of [
+        [t('指标周期'), draft.period],
+        [t('K 平滑'), draft.fast],
+        [t('D 平滑'), draft.slow],
+      ] as const) {
+        if (!/^\d+$/.test(raw.trim()) || Number(raw) < 1) {
+          return t('{0} 的周期需要是大于 0 的整数', label)
+        }
+      }
+      return null
+    }
+    if (draft.type !== 'PRICE' && draft.type !== 'OBV' && (!/^\d+$/.test(draft.period.trim()) || Number(draft.period) < 1)) {
       return t('{0} 的周期需要是大于 0 的整数', t('指标周期'))
     }
     if (draft.type === 'BOLL' && !(Number(draft.multiplier) > 0)) {

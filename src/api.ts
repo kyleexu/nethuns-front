@@ -1,3 +1,4 @@
+import { authToken, clearAuth, writeAuth } from './auth'
 import { t } from './i18n'
 import type {
   BacktestJob,
@@ -29,6 +30,9 @@ async function readError(response: Response): Promise<string> {
     }
   } catch {
     // Fall through to status text.
+  }
+  if (response.status === 401) {
+    return t('请先登录')
   }
   if (response.status === 404) {
     return t('找不到这份报告')
@@ -68,7 +72,66 @@ function translateApiError(message: string): string {
   if (message.startsWith('invalid formula:')) {
     return t('计算式不合法')
   }
+  if (message === 'invalid username or password') {
+    return t('账号或密码不正确')
+  }
+  if (message === 'unauthorized') {
+    return t('请先登录')
+  }
+  if (message === 'auth is not configured') {
+    return t('登录尚未配置')
+  }
   return message
+}
+
+function authHeaders(headers?: HeadersInit): Headers {
+  const next = new Headers(headers)
+  const token = authToken()
+  if (token) {
+    next.set('Authorization', `Bearer ${token}`)
+  }
+  return next
+}
+
+async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, { ...init, headers: authHeaders(init?.headers) })
+  if (response.status === 401 && !url.startsWith('/api/auth/login')) {
+    clearAuth()
+  }
+  return response
+}
+
+export async function login(username: string, password: string): Promise<void> {
+  const response = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  const body = (await response.json()) as { token: string; expiresAt: number }
+  writeAuth({ token: body.token, expiresAt: body.expiresAt })
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch('/api/auth/logout', { method: 'POST' })
+  } finally {
+    clearAuth()
+  }
+}
+
+export async function checkSession(): Promise<boolean> {
+  if (!authToken()) {
+    return false
+  }
+  try {
+    const response = await apiFetch('/api/auth/session')
+    return response.ok
+  } catch {
+    return true
+  }
 }
 
 // Reads are safe to repeat, so retry brief gateway failures.
@@ -76,7 +139,7 @@ async function get(url: string): Promise<Response> {
   for (let attempt = 0; ; attempt += 1) {
     const last = attempt >= 3
     try {
-      const response = await fetch(url)
+      const response = await apiFetch(url)
       if (last || ![502, 503, 504].includes(response.status)) {
         return response
       }
@@ -106,7 +169,7 @@ export async function fetchReport(id: string): Promise<BacktestReport> {
 }
 
 export async function deleteReport(id: string): Promise<void> {
-  const response = await fetch(`/api/backtests/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await apiFetch(`/api/backtests/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -139,6 +202,10 @@ export function openMarketStream(
   },
 ): () => void {
   const query = new URLSearchParams({ symbol, period })
+  const token = authToken()
+  if (token) {
+    query.set('access_token', token)
+  }
   const source = new EventSource(`/api/stream?${query.toString()}`)
   source.addEventListener('quote', (event) => {
     handlers.onQuote(JSON.parse((event as MessageEvent<string>).data) as Quote)
@@ -207,7 +274,7 @@ export async function fetchStrategy(id: string): Promise<SavedStrategy> {
 }
 
 export async function createStrategy(body: StrategyWrite): Promise<SavedStrategy> {
-  const response = await fetch('/api/strategies', {
+  const response = await apiFetch('/api/strategies', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -219,7 +286,7 @@ export async function createStrategy(body: StrategyWrite): Promise<SavedStrategy
 }
 
 export async function updateStrategy(id: string, body: StrategyWrite): Promise<SavedStrategy> {
-  const response = await fetch(`/api/strategies/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/strategies/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -231,7 +298,7 @@ export async function updateStrategy(id: string, body: StrategyWrite): Promise<S
 }
 
 export async function deleteStrategy(id: string): Promise<void> {
-  const response = await fetch(`/api/strategies/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/strategies/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {
@@ -304,7 +371,7 @@ export type IndicatorCheck = {
 
 export async function checkIndicator(body: IndicatorWrite, id?: string): Promise<IndicatorCheck> {
   const query = id ? `?id=${encodeURIComponent(id)}` : ''
-  const response = await fetch(`/api/indicators/check${query}`, {
+  const response = await apiFetch(`/api/indicators/check${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -316,7 +383,7 @@ export async function checkIndicator(body: IndicatorWrite, id?: string): Promise
 }
 
 export async function createIndicator(body: IndicatorWrite): Promise<SavedIndicator> {
-  const response = await fetch('/api/indicators', {
+  const response = await apiFetch('/api/indicators', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -328,7 +395,7 @@ export async function createIndicator(body: IndicatorWrite): Promise<SavedIndica
 }
 
 export async function updateIndicator(id: string, body: IndicatorWrite): Promise<SavedIndicator> {
-  const response = await fetch(`/api/indicators/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/indicators/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -340,7 +407,7 @@ export async function updateIndicator(id: string, body: IndicatorWrite): Promise
 }
 
 export async function deleteIndicator(id: string): Promise<void> {
-  const response = await fetch(`/api/indicators/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/indicators/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
   if (!response.ok) {
@@ -349,7 +416,7 @@ export async function deleteIndicator(id: string): Promise<void> {
 }
 
 export async function submitBacktest(body: BacktestSubmit): Promise<BacktestJob> {
-  const response = await fetch('/api/backtests', {
+  const response = await apiFetch('/api/backtests', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -389,7 +456,7 @@ export async function fetchPaperSession(id: string): Promise<PaperSession> {
 }
 
 export async function startPaperSession(body: PaperStart): Promise<PaperSession> {
-  const response = await fetch('/api/papers', {
+  const response = await apiFetch('/api/papers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -421,7 +488,7 @@ export async function fetchPaperChart(id: string): Promise<PaperChart> {
 }
 
 export async function stopPaperSession(id: string): Promise<PaperSession> {
-  const response = await fetch(`/api/papers/${encodeURIComponent(id)}/stop`, { method: 'POST' })
+  const response = await apiFetch(`/api/papers/${encodeURIComponent(id)}/stop`, { method: 'POST' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -429,7 +496,7 @@ export async function stopPaperSession(id: string): Promise<PaperSession> {
 }
 
 export async function deletePaperSession(id: string): Promise<void> {
-  const response = await fetch(`/api/papers/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await apiFetch(`/api/papers/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }
@@ -444,7 +511,7 @@ export async function fetchFeeTemplates(): Promise<FeeTemplate[]> {
 }
 
 export async function createFeeTemplate(body: FeeTemplateWrite): Promise<FeeTemplate> {
-  const response = await fetch('/api/fee-templates', {
+  const response = await apiFetch('/api/fee-templates', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -456,7 +523,7 @@ export async function createFeeTemplate(body: FeeTemplateWrite): Promise<FeeTemp
 }
 
 export async function updateFeeTemplate(id: string, body: FeeTemplateWrite): Promise<FeeTemplate> {
-  const response = await fetch(`/api/fee-templates/${encodeURIComponent(id)}`, {
+  const response = await apiFetch(`/api/fee-templates/${encodeURIComponent(id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -468,7 +535,7 @@ export async function updateFeeTemplate(id: string, body: FeeTemplateWrite): Pro
 }
 
 export async function deleteFeeTemplate(id: string): Promise<void> {
-  const response = await fetch(`/api/fee-templates/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  const response = await apiFetch(`/api/fee-templates/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(await readError(response))
   }

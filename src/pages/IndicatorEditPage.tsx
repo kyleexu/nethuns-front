@@ -185,11 +185,14 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
               label={t('指标类型')}
               value={draft.type}
               options={INDICATOR_TYPES.map((type) => ({ value: type.value, label: t(type.label) }))}
-              onChange={(type) =>
+                onChange={(type) =>
                 patch({
                   type,
                   period: String(defaultPeriod(type)),
                   source: type === 'PRICE' ? 'CLOSE' : 'close',
+                  fast: type === 'KDJ' ? '3' : draft.fast,
+                  slow: type === 'KDJ' ? '3' : draft.slow,
+                  line: lineOptions(type)[0]?.value ?? '',
                 })
               }
             />
@@ -215,12 +218,35 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
                 options={rawSourceOptions('PRICE')}
                 onChange={(source) => patch({ source })}
               />
+            ) : draft.type === 'OBV' ? null : draft.type === 'KDJ' ? (
+              <>
+                <label className="inline-field">
+                  <span>{t('指标周期')}</span>
+                  <input className="num" value={draft.period} onChange={(event) => patch({ period: event.target.value })} />
+                </label>
+                <label className="inline-field">
+                  <span>{t('K 平滑')}</span>
+                  <input className="num" value={draft.fast} onChange={(event) => patch({ fast: event.target.value })} />
+                </label>
+                <label className="inline-field">
+                  <span>{t('D 平滑')}</span>
+                  <input className="num" value={draft.slow} onChange={(event) => patch({ slow: event.target.value })} />
+                </label>
+              </>
             ) : (
               <label className="inline-field">
                 <span>{t('指标周期')}</span>
                 <input className="num" value={draft.period} onChange={(event) => patch({ period: event.target.value })} />
               </label>
             )}
+            {lineOptions(draft.type).length ? (
+              <Select
+                label={t('输出线')}
+                value={draft.line}
+                options={lineOptions(draft.type)}
+                onChange={(line) => patch({ line })}
+              />
+            ) : null}
             {draft.type === 'BOLL' ? (
               <label className="inline-field">
                 <span>{t('倍数')}</span>
@@ -245,4 +271,42 @@ function EditForm({ indicator }: { indicator: SavedIndicator | null }) {
       )}
     </>
   )
+}
+
+function lineOptions(type: string): { value: string; label: string }[] {
+  if (type === 'MACD') {
+    return [
+      { value: 'macd', label: 'MACD' },
+      { value: 'signal', label: t('信号线') },
+      { value: 'hist', label: t('柱') },
+    ]
+  }
+  if (type === 'BOLL') {
+    return [
+      { value: 'middle', label: t('中轨') },
+      { value: 'upper', label: t('上轨') },
+      { value: 'lower', label: t('下轨') },
+    ]
+  }
+  if (type === 'DONCHIAN') {
+    return [
+      { value: 'high', label: t('最高') },
+      { value: 'low', label: t('最低') },
+    ]
+  }
+  if (type === 'KDJ') {
+    return [
+      { value: 'k', label: 'K' },
+      { value: 'd', label: 'D' },
+      { value: 'j', label: 'J' },
+    ]
+  }
+  if (type === 'ADX') {
+    return [
+      { value: 'adx', label: 'ADX' },
+      { value: 'plus', label: t('+DI') },
+      { value: 'minus', label: t('-DI') },
+    ]
+  }
+  return []
 }

@@ -38,6 +38,12 @@ export const INDICATOR_TYPES = [
   { value: 'MACD', label: 'MACD' },
   { value: 'BOLL', label: 'BOLL 布林带' },
   { value: 'ATR', label: 'ATR 真实波幅' },
+  { value: 'DONCHIAN', label: '区间高低' },
+  { value: 'KDJ', label: 'KDJ' },
+  { value: 'ROC', label: '变动率' },
+  { value: 'CCI', label: 'CCI' },
+  { value: 'OBV', label: 'OBV' },
+  { value: 'ADX', label: 'ADX' },
   { value: 'PRICE', label: '价格' },
 ] as const
 
@@ -181,12 +187,32 @@ export function defaultIndicator(id: string, type: string, period?: number): Ind
   if (type === 'ATR') {
     return { id, type, period: period ?? 14 }
   }
+  if (type === 'DONCHIAN') {
+    return { id, type, period: period ?? 20 }
+  }
+  if (type === 'KDJ') {
+    return { id, type, period: period ?? 9, fast: 3, slow: 3 }
+  }
+  if (type === 'ROC') {
+    return { id, type, period: period ?? 12 }
+  }
+  if (type === 'CCI') {
+    return { id, type, period: period ?? 20 }
+  }
+  if (type === 'OBV') {
+    return { id, type }
+  }
+  if (type === 'ADX') {
+    return { id, type, period: period ?? 14 }
+  }
   return { id, type: 'RSI', period: period ?? 6 }
 }
 
 export function defaultPeriod(type: string): number {
   if (type === 'RSI') return 6
-  if (type === 'ATR') return 14
+  if (type === 'ATR' || type === 'ADX') return 14
+  if (type === 'KDJ') return 9
+  if (type === 'ROC') return 12
   return 20
 }
 
@@ -212,6 +238,15 @@ export function indicatorRefs(indicators: IndicatorSpec[]): string[] {
     }
     if (!item.line && item.type === 'BOLL') {
       refs.push(`${item.id}.upper`, `${item.id}.lower`)
+    }
+    if (!item.line && item.type === 'DONCHIAN') {
+      refs.push(`${item.id}.low`)
+    }
+    if (!item.line && item.type === 'KDJ') {
+      refs.push(`${item.id}.d`, `${item.id}.j`)
+    }
+    if (!item.line && item.type === 'ADX') {
+      refs.push(`${item.id}.plus`, `${item.id}.minus`)
     }
   }
   return refs
@@ -369,7 +404,20 @@ export function refLabel(ref: string, indicators: IndicatorSpec[]): string {
   const sameLabel = indicators.filter((other) => indicatorLabel(other) === indicatorLabel(item))
   const suffix = sameLabel.length > 1 ? ` #${sameLabel.indexOf(item) + 1}` : ''
   const base = indicatorLabel(item) + suffix
-  const lines: Record<string, MessageKey> = { signal: '信号线', hist: '柱', upper: '上轨', lower: '下轨' }
+  const lines: Record<string, MessageKey> = {
+    signal: '信号线',
+    hist: '柱',
+    upper: '上轨',
+    lower: '下轨',
+    high: '最高',
+    low: '最低',
+    k: 'K',
+    d: 'D',
+    j: 'J',
+    adx: 'ADX',
+    plus: '+DI',
+    minus: '-DI',
+  }
   if (line) {
     return `${base} ${lines[line] ? t(lines[line]) : line}`
   }
@@ -393,11 +441,17 @@ export function indicatorLabel(item: IndicatorSpec): string {
   if (item.type === 'BOLL') {
     return `BOLL(${item.period ?? 20},${item.multiplier ?? 2})`
   }
+  if (item.type === 'KDJ') {
+    return `KDJ(${item.period ?? 9},${item.fast ?? 3},${item.slow ?? 3})`
+  }
+  if (item.type === 'OBV') {
+    return 'OBV'
+  }
   if (item.type === 'PRICE') {
     const price = PRICE_LABELS[(item.source ?? 'CLOSE').toLowerCase()]
     return price ? t(price) : (item.source ?? t('价格'))
   }
-  const label = `${item.type}(${item.period ?? (item.type === 'RSI' || item.type === 'ATR' ? 14 : 20)})`
+  const label = `${item.type}(${item.period ?? defaultPeriod(item.type)})`
   const source = (item.source ?? 'close').toLowerCase()
   return (item.type === 'SMA' || item.type === 'EMA') && source !== 'close'
     ? `${label}·${PRICE_LABELS[source] ? t(PRICE_LABELS[source]) : item.source}`

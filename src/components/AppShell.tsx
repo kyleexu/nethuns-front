@@ -1,3 +1,4 @@
+import { logout } from '../api'
 import { setLang, t, useLang, type MessageKey } from '../i18n'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Breadcrumbs } from './Breadcrumbs'
@@ -247,7 +248,12 @@ function ShellFrame() {
           <nav className="tabs tabs-desktop" aria-label={t('主导航')}>
             <TabLinks />
           </nav>
-          <LangSwitch />
+          <div className="header-actions">
+            <LangSwitch />
+            <button type="button" className="btn quiet logout-btn" onClick={() => void logout()}>
+              {t('退出')}
+            </button>
+          </div>
         </div>
       </header>
       <div className={menu ? (collapsed ? 'shell-body sider-collapsed' : 'shell-body') : 'shell-body no-sider'}>

@@ -1,5 +1,9 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
+import { checkSession } from './api'
+import { isLoggedIn, subscribeAuth } from './auth'
 import { AppShell } from './components/AppShell'
+import { LoginPage } from './pages/LoginPage'
 import { BacktestPage } from './pages/BacktestPage'
 import { PaperDetailPage } from './pages/PaperDetailPage'
 import { PaperListPage } from './pages/PaperListPage'
@@ -33,6 +37,31 @@ function ReportRedirect() {
 }
 
 function App() {
+  const loggedIn = useSyncExternalStore(subscribeAuth, isLoggedIn)
+  const [ready, setReady] = useState(!loggedIn)
+
+  useEffect(() => {
+    if (!loggedIn) {
+      setReady(true)
+      return
+    }
+    let cancelled = false
+    checkSession().finally(() => {
+      if (!cancelled) {
+        setReady(true)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [loggedIn])
+
+  if (!ready) {
+    return null
+  }
+  if (!loggedIn) {
+    return <LoginPage />
+  }
   return (
     <BrowserRouter>
       <Routes>
