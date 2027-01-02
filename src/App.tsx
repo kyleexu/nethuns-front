@@ -19,6 +19,7 @@ import { LivePage } from './pages/LivePage'
 import { IndicatorDetailPage } from './pages/IndicatorDetailPage'
 import { IndicatorEditPage } from './pages/IndicatorEditPage'
 import { IndicatorListPage } from './pages/IndicatorListPage'
+import { SymbolAdminPage } from './pages/SymbolAdminPage'
 
 function BacktestRedirect() {
   const [params] = useSearchParams()
@@ -73,6 +74,7 @@ function App() {
           <Route path="/indicators/:id/edit" element={<IndicatorEditPage />} />
           <Route path="/backtests" element={<ReportListPage />} />
           <Route path="/fees" element={<FeeTemplatesPage />} />
+          <Route path="/symbols" element={<SymbolAdminPage />} />
           <Route path="/backtests/new" element={<BacktestPage />} />
           <Route path="/backtests/:id" element={<ReportDetailPage />} />
           <Route path="/reports" element={<ReportRedirect />} />

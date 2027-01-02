@@ -73,6 +73,9 @@ export function ReportListPage() {
           <Link className="btn" to="/fees">
             {t('手续费模板')}
           </Link>
+          <Link className="btn" to="/symbols">
+            {t('标的管理')}
+          </Link>
         {reports.length > 0 ? (
           <>
             <Select

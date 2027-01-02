@@ -4,6 +4,16 @@ export type SymbolInfo = {
   quote: string
   source: string
   periods: string[]
+  sortOrder?: number
+}
+
+export type SymbolWrite = {
+  symbol: string
+  base: string
+  quote: string
+  source: string
+  periods: string[]
+  sortOrder?: number
 }
 
 export type Quote = {

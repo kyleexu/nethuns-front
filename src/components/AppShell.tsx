@@ -1,4 +1,5 @@
 import { logout } from '../api'
+import { takeLoginNotice } from '../auth'
 import { setLang, t, useLang, type MessageKey } from '../i18n'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Breadcrumbs } from './Breadcrumbs'
@@ -227,6 +228,14 @@ function ShellFrame() {
       : crumb,
   )
   const mainRef = useRef<HTMLElement | null>(null)
+  const [loginNotice, setLoginNotice] = useState('')
+
+  useEffect(() => {
+    const notice = takeLoginNotice()
+    if (notice) {
+      setLoginNotice(notice)
+    }
+  }, [])
 
   useEffect(() => {
     mainRef.current?.scrollTo(0, 0)
@@ -285,6 +294,7 @@ function ShellFrame() {
             }
           />
           <main className="shell-main" ref={mainRef}>
+            {loginNotice ? <div className="auth-banner">{loginNotice}</div> : null}
             <Outlet />
           </main>
         </div>

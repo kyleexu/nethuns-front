@@ -1,4 +1,4 @@
-import { authToken, clearAuth, writeAuth } from './auth'
+import { authToken, clearAuth, setLoginNotice, writeAuth } from './auth'
 import { t } from './i18n'
 import type {
   BacktestJob,
@@ -17,6 +17,7 @@ import type {
   SavedStrategy,
   StrategyWrite,
   SymbolInfo,
+  SymbolWrite,
   IndicatorChart,
   IndicatorSpec,
   IndicatorWrite,
@@ -76,7 +77,7 @@ function translateApiError(message: string): string {
     return t('账号或密码不正确')
   }
   if (message === 'unauthorized') {
-    return t('请先登录')
+    return t('登录已失效，请重新登录')
   }
   if (message === 'auth is not configured') {
     return t('登录尚未配置')
@@ -96,12 +97,16 @@ function authHeaders(headers?: HeadersInit): Headers {
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, { ...init, headers: authHeaders(init?.headers) })
   if (response.status === 401 && !url.startsWith('/api/auth/login')) {
-    clearAuth()
+    clearAuth('session_invalid')
   }
   return response
 }
 
-export async function login(username: string, password: string): Promise<void> {
+export type LoginResult = {
+  displacedOtherSessions: boolean
+}
+
+export async function login(username: string, password: string): Promise<LoginResult> {
   const response = await fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -110,8 +115,19 @@ export async function login(username: string, password: string): Promise<void> {
   if (!response.ok) {
     throw new Error(await readError(response))
   }
-  const body = (await response.json()) as { token: string; expiresAt: number }
+  const body = (await response.json()) as {
+    token: string
+    expiresAt: number
+    displacedOtherSessions?: boolean
+  }
   writeAuth({ token: body.token, expiresAt: body.expiresAt })
+  const displacedOtherSessions = Boolean(body.displacedOtherSessions)
+  if (displacedOtherSessions) {
+    setLoginNotice(
+      t('已登录。当前账号最早的一个会话已被自动登出（每账号最多保留 3 个会话）。'),
+    )
+  }
+  return { displacedOtherSessions }
 }
 
 export async function logout(): Promise<void> {
@@ -128,7 +144,11 @@ export async function checkSession(): Promise<boolean> {
   }
   try {
     const response = await apiFetch('/api/auth/session')
-    return response.ok
+    if (!response.ok) {
+      clearAuth('session_invalid')
+      return false
+    }
+    return true
   } catch {
     return true
   }
@@ -181,6 +201,37 @@ export async function fetchSymbols(): Promise<SymbolInfo[]> {
     throw new Error(await readError(response))
   }
   return (await response.json()) as SymbolInfo[]
+}
+
+export async function createSymbol(body: SymbolWrite): Promise<SymbolInfo> {
+  const response = await apiFetch('/api/symbols', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SymbolInfo
+}
+
+export async function updateSymbol(symbol: string, body: Omit<SymbolWrite, 'symbol'>): Promise<SymbolInfo> {
+  const response = await apiFetch(`/api/symbols/${encodeURIComponent(symbol)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
+  return (await response.json()) as SymbolInfo
+}
+
+export async function deleteSymbol(symbol: string): Promise<void> {
+  const response = await apiFetch(`/api/symbols/${encodeURIComponent(symbol)}`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(await readError(response))
+  }
 }
 
 export async function fetchQuote(symbol: string): Promise<Quote> {

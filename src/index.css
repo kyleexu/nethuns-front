@@ -261,6 +261,22 @@ button:disabled {
   font-size: 16.25px;
 }
 
+.login-notice {
+  color: var(--muted);
+  font-size: 16.25px;
+  line-height: 1.45;
+}
+
+.auth-banner {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  background: color-mix(in srgb, var(--panel) 90%, var(--accent) 10%);
+  color: var(--text);
+  font-size: 16.25px;
+  line-height: 1.45;
+}
+
 .lang-switch {
   display: flex;
   border: 1.25px solid var(--line-strong);
