@@ -91,7 +91,6 @@ export function IndicatorListPage() {
         <div className="actions">
           {indicators.length > 0 ? (
             <>
-              {create}
               <input
                 className="list-search"
                 type="search"
@@ -111,6 +110,7 @@ export function IndicatorListPage() {
                 ]}
                 onChange={(value) => setFilter('kind', value)}
               />
+              {create}
             </>
           ) : (
             create

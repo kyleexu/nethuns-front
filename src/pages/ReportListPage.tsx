@@ -56,56 +56,56 @@ export function ReportListPage() {
       <div className="page-head list-toolbar">
         <h1>{t('回测')}</h1>
         <div className="actions">
-          <Link className="btn primary" to="/backtests/new">
-            {t('+ 新建回测')}
-          </Link>
           <Link className="btn" to="/fees">
             {t('手续费模板')}
           </Link>
           <Link className="btn" to="/symbols">
             {t('标的')}
           </Link>
-        {reports.length > 0 ? (
-          <>
-            <input
-              className="list-search"
-              type="search"
-              value={query}
-              placeholder={t('搜索回测')}
-              aria-label={t('搜索回测')}
-              onChange={(event) => setFilter('q', event.target.value)}
-            />
-            <Select
-              label={t('按策略筛选')}
-              placeholder={t('全部策略')}
-              value={strategy}
-              options={strategyOptions}
-              onChange={(value) => setFilter('strategy', value)}
-            />
-            <Select
-              label={t('按标的筛选')}
-              placeholder={t('全部标的')}
-              value={symbol}
-              options={symbolOptions}
-              onChange={(value) => setFilter('symbol', value)}
-            />
-            <Select
-              label={t('按周期筛选')}
-              placeholder={t('全部周期')}
-              value={period}
-              options={periodOptions}
-              onChange={(value) => setFilter('period', value)}
-            />
-            <div className="segmented" role="group" aria-label={t('排序')}>
-              <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>
-                {t('最新')}
-              </button>
-              <button type="button" className={byReturn ? 'active' : ''} onClick={() => setByReturn(true)}>
-                {t('收益最高')}
-              </button>
-            </div>
-          </>
-        ) : null}
+          {reports.length > 0 ? (
+            <>
+              <input
+                className="list-search"
+                type="search"
+                value={query}
+                placeholder={t('搜索回测')}
+                aria-label={t('搜索回测')}
+                onChange={(event) => setFilter('q', event.target.value)}
+              />
+              <Select
+                label={t('按策略筛选')}
+                placeholder={t('全部策略')}
+                value={strategy}
+                options={strategyOptions}
+                onChange={(value) => setFilter('strategy', value)}
+              />
+              <Select
+                label={t('按标的筛选')}
+                placeholder={t('全部标的')}
+                value={symbol}
+                options={symbolOptions}
+                onChange={(value) => setFilter('symbol', value)}
+              />
+              <Select
+                label={t('按周期筛选')}
+                placeholder={t('全部周期')}
+                value={period}
+                options={periodOptions}
+                onChange={(value) => setFilter('period', value)}
+              />
+              <div className="segmented" role="group" aria-label={t('排序')}>
+                <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>
+                  {t('最新')}
+                </button>
+                <button type="button" className={byReturn ? 'active' : ''} onClick={() => setByReturn(true)}>
+                  {t('收益最高')}
+                </button>
+              </div>
+            </>
+          ) : null}
+          <Link className="btn primary" to="/backtests/new">
+            {t('+ 新建回测')}
+          </Link>
         </div>
       </div>
 

@@ -84,7 +84,6 @@ export function StrategyListPage() {
         <div className="actions">
           {strategies.length > 0 ? (
             <>
-              {create}
               <input
                 className="list-search"
                 type="search"
@@ -93,6 +92,7 @@ export function StrategyListPage() {
                 aria-label={t('搜索策略')}
                 onChange={(event) => setFilter('q', event.target.value)}
               />
+              {create}
             </>
           ) : (
             create

@@ -146,7 +146,6 @@ export function PaperListPage() {
       <div className="page-head list-toolbar">
         <h1>{t('仿真盘')}</h1>
         <div className="actions">
-          {sessions.length > 0 ? create : null}
           <Link className="btn" to="/fees">
             {t('手续费模板')}
           </Link>
@@ -193,8 +192,11 @@ export function PaperListPage() {
                   {t('收益最高')}
                 </button>
               </div>
+              {create}
             </>
-          ) : null}
+          ) : (
+            create
+          )}
         </div>
       </div>
 

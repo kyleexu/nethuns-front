@@ -122,7 +122,6 @@ export function SymbolAdminPage() {
         <div className="actions">
           {items.length > 0 ? (
             <>
-              {create}
               <input
                 className="list-search"
                 type="search"
@@ -156,6 +155,7 @@ export function SymbolAdminPage() {
                 ]}
                 onChange={(value) => setFilter('enabled', value)}
               />
+              {create}
             </>
           ) : (
             create
