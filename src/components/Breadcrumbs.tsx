@@ -4,6 +4,17 @@ import { Link, useLocation } from 'react-router-dom'
 /** `group` filters the side menu to that group when clicked. */
 export type Crumb = { label: string; to?: string; onClick?: () => void; group?: string }
 
+/** Primary tabs: breadcrumb shows section only (no 「首页」 prefix), same as 行情. */
+const TOP_LEVEL_SECTIONS = new Set([
+  'indicators',
+  'strategies',
+  'backtests',
+  'paper',
+  'live',
+  'symbols',
+  'fees',
+])
+
 const SECTIONS: Record<string, Crumb> = {
   '': { label: '行情' },
   indicators: { label: '指标', to: '/indicators' },
@@ -21,7 +32,7 @@ export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSect
   const found = SECTIONS[key] ?? SECTIONS['']
   const section = { ...found, label: t(found.label as MessageKey) }
   const crumbs: Crumb[] = [
-    ...(key ? [{ label: t('首页'), to: '/' }] : []),
+    ...(key && !TOP_LEVEL_SECTIONS.has(key) ? [{ label: t('首页'), to: '/' }] : []),
     onSection ? { label: section.label, onClick: onSection } : section,
     ...trail.filter((crumb) => crumb.label),
   ]

@@ -38,6 +38,7 @@ const EN = {
     'Signed in. The oldest session for this account was signed out (max 3 sessions per account).',
   '标的管理': 'Symbols',
   '新建标的': 'New symbol',
+  '+ 新建标的': '+ New symbol',
   '编辑标的': 'Edit symbol',
   '标的代码': 'Symbol code',
   '基础资产': 'Base asset',

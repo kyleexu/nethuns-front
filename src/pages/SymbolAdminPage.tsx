@@ -67,7 +67,6 @@ function sortSymbols(rows: SymbolInfo[]) {
 
 export function SymbolAdminPage() {
   useLang()
-  useCrumbs([], [])
   const [items, setItems] = useState<SymbolInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -77,6 +76,8 @@ export function SymbolAdminPage() {
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [saving, setSaving] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
+
+  useCrumbs(editing != null ? [{ label: editing === '' ? t('新建标的') : t('编辑标的') }] : [], [editing])
 
   useEffect(() => {
     let cancelled = false
@@ -121,6 +122,12 @@ export function SymbolAdminPage() {
     setFormError(null)
   }
 
+  function cancelEdit() {
+    setEditing(null)
+    setDraft(EMPTY)
+    setFormError(null)
+  }
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (!draft.symbol.trim() || !draft.base.trim() || !draft.quote.trim()) {
@@ -153,8 +160,7 @@ export function SymbolAdminPage() {
           })
         : await createSymbol(body)
       setItems((current) => sortSymbols([...current.filter((item) => item.symbol !== saved.symbol), saved]))
-      setEditing(null)
-      setDraft(EMPTY)
+      cancelEdit()
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t('保存标的失败')
       setFormError(symbolError(message))
@@ -184,131 +190,30 @@ export function SymbolAdminPage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-head split">
-        <div>
-          <h1>{t('标的')}</h1>
-          <p className="page-note">{t('修改后会刷新服务端标的目录；行情 WebSocket 订阅也会按需要重载。')}</p>
-          <p className="page-note">{t('停用后不会出现在行情与回测等处的标的列表中。')}</p>
-        </div>
-        <button className="btn" type="button" onClick={startCreate}>
-          {t('新建标的')}
-        </button>
+    <div className="page full">
+      <div className="page-head">
+        <h1>{t('标的')}</h1>
+        {editing == null ? (
+          <button type="button" className="btn primary" onClick={startCreate}>
+            {t('+ 新建标的')}
+          </button>
+        ) : null}
       </div>
 
       {loading ? <Loading /> : null}
-      {error ? <ErrorNotice message={error} onRetry={() => setAttempt((value) => value + 1)} /> : null}
-
-      {editing !== null ? (
-        <form className="form-grid" onSubmit={onSubmit}>
-          <h2>{editing === '' ? t('新建标的') : t('编辑标的')}</h2>
-          <label className="field">
-            <span>{t('标的代码')}</span>
-            <input
-              value={draft.symbol}
-              disabled={Boolean(editing)}
-              onChange={(event) => setDraft((current) => ({ ...current, symbol: event.target.value }))}
-              placeholder="QQQUSD"
-            />
-          </label>
-          <label className="field">
-            <span>{t('基础资产')}</span>
-            <input
-              value={draft.base}
-              onChange={(event) => setDraft((current) => ({ ...current, base: event.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{t('报价资产')}</span>
-            <input
-              value={draft.quote}
-              onChange={(event) => setDraft((current) => ({ ...current, quote: event.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{t('数据源')}</span>
-            <Select
-              label={t('数据源')}
-              value={draft.source}
-              onChange={(value) => setDraft((current) => ({ ...current, source: value }))}
-              options={[
-                { value: 'FUTU', label: 'FUTU' },
-                { value: 'BINANCE', label: 'BINANCE' },
-              ]}
-            />
-          </label>
-          <div className="field span-2">
-            <span>{t('K 线周期')}</span>
-            <div className="period-checks" role="group" aria-label={t('K 线周期')}>
-              {SYMBOL_PERIOD_OPTIONS.map((period) => {
-                const active = draft.periods.includes(period)
-                return (
-                  <label key={period} className="period-check">
-                    <input
-                      type="checkbox"
-                      checked={active}
-                      onChange={() => {
-                        setFormError(null)
-                        const next = togglePeriod(draft.periods, period)
-                        if (next == null) {
-                          setFormError(t('请填写至少一个 K 线周期'))
-                          return
-                        }
-                        setDraft((current) => ({ ...current, periods: next }))
-                      }}
-                    />
-                    <span>{periodLabel(period)}</span>
-                  </label>
-                )
-              })}
-            </div>
-          </div>
-          <div className="form-switch-row">
-            <div className="form-switch-copy">
-              <span className="form-switch-title">{t('启用')}</span>
-              <span className="form-switch-hint">{draft.enabled ? t('已启用') : t('已停用')}</span>
-            </div>
-            <button
-              type="button"
-              className="switch-btn"
-              role="switch"
-              aria-checked={draft.enabled}
-              aria-label={draft.enabled ? t('已启用') : t('已停用')}
-              disabled={saving}
-              onClick={() => setDraft((current) => ({ ...current, enabled: !current.enabled }))}
-            >
-              <span className="switch-track" aria-hidden>
-                <span className="switch-thumb" />
-              </span>
-            </button>
-          </div>
-          {formError ? (
-            <div className="form-span-full">
-              <ErrorNotice message={formError} />
-            </div>
-          ) : null}
-          <div className="form-actions">
-            <button className="btn primary" type="submit" disabled={saving}>
-              {saving ? t('保存中…') : t('保存')}
-            </button>
-            <button
-              className="btn"
-              type="button"
-              onClick={() => {
-                setEditing(null)
-                setDraft(EMPTY)
-                setFormError(null)
-              }}
-            >
-              {t('取消')}
-            </button>
-          </div>
-        </form>
+      {!loading && error ? (
+        <ErrorNotice
+          message={error}
+          onRetry={() => {
+            setLoading(true)
+            setAttempt((value) => value + 1)
+          }}
+        />
       ) : null}
 
-      {!loading && !error && items.length === 0 ? <EmptyState>{t('还没有标的')}</EmptyState> : null}
+      {!loading && !error && items.length === 0 && editing == null ? <EmptyState>{t('还没有标的')}</EmptyState> : null}
 
-      {!loading && items.length > 0 ? (
+      {!loading && items.length > 0 && editing == null ? (
         <div className="table-scroll">
           <table>
             <thead>
@@ -329,7 +234,7 @@ export function SymbolAdminPage() {
                   <td>{item.base}</td>
                   <td>{item.quote}</td>
                   <td>{item.source}</td>
-                  <td>{item.periods.join(', ')}</td>
+                  <td>{sortPeriods(item.periods).map((p) => periodLabel(p)).join(', ')}</td>
                   <td>
                     <button
                       type="button"
@@ -355,6 +260,103 @@ export function SymbolAdminPage() {
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {editing != null ? (
+        <form onSubmit={onSubmit}>
+          <div className="backtest-form">
+            <div className="field">
+              <span>{t('标的代码')}</span>
+              <input
+                aria-label={t('标的代码')}
+                value={draft.symbol}
+                disabled={Boolean(editing)}
+                onChange={(event) => setDraft((current) => ({ ...current, symbol: event.target.value }))}
+                placeholder="QQQUSD"
+              />
+            </div>
+            <div className="field">
+              <span>{t('基础资产')}</span>
+              <input
+                aria-label={t('基础资产')}
+                value={draft.base}
+                onChange={(event) => setDraft((current) => ({ ...current, base: event.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <span>{t('报价资产')}</span>
+              <input
+                aria-label={t('报价资产')}
+                value={draft.quote}
+                onChange={(event) => setDraft((current) => ({ ...current, quote: event.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <span>{t('数据源')}</span>
+              <Select
+                label={t('数据源')}
+                value={draft.source}
+                onChange={(value) => setDraft((current) => ({ ...current, source: value }))}
+                options={[
+                  { value: 'FUTU', label: 'FUTU' },
+                  { value: 'BINANCE', label: 'BINANCE' },
+                ]}
+              />
+            </div>
+            <div className="field symbol-form-enable">
+              <span>{t('启用')}</span>
+              <button
+                type="button"
+                className="switch-btn"
+                role="switch"
+                aria-checked={draft.enabled}
+                aria-label={draft.enabled ? t('已启用') : t('已停用')}
+                disabled={saving}
+                onClick={() => setDraft((current) => ({ ...current, enabled: !current.enabled }))}
+              >
+                <span className="switch-track" aria-hidden>
+                  <span className="switch-thumb" />
+                </span>
+              </button>
+            </div>
+            <div className="form-break" />
+            <div className="field symbol-period-field">
+              <span>{t('K 线周期')}</span>
+              <div className="period-checks" role="group" aria-label={t('K 线周期')}>
+                {SYMBOL_PERIOD_OPTIONS.map((period) => {
+                  const active = draft.periods.includes(period)
+                  return (
+                    <label key={period} className="period-check">
+                      <input
+                        type="checkbox"
+                        checked={active}
+                        onChange={() => {
+                          setFormError(null)
+                          const next = togglePeriod(draft.periods, period)
+                          if (next == null) {
+                            setFormError(t('请填写至少一个 K 线周期'))
+                            return
+                          }
+                          setDraft((current) => ({ ...current, periods: next }))
+                        }}
+                      />
+                      <span>{periodLabel(period)}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+            <button type="submit" className="btn primary" disabled={saving}>
+              {saving ? t('保存中…') : t('保存')}
+            </button>
+            <button type="button" className="btn" onClick={cancelEdit}>
+              {t('取消')}
+            </button>
+          </div>
+          <p className="form-hint">{t('修改后会刷新服务端标的目录；行情 WebSocket 订阅也会按需要重载。')}</p>
+          <p className="form-hint">{t('停用后不会出现在行情与回测等处的标的列表中。')}</p>
+          {formError ? <ErrorNotice message={formError} /> : null}
+        </form>
       ) : null}
     </div>
   )
