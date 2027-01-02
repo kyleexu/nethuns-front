@@ -1094,8 +1094,9 @@ input.num {
 }
 
 .config-hub-tile-title {
-  font-size: 18px;
+  font-size: 26px;
   font-weight: 600;
+  line-height: 1.2;
 }
 
 .config-hub-tile-hint {
