@@ -3,10 +3,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createSymbol, fetchSymbols, updateSymbol } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { SYMBOL_PERIOD_OPTIONS, periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
 import type { SymbolInfo, SymbolWrite } from '../types'
 
-const PERIOD_OPTIONS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
+const DEFAULT_PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
 
 type Draft = {
   symbol: string
@@ -22,12 +23,26 @@ const EMPTY: Draft = {
   base: '',
   quote: 'USD',
   source: 'FUTU',
-  periods: [...PERIOD_OPTIONS],
+  periods: [...DEFAULT_PERIODS],
   enabled: true,
 }
 
 function sortPeriods(periods: string[]) {
-  return PERIOD_OPTIONS.filter((item) => periods.includes(item))
+  return SYMBOL_PERIOD_OPTIONS.filter((item) => periods.includes(item))
+}
+
+function togglePeriod(
+  periods: string[],
+  period: (typeof SYMBOL_PERIOD_OPTIONS)[number],
+): string[] | null {
+  const selected = sortPeriods(periods)
+  if (selected.includes(period)) {
+    if (selected.length === 1) {
+      return null
+    }
+    return selected.filter((item) => item !== period)
+  }
+  return sortPeriods([...selected, period])
 }
 
 function symbolError(message: string) {
@@ -224,32 +239,26 @@ export function SymbolAdminPage() {
           </label>
           <div className="field span-2">
             <span>{t('K 线周期')}</span>
-            <div className="period-tags" role="group" aria-label={t('K 线周期')}>
-              {PERIOD_OPTIONS.map((period) => {
+            <div className="period-checks" role="group" aria-label={t('K 线周期')}>
+              {SYMBOL_PERIOD_OPTIONS.map((period) => {
                 const active = draft.periods.includes(period)
                 return (
-                  <button
-                    key={period}
-                    type="button"
-                    className={active ? 'period-tag active' : 'period-tag'}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setFormError(null)
-                      setDraft((current) => {
-                        const selected = sortPeriods(current.periods)
-                        if (selected.includes(period)) {
-                          if (selected.length === 1) {
-                            setFormError(t('请填写至少一个 K 线周期'))
-                            return current
-                          }
-                          return { ...current, periods: selected.filter((item) => item !== period) }
+                  <label key={period} className="period-check">
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={() => {
+                        setFormError(null)
+                        const next = togglePeriod(draft.periods, period)
+                        if (next == null) {
+                          setFormError(t('请填写至少一个 K 线周期'))
+                          return
                         }
-                        return { ...current, periods: sortPeriods([...selected, period]) }
-                      })
-                    }}
-                  >
-                    {period}
-                  </button>
+                        setDraft((current) => ({ ...current, periods: next }))
+                      }}
+                    />
+                    <span>{periodLabel(period)}</span>
+                  </label>
                 )
               })}
             </div>

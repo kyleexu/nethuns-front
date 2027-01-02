@@ -1,5 +1,7 @@
 import { getLang } from './i18n'
 
+export const SYMBOL_PERIOD_OPTIONS = ['1m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'] as const
+
 const PERIOD_LABELS: Record<string, string> = {
   '1m': '1分',
   '15m': '15分',
@@ -7,6 +9,8 @@ const PERIOD_LABELS: Record<string, string> = {
   '1h': '1小时',
   '4h': '4小时',
   '1d': '1日',
+  '1w': '1周',
+  '1M': '1月',
 }
 
 export function yyyymmdd(date: Date): string {
@@ -32,6 +36,12 @@ export function utcDayStart(yyyymmddValue: string): number {
 }
 
 export function lookbackDays(period: string): number {
+  if (period === '1M') {
+    return 730
+  }
+  if (period === '1w') {
+    return 365
+  }
   if (period === '1d') {
     return 180
   }
