@@ -408,6 +408,46 @@ button:disabled {
   border-top: 1px solid var(--line);
 }
 
+.period-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.period-tag {
+  min-width: 3.25rem;
+  height: 36px;
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 16.25px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.period-tag:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+}
+
+.period-tag.active {
+  color: #14110a;
+  font-weight: 600;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.period-tag.active:hover {
+  color: #14110a;
+  background: #f8c92e;
+  border-color: #f8c92e;
+}
+
 @media (max-width: 720px) {
   .form-grid {
     grid-template-columns: 1fr;

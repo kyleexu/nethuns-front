@@ -6,14 +6,14 @@ import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { useCrumbs } from '../sideMenu'
 import type { SymbolInfo, SymbolWrite } from '../types'
 
-const DEFAULT_PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
+const PERIOD_OPTIONS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
 
 type Draft = {
   symbol: string
   base: string
   quote: string
   source: string
-  periods: string
+  periods: string[]
   enabled: boolean
 }
 
@@ -22,19 +22,12 @@ const EMPTY: Draft = {
   base: '',
   quote: 'USD',
   source: 'FUTU',
-  periods: DEFAULT_PERIODS.join(', '),
+  periods: [...PERIOD_OPTIONS],
   enabled: true,
 }
 
-function parsePeriods(raw: string) {
-  const periods = raw
-    .split(/[,\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-  if (periods.length === 0) {
-    throw new Error(t('请填写至少一个 K 线周期'))
-  }
-  return periods
+function sortPeriods(periods: string[]) {
+  return PERIOD_OPTIONS.filter((item) => periods.includes(item))
 }
 
 function symbolError(message: string) {
@@ -107,7 +100,7 @@ export function SymbolAdminPage() {
       base: item.base,
       quote: item.quote,
       source: item.source,
-      periods: item.periods.join(', '),
+      periods: sortPeriods(item.periods),
       enabled: item.enabled,
     })
     setFormError(null)
@@ -119,11 +112,9 @@ export function SymbolAdminPage() {
       setFormError(t('请填写标的代码、基础资产和报价资产'))
       return
     }
-    let periods: string[]
-    try {
-      periods = parsePeriods(draft.periods)
-    } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : t('周期格式无效'))
+    const periods = sortPeriods(draft.periods)
+    if (periods.length === 0) {
+      setFormError(t('请填写至少一个 K 线周期'))
       return
     }
     setSaving(true)
@@ -231,14 +222,38 @@ export function SymbolAdminPage() {
               ]}
             />
           </label>
-          <label className="field span-2">
+          <div className="field span-2">
             <span>{t('K 线周期')}</span>
-            <input
-              value={draft.periods}
-              onChange={(event) => setDraft((current) => ({ ...current, periods: event.target.value }))}
-              placeholder={DEFAULT_PERIODS.join(', ')}
-            />
-          </label>
+            <div className="period-tags" role="group" aria-label={t('K 线周期')}>
+              {PERIOD_OPTIONS.map((period) => {
+                const active = draft.periods.includes(period)
+                return (
+                  <button
+                    key={period}
+                    type="button"
+                    className={active ? 'period-tag active' : 'period-tag'}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setFormError(null)
+                      setDraft((current) => {
+                        const selected = sortPeriods(current.periods)
+                        if (selected.includes(period)) {
+                          if (selected.length === 1) {
+                            setFormError(t('请填写至少一个 K 线周期'))
+                            return current
+                          }
+                          return { ...current, periods: selected.filter((item) => item !== period) }
+                        }
+                        return { ...current, periods: sortPeriods([...selected, period]) }
+                      })
+                    }}
+                  >
+                    {period}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
           <div className="form-switch-row">
             <div className="form-switch-copy">
               <span className="form-switch-title">{t('启用')}</span>
