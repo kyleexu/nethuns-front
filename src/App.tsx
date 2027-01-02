@@ -15,11 +15,13 @@ import { StrategyListPage } from './pages/StrategyListPage'
 import { ReportDetailPage } from './pages/ReportDetailPage'
 import { ReportListPage } from './pages/ReportListPage'
 import { FeeTemplatesPage } from './pages/FeeTemplatesPage'
+import { FeeTemplateEditPage } from './pages/FeeTemplateEditPage'
 import { LivePage } from './pages/LivePage'
 import { IndicatorDetailPage } from './pages/IndicatorDetailPage'
 import { IndicatorEditPage } from './pages/IndicatorEditPage'
 import { IndicatorListPage } from './pages/IndicatorListPage'
 import { SymbolAdminPage } from './pages/SymbolAdminPage'
+import { SymbolEditPage } from './pages/SymbolEditPage'
 
 function BacktestRedirect() {
   const [params] = useSearchParams()
@@ -74,7 +76,11 @@ function App() {
           <Route path="/indicators/:id/edit" element={<IndicatorEditPage />} />
           <Route path="/backtests" element={<ReportListPage />} />
           <Route path="/fees" element={<FeeTemplatesPage />} />
+          <Route path="/fees/new" element={<FeeTemplateEditPage key="new" />} />
+          <Route path="/fees/:id/edit" element={<FeeTemplateEditPage />} />
           <Route path="/symbols" element={<SymbolAdminPage />} />
+          <Route path="/symbols/new" element={<SymbolEditPage key="new" />} />
+          <Route path="/symbols/:symbol/edit" element={<SymbolEditPage />} />
           <Route path="/backtests/new" element={<BacktestPage />} />
           <Route path="/backtests/:id" element={<ReportDetailPage />} />
           <Route path="/reports" element={<ReportRedirect />} />
