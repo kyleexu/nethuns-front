@@ -1076,8 +1076,8 @@ input.num {
 .config-hub-tile {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 14px;
   width: 220px;
   aspect-ratio: 4 / 3;
   padding: 20px 18px;
@@ -1100,9 +1100,10 @@ input.num {
 }
 
 .config-hub-tile-hint {
+  margin: 0;
   font-size: 14px;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 @media (max-width: 760px) {
