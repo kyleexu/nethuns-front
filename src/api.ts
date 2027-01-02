@@ -2,7 +2,7 @@ import { authToken, clearAuth, setLoginNotice, writeAuth } from './auth'
 import { t } from './i18n'
 import type {
   BacktestJob,
-  BacktestReport,
+  Report,
   BacktestSubmit,
   Candle,
   FeeTemplate,
@@ -180,12 +180,12 @@ export async function fetchReports(): Promise<ReportSummary[]> {
   return (await response.json()) as ReportSummary[]
 }
 
-export async function fetchReport(id: string): Promise<BacktestReport> {
+export async function fetchReport(id: string): Promise<Report> {
   const response = await get(`/api/backtests/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new Error(await readError(response))
   }
-  return (await response.json()) as BacktestReport
+  return (await response.json()) as Report
 }
 
 export async function deleteReport(id: string): Promise<void> {

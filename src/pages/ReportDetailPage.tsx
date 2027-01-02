@@ -19,10 +19,10 @@ import {
 import { feeModeLabel, feeValueLabel } from '../fee'
 import { periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
-import type { BacktestReport } from '../types'
+import type { Report } from '../types'
 import { useReports } from '../useReports'
 
-type Loaded = { id: string; report?: BacktestReport; error?: string }
+type Loaded = { id: string; report?: Report; error?: string }
 
 export function ReportDetailPage() {
   useLang()
@@ -86,7 +86,7 @@ export function ReportDetailPage() {
   )
 }
 
-function feeNote(report: BacktestReport): string | null {
+function feeNote(report: Report): string | null {
   const params = report.params ?? {}
   const mode = typeof params.feeMode === 'string' ? params.feeMode : ''
   const value = typeof params.feeValue === 'number' ? params.feeValue : null
@@ -96,7 +96,7 @@ function feeNote(report: BacktestReport): string | null {
   return `${feeModeLabel(mode)} ${feeValueLabel(mode, value)}`
 }
 
-function ReportBody({ report, onDelete }: { report: BacktestReport; onDelete: () => void }) {
+function ReportBody({ report, onDelete }: { report: Report; onDelete: () => void }) {
   const [tab, setTab] = useState<'trades' | 'orders'>(report.trades.length > 0 ? 'trades' : 'orders')
   const summary = report.summary
   const digits = priceDigits(report.candles[report.candles.length - 1]?.close)

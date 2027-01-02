@@ -308,7 +308,7 @@ export type ReportSummaryStats = {
   maxDrawdownPct?: number
 }
 
-export type BacktestReport = {
+export type Report = {
   id?: string
   status?: string
   title?: string
