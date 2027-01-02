@@ -8,11 +8,10 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { readPref, writePref } from '../prefs'
 import { SideMenuProvider, useSideMenuState, type SideMenuItem, type SideMenuModel } from '../sideMenu'
 
-const CONFIG_PATHS = ['/config', '/symbols', '/fees']
+const CONFIG_PATHS = ['/config', '/symbols', '/fees', '/indicators']
 
 const tabs: { to: string; label: MessageKey; end: boolean; activePrefix?: string[] }[] = [
   { to: '/', label: '行情', end: true },
-  { to: '/indicators', label: '指标', end: false },
   { to: '/strategies', label: '策略列表', end: false },
   { to: '/backtests', label: '回测', end: false },
   { to: '/paper', label: '仿真盘', end: false },

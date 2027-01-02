@@ -6,7 +6,6 @@ export type Crumb = { label: string; to?: string; onClick?: () => void; group?: 
 
 /** Primary tabs: breadcrumb shows section only (no 「首页」 prefix), same as 行情. */
 const TOP_LEVEL_SECTIONS = new Set([
-  'indicators',
   'strategies',
   'backtests',
   'paper',
@@ -18,6 +17,7 @@ const TOP_LEVEL_SECTIONS = new Set([
 const SECTION_PARENT: Record<string, Crumb> = {
   fees: { label: '配置', to: '/config' },
   symbols: { label: '配置', to: '/config' },
+  indicators: { label: '配置', to: '/config' },
 }
 
 const SECTIONS: Record<string, Crumb> = {

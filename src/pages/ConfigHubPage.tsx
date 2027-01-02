@@ -14,6 +14,10 @@ export function ConfigHubPage() {
           <span className="config-hub-tile-title">{t('手续费')}</span>
           <span className="config-hub-tile-hint">{t('按市场配置回测与仿真手续费')}</span>
         </Link>
+        <Link className="config-hub-tile" to="/indicators">
+          <span className="config-hub-tile-title">{t('指标')}</span>
+          <span className="config-hub-tile-hint">{t('原始指标与组合指标库')}</span>
+        </Link>
       </div>
     </div>
   )

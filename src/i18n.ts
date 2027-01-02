@@ -39,6 +39,7 @@ const EN = {
   '配置': 'Settings',
   '交易标的、数据源与 K 线周期': 'Symbols, data sources, and bar periods',
   '按市场配置回测与仿真手续费': 'Fee templates for backtest and paper by market',
+  '原始指标与组合指标库': 'Raw and composite indicator library',
   '新建标的': 'New symbol',
   '+ 新建标的': '+ New symbol',
   '编辑标的': 'Edit symbol',

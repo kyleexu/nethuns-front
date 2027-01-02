@@ -1068,7 +1068,7 @@ input.num {
 
 .config-hub {
   display: grid;
-  grid-template-columns: repeat(2, 220px);
+  grid-template-columns: repeat(3, 220px);
   gap: 20px;
   justify-content: start;
 }
@@ -1105,7 +1105,13 @@ input.num {
   line-height: 1.4;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
+  .config-hub {
+    grid-template-columns: repeat(2, 220px);
+  }
+}
+
+@media (max-width: 500px) {
   .config-hub {
     grid-template-columns: minmax(0, 280px);
   }
