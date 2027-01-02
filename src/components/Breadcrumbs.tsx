@@ -12,7 +12,7 @@ const SECTIONS: Record<string, Crumb> = {
   paper: { label: '仿真盘', to: '/paper' },
   live: { label: '实盘', to: '/live' },
   fees: { label: '手续费模板', to: '/fees' },
-  symbols: { label: '标的管理', to: '/symbols' },
+  symbols: { label: '标的', to: '/symbols' },
 }
 
 export function Breadcrumbs({ trail = [], onSection }: { trail?: Crumb[]; onSection?: () => void }) {

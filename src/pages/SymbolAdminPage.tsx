@@ -183,7 +183,7 @@ export function SymbolAdminPage() {
     <div className="page">
       <div className="page-head split">
         <div>
-          <h1>{t('标的管理')}</h1>
+          <h1>{t('标的')}</h1>
           <p className="page-note">{t('修改后会刷新服务端标的目录；行情 WebSocket 订阅也会按需要重载。')}</p>
         </div>
         <button className="btn" type="button" onClick={startCreate}>

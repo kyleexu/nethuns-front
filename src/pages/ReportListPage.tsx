@@ -74,7 +74,7 @@ export function ReportListPage() {
             {t('手续费模板')}
           </Link>
           <Link className="btn" to="/symbols">
-            {t('标的管理')}
+            {t('标的')}
           </Link>
         {reports.length > 0 ? (
           <>
