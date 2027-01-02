@@ -2,9 +2,10 @@ import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { deletePaperSession, fetchPaperSessions, stopPaperSession } from '../api'
-import { Select, type SelectOption } from '../components/Select'
+import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatDateTime, formatNumber, formatSignedPct, signedClass } from '../format'
+import { filterOptions, matchesSearch, updateSearchParams } from '../listFilters'
 import { periodLabel } from '../marketTime'
 import type { PaperSession } from '../types'
 
@@ -29,21 +30,6 @@ function strategyKey(session: PaperSession): string {
   return session.strategyId || session.strategyName || 'unknown'
 }
 
-function filterOptions(all: string, sessions: PaperSession[], pick: (item: PaperSession) => [string, string] | null) {
-  const counts = new Map<string, { label: string; count: number }>()
-  for (const item of sessions) {
-    const picked = pick(item)
-    if (picked) {
-      const entry = counts.get(picked[0]) ?? { label: picked[1], count: 0 }
-      entry.count += 1
-      counts.set(picked[0], entry)
-    }
-  }
-  const options: SelectOption[] = [{ value: '', label: all }]
-  counts.forEach((entry, value) => options.push({ value, label: entry.label, hint: String(entry.count) }))
-  return options
-}
-
 export function PaperListPage() {
   useLang()
   const navigate = useNavigate()
@@ -57,6 +43,8 @@ export function PaperListPage() {
   const running = sessions.some((item) => item.status === 'RUNNING')
   const strategy = params.get('strategy') ?? ''
   const symbol = params.get('symbol') ?? ''
+  const status = params.get('status') ?? ''
+  const query = params.get('q') ?? ''
   const strategyOptions = filterOptions(t('全部策略'), sessions, (item) => [
     strategyKey(item),
     item.strategyName || t('未知策略'),
@@ -65,7 +53,11 @@ export function PaperListPage() {
     item.symbol ? [item.symbol, displaySymbol(item.symbol)] : null,
   )
   const visible = sessions.filter(
-    (item) => (!strategy || strategyKey(item) === strategy) && (!symbol || item.symbol === symbol),
+    (item) =>
+      (!strategy || strategyKey(item) === strategy) &&
+      (!symbol || item.symbol === symbol) &&
+      (!status || item.status === status) &&
+      matchesSearch(query, [item.id, item.strategyName, item.symbol, displaySymbol(item.symbol)]),
   )
   if (byReturn) {
     visible.sort((left, right) => (right.returnPct ?? -Infinity) - (left.returnPct ?? -Infinity))
@@ -110,13 +102,7 @@ export function PaperListPage() {
   }, [running])
 
   function setFilter(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value) {
-      next.set(key, value)
-    } else {
-      next.delete(key)
-    }
-    setParams(next, { replace: true })
+    setParams(updateSearchParams(params, key, value), { replace: true })
   }
 
   async function stop(session: PaperSession) {
@@ -166,6 +152,14 @@ export function PaperListPage() {
           </Link>
           {sessions.length > 0 ? (
             <>
+              <input
+                className="list-search"
+                type="search"
+                value={query}
+                placeholder={t('搜索仿真盘')}
+                aria-label={t('搜索仿真盘')}
+                onChange={(event) => setFilter('q', event.target.value)}
+              />
               <Select
                 label={t('按策略筛选')}
                 placeholder={t('全部策略')}
@@ -179,6 +173,17 @@ export function PaperListPage() {
                 value={symbol}
                 options={symbolOptions}
                 onChange={(value) => setFilter('symbol', value)}
+              />
+              <Select
+                label={t('按状态筛选')}
+                placeholder={t('全部状态')}
+                value={status}
+                options={[
+                  { value: '', label: t('全部状态') },
+                  { value: 'RUNNING', label: t('运行中') },
+                  { value: 'STOPPED', label: t('已结束') },
+                ]}
+                onChange={(value) => setFilter('status', value)}
               />
               <div className="segmented" role="group" aria-label={t('排序')}>
                 <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>

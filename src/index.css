@@ -1101,6 +1101,19 @@ input.num {
   gap: 10px;
 }
 
+.list-search {
+  width: min(100%, 220px);
+  height: 40px;
+  padding: 0 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+
+.list-search::placeholder {
+  color: var(--muted);
+}
+
 .inline-actions {
   font-size: 16.25px;
 }

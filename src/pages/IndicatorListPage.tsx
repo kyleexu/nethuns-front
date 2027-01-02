@@ -1,8 +1,10 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchIndicators } from '../api'
+import { Select } from '../components/Select'
 import { EllipsisCell, EmptyState, ErrorNotice, IndicatorUsageNotice, Loading } from '../components/ui'
+import { matchesSearch, updateSearchParams } from '../listFilters'
 import { formatDateTime } from '../format'
 import { indicatorKindLabel, savedIndicatorSummary } from '../indicatorDraft'
 import type { IndicatorUsage } from '../api'
@@ -11,6 +13,9 @@ import { confirmDeleteIndicator, indicatorUsageBlock } from '../useIndicator'
 
 export function IndicatorListPage() {
   useLang()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const kind = params.get('kind') ?? ''
   const [indicators, setIndicators] = useState<SavedIndicator[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -63,6 +68,16 @@ export function IndicatorListPage() {
     }
   }
 
+  const visible = indicators.filter(
+    (item) =>
+      (!kind || item.kind === kind) &&
+      matchesSearch(query, [item.name, item.kind, savedIndicatorSummary(item)]),
+  )
+
+  function setFilter(key: string, value: string) {
+    setParams(updateSearchParams(params, key, value), { replace: true })
+  }
+
   const create = (
     <Link className="btn primary" to="/indicators/new">
       {t('+ 新建指标')}
@@ -73,7 +88,34 @@ export function IndicatorListPage() {
     <div className="page full">
       <div className="page-head">
         <h1>{t('指标列表')}</h1>
-        {indicators.length > 0 ? create : null}
+        <div className="actions">
+          {indicators.length > 0 ? (
+            <>
+              {create}
+              <input
+                className="list-search"
+                type="search"
+                value={query}
+                placeholder={t('搜索指标')}
+                aria-label={t('搜索指标')}
+                onChange={(event) => setFilter('q', event.target.value)}
+              />
+              <Select
+                label={t('按类型筛选')}
+                placeholder={t('全部类型')}
+                value={kind}
+                options={[
+                  { value: '', label: t('全部类型') },
+                  { value: 'RAW', label: t('原始指标') },
+                  { value: 'COMBO', label: t('组合指标') },
+                ]}
+                onChange={(value) => setFilter('kind', value)}
+              />
+            </>
+          ) : (
+            create
+          )}
+        </div>
       </div>
 
       {loading ? <Loading /> : null}
@@ -89,8 +131,19 @@ export function IndicatorListPage() {
       {error ? <ErrorNotice message={error} /> : null}
       {blocked ? <IndicatorUsageNotice name={blocked.name} usage={blocked.usage} /> : null}
       {!loading && !loadError && indicators.length === 0 ? <EmptyState action={create}>{t('还没有指标')}</EmptyState> : null}
+      {indicators.length > 0 && visible.length === 0 ? (
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+              {t('清除筛选')}
+            </button>
+          }
+        >
+          {t('没有匹配的结果')}
+        </EmptyState>
+      ) : null}
 
-      {indicators.length > 0 ? (
+      {visible.length > 0 ? (
         <div className="table-scroll">
           <table className="strategy-table">
             <thead>
@@ -103,7 +156,7 @@ export function IndicatorListPage() {
               </tr>
             </thead>
             <tbody>
-              {indicators.map((item) => (
+              {visible.map((item) => (
                 <tr key={item.id}>
                   <EllipsisCell className="strong" text={item.name}>
                     <Link className="plain-link" to={`/indicators/${item.id}`}>

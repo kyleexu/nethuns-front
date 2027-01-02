@@ -1,26 +1,12 @@
 import { useLang, t } from '../i18n'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Select, type SelectOption } from '../components/Select'
+import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { displaySymbol, formatRange, formatSignedPct, signedClass } from '../format'
+import { filterOptions, matchesSearch, updateSearchParams } from '../listFilters'
 import { periodLabel } from '../marketTime'
 import { useReports, type ReportItem } from '../useReports'
-
-function filterOptions(all: string, reports: ReportItem[], pick: (item: ReportItem) => [string, string] | null) {
-  const counts = new Map<string, { label: string; count: number }>()
-  for (const item of reports) {
-    const picked = pick(item)
-    if (picked) {
-      const entry = counts.get(picked[0]) ?? { label: picked[1], count: 0 }
-      entry.count += 1
-      counts.set(picked[0], entry)
-    }
-  }
-  const options: SelectOption[] = [{ value: '', label: all }]
-  counts.forEach((entry, value) => options.push({ value, label: entry.label, hint: String(entry.count) }))
-  return options
-}
 
 export function ReportListPage() {
   useLang()
@@ -31,26 +17,29 @@ export function ReportListPage() {
   const [byReturn, setByReturn] = useState(false)
   const strategy = params.get('strategy') ?? ''
   const symbol = params.get('symbol') ?? ''
+  const period = params.get('period') ?? ''
+  const query = params.get('q') ?? ''
 
   const strategyOptions = filterOptions(t('全部策略'), reports, (item) => [item.strategyKey, item.strategy || t('未知策略')])
   const symbolOptions = filterOptions(t('全部标的'), reports, (item) =>
     item.symbol ? [item.symbol, displaySymbol(item.symbol)] : null,
   )
+  const periodOptions = filterOptions(t('全部周期'), reports, (item) =>
+    item.period ? [item.period, periodLabel(item.period)] : null,
+  )
   const visible = reports.filter(
-    (item) => (!strategy || item.strategyKey === strategy) && (!symbol || item.symbol === symbol),
+    (item) =>
+      (!strategy || item.strategyKey === strategy) &&
+      (!symbol || item.symbol === symbol) &&
+      (!period || item.period === period) &&
+      matchesSearch(query, [item.id, item.strategy, item.symbol, displaySymbol(item.symbol)]),
   )
   if (byReturn) {
     visible.sort((left, right) => (right.returnPct ?? -Infinity) - (left.returnPct ?? -Infinity))
   }
 
   function setFilter(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value) {
-      next.set(key, value)
-    } else {
-      next.delete(key)
-    }
-    setParams(next, { replace: true })
+    setParams(updateSearchParams(params, key, value), { replace: true })
   }
 
   async function onDelete(report: ReportItem) {
@@ -78,6 +67,14 @@ export function ReportListPage() {
           </Link>
         {reports.length > 0 ? (
           <>
+            <input
+              className="list-search"
+              type="search"
+              value={query}
+              placeholder={t('搜索回测')}
+              aria-label={t('搜索回测')}
+              onChange={(event) => setFilter('q', event.target.value)}
+            />
             <Select
               label={t('按策略筛选')}
               placeholder={t('全部策略')}
@@ -91,6 +88,13 @@ export function ReportListPage() {
               value={symbol}
               options={symbolOptions}
               onChange={(value) => setFilter('symbol', value)}
+            />
+            <Select
+              label={t('按周期筛选')}
+              placeholder={t('全部周期')}
+              value={period}
+              options={periodOptions}
+              onChange={(value) => setFilter('period', value)}
             />
             <div className="segmented" role="group" aria-label={t('排序')}>
               <button type="button" className={byReturn ? '' : 'active'} onClick={() => setByReturn(false)}>

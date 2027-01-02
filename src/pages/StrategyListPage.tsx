@@ -1,8 +1,9 @@
 import { useLang, t } from '../i18n'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { fetchStrategies } from '../api'
 import { EllipsisCell, EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { matchesSearch, updateSearchParams } from '../listFilters'
 import { formatDateTime } from '../format'
 import { ruleSummary, stopSummary, strategySummary } from '../strategyDraft'
 import type { SavedStrategy } from '../types'
@@ -10,6 +11,8 @@ import { confirmDeleteStrategy } from '../useStrategy'
 
 export function StrategyListPage() {
   useLang()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
   const [strategies, setStrategies] = useState<SavedStrategy[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -55,6 +58,19 @@ export function StrategyListPage() {
     }
   }
 
+  const visible = strategies.filter((item) =>
+    matchesSearch(query, [
+      item.name,
+      strategySummary(item),
+      ruleSummary(item.entry, item.indicators),
+      ruleSummary(item.exit, item.indicators),
+    ]),
+  )
+
+  function setFilter(key: string, value: string) {
+    setParams(updateSearchParams(params, key, value), { replace: true })
+  }
+
   const create = (
     <Link className="btn primary" to="/strategies/new">
       {t('+ 新建策略')}
@@ -65,7 +81,23 @@ export function StrategyListPage() {
     <div className="page full">
       <div className="page-head">
         <h1>{t('策略列表')}</h1>
-        {strategies.length > 0 ? create : null}
+        <div className="actions">
+          {strategies.length > 0 ? (
+            <>
+              {create}
+              <input
+                className="list-search"
+                type="search"
+                value={query}
+                placeholder={t('搜索策略')}
+                aria-label={t('搜索策略')}
+                onChange={(event) => setFilter('q', event.target.value)}
+              />
+            </>
+          ) : (
+            create
+          )}
+        </div>
       </div>
 
       {loading ? <Loading /> : null}
@@ -80,8 +112,19 @@ export function StrategyListPage() {
       ) : null}
       {error ? <ErrorNotice message={error} /> : null}
       {!loading && !loadError && strategies.length === 0 ? <EmptyState action={create}>{t('还没有策略')}</EmptyState> : null}
+      {strategies.length > 0 && visible.length === 0 ? (
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+              {t('清除筛选')}
+            </button>
+          }
+        >
+          {t('没有匹配的结果')}
+        </EmptyState>
+      ) : null}
 
-      {strategies.length > 0 ? (
+      {visible.length > 0 ? (
         <div className="table-scroll">
           <table className="strategy-table">
             <thead>
@@ -96,7 +139,7 @@ export function StrategyListPage() {
               </tr>
             </thead>
             <tbody>
-              {strategies.map((item) => (
+              {visible.map((item) => (
                 <tr key={item.id}>
                   <EllipsisCell className="strong" text={item.name}>
                     <Link className="plain-link" to={`/strategies/${item.id}`}>

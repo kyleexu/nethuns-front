@@ -1,8 +1,11 @@
-import { useLang, t } from '../i18n'
+import { useLang, t, type MessageKey } from '../i18n'
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { createSymbol, fetchSymbols, updateSymbol } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
+import { marketOf } from '../format'
+import { filterOptions, matchesSearch, updateSearchParams } from '../listFilters'
 import { SYMBOL_PERIOD_OPTIONS, periodLabel } from '../marketTime'
 import { useCrumbs } from '../sideMenu'
 import type { SymbolInfo, SymbolWrite } from '../types'
@@ -67,6 +70,11 @@ function sortSymbols(rows: SymbolInfo[]) {
 
 export function SymbolAdminPage() {
   useLang()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const sourceFilter = params.get('source') ?? ''
+  const marketFilter = params.get('market') ?? ''
+  const enabledFilter = params.get('enabled') ?? ''
   const [items, setItems] = useState<SymbolInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -169,6 +177,25 @@ export function SymbolAdminPage() {
     }
   }
 
+  const sourceOptions = filterOptions(t('全部数据源'), items, (item) => [item.source, item.source])
+  const marketOptions = filterOptions(t('全部市场'), items, (item) => {
+    const market = marketOf(item)
+    return [market, t(market as MessageKey)]
+  })
+  const visible = items.filter(
+    (item) =>
+      (!sourceFilter || item.source === sourceFilter) &&
+      (!marketFilter || marketOf(item) === marketFilter) &&
+      (enabledFilter === '' ||
+        (enabledFilter === '1' && item.enabled) ||
+        (enabledFilter === '0' && !item.enabled)) &&
+      matchesSearch(query, [item.symbol, item.base, item.quote]),
+  )
+
+  function setFilter(key: string, value: string) {
+    setParams(updateSearchParams(params, key, value), { replace: true })
+  }
+
   async function onToggleEnabled(item: SymbolInfo) {
     const next = !item.enabled
     setToggling(item.symbol)
@@ -194,9 +221,52 @@ export function SymbolAdminPage() {
       <div className="page-head">
         <h1>{t('标的')}</h1>
         {editing == null ? (
-          <button type="button" className="btn primary" onClick={startCreate}>
-            {t('+ 新建标的')}
-          </button>
+          <div className="actions">
+            {items.length > 0 ? (
+              <>
+                <button type="button" className="btn primary" onClick={startCreate}>
+                  {t('+ 新建标的')}
+                </button>
+                <input
+                  className="list-search"
+                  type="search"
+                  value={query}
+                  placeholder={t('搜索代码或名称')}
+                  aria-label={t('搜索标的')}
+                  onChange={(event) => setFilter('q', event.target.value)}
+                />
+                <Select
+                  label={t('按数据源筛选')}
+                  placeholder={t('全部数据源')}
+                  value={sourceFilter}
+                  options={sourceOptions}
+                  onChange={(value) => setFilter('source', value)}
+                />
+                <Select
+                  label={t('按市场筛选')}
+                  placeholder={t('全部市场')}
+                  value={marketFilter}
+                  options={marketOptions}
+                  onChange={(value) => setFilter('market', value)}
+                />
+                <Select
+                  label={t('按启用状态筛选')}
+                  placeholder={t('全部状态')}
+                  value={enabledFilter}
+                  options={[
+                    { value: '', label: t('全部状态') },
+                    { value: '1', label: t('仅启用') },
+                    { value: '0', label: t('仅停用') },
+                  ]}
+                  onChange={(value) => setFilter('enabled', value)}
+                />
+              </>
+            ) : (
+              <button type="button" className="btn primary" onClick={startCreate}>
+                {t('+ 新建标的')}
+              </button>
+            )}
+          </div>
         ) : null}
       </div>
 
@@ -213,7 +283,19 @@ export function SymbolAdminPage() {
 
       {!loading && !error && items.length === 0 && editing == null ? <EmptyState>{t('还没有标的')}</EmptyState> : null}
 
-      {!loading && items.length > 0 && editing == null ? (
+      {items.length > 0 && visible.length === 0 && editing == null ? (
+        <EmptyState
+          action={
+            <button type="button" className="btn" onClick={() => setParams({}, { replace: true })}>
+              {t('清除筛选')}
+            </button>
+          }
+        >
+          {t('没有匹配的结果')}
+        </EmptyState>
+      ) : null}
+
+      {!loading && visible.length > 0 && editing == null ? (
         <div className="table-scroll">
           <table>
             <thead>
@@ -228,7 +310,7 @@ export function SymbolAdminPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {visible.map((item) => (
                 <tr key={item.symbol} className={item.enabled ? undefined : 'row-muted'}>
                   <td className="strong">{item.symbol}</td>
                   <td>{item.base}</td>
