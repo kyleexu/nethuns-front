@@ -13,6 +13,7 @@ const DEFAULT_PERIODS = ['1m', '15m', '30m', '1h', '4h', '1d'] as const
 
 type Draft = {
   symbol: string
+  displayName: string
   base: string
   quote: string
   source: string
@@ -22,6 +23,7 @@ type Draft = {
 
 const EMPTY: Draft = {
   symbol: '',
+  displayName: '',
   base: '',
   quote: 'USD',
   source: 'FUTU',
@@ -130,6 +132,7 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
     item
       ? {
           symbol: item.symbol,
+          displayName: item.displayName ?? '',
           base: item.base,
           quote: item.quote,
           source: item.source,
@@ -182,6 +185,7 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
         source: draft.source,
         periods,
         enabled: draft.enabled,
+        displayName: draft.displayName.trim(),
       }
       if (item) {
         await updateSymbol(item.symbol, {
@@ -190,6 +194,7 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
           source: body.source,
           periods: body.periods,
           enabled: body.enabled,
+          displayName: body.displayName,
         })
       } else {
         await createSymbol(body)
@@ -226,6 +231,15 @@ function EditForm({ item }: { item: SymbolInfo | null }) {
                 }))
               }
               placeholder={stock ? 'TSLA / 700.HK' : 'BTCUSDT'}
+            />
+          </div>
+          <div className="field">
+            <span>{t('标的名称')}</span>
+            <input
+              aria-label={t('标的名称')}
+              value={draft.displayName}
+              onChange={(event) => setDraft((current) => ({ ...current, displayName: event.target.value }))}
+              placeholder={t('例如：苹果')}
             />
           </div>
           <div className="field">

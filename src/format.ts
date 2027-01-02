@@ -1,4 +1,5 @@
 import { getLang } from './i18n'
+import { symbolDisplayName } from './symbolCatalog'
 import type { SymbolInfo } from './types'
 
 function missing(value: number | null | undefined): value is null | undefined {
@@ -86,53 +87,7 @@ export function signedClass(value: number | null | undefined): string {
   return value > 0 ? 'pos' : 'neg'
 }
 
-const SYMBOL_NAMES: Record<string, string> = {
-  QQQ: '纳指100',
-  TQQQ: '三倍做多纳指',
-  SQQQ: '三倍做空纳指',
-  SPY: '标普500',
-  AAPL: '苹果',
-  MSFT: '微软',
-  NVDA: '英伟达',
-  TSLA: '特斯拉',
-  AMZN: '亚马逊',
-  GOOGL: '谷歌',
-  META: 'Meta',
-  '700.HK': '腾讯控股',
-  '9988.HK': '阿里巴巴',
-  '3690.HK': '美团',
-  '1810.HK': '小米集团',
-  '005.HK': '汇丰控股',
-  '941.HK': '中国移动',
-  '1299.HK': '友邦保险',
-  '2318.HK': '中国平安',
-  '2800.HK': '盈富基金',
-}
-
-const SYMBOL_NAMES_EN: Record<string, string> = {
-  QQQ: 'Nasdaq-100',
-  TQQQ: 'UltraPro',
-  SQQQ: 'UltraPro Short',
-  SPY: 'S&P 500',
-  AAPL: 'Apple',
-  MSFT: 'Microsoft',
-  NVDA: 'NVIDIA',
-  TSLA: 'Tesla',
-  AMZN: 'Amazon',
-  GOOGL: 'Alphabet',
-  META: 'Meta',
-  '700.HK': 'Tencent',
-  '9988.HK': 'Alibaba',
-  '3690.HK': 'Meituan',
-  '1810.HK': 'Xiaomi',
-  '005.HK': 'HSBC',
-  '941.HK': 'China Mobile',
-  '1299.HK': 'AIA',
-  '2318.HK': 'Ping An',
-  '2800.HK': 'Tracker Fund',
-}
-
-function stockCode(symbol: string): string {
+export function symbolShortCode(symbol: string): string {
   if (symbol.toUpperCase().endsWith('.HK')) {
     return symbol.toUpperCase().replace('.HK', '')
   }
@@ -143,10 +98,11 @@ function stockCode(symbol: string): string {
 }
 
 /** Splits a symbol into a primary label and a secondary code or quote currency. */
-export function symbolParts(symbol: string): { name: string; code: string } {
-  const name = SYMBOL_NAMES[symbol]
-  if (name) {
-    return { name: getLang() === 'en' ? SYMBOL_NAMES_EN[symbol] : name, code: stockCode(symbol) }
+export function symbolParts(symbol: string, displayName?: string): { name: string; code: string } {
+  const title = (displayName ?? symbolDisplayName(symbol)).trim()
+  const code = symbolShortCode(symbol)
+  if (title) {
+    return { name: getLang() === 'en' ? code : title, code: getLang() === 'en' ? '' : code }
   }
   if (symbol.toUpperCase().endsWith('.HK')) {
     return { name: symbol.toUpperCase(), code: '' }
@@ -155,15 +111,23 @@ export function symbolParts(symbol: string): { name: string; code: string } {
   return quote ? { name: symbol.slice(0, -quote.length), code: `/${quote}` } : { name: symbol, code: '' }
 }
 
-export function displaySymbol(symbol: string | null | undefined): string {
+export function displaySymbol(symbol: string | null | undefined, displayName?: string): string {
   if (!symbol) {
     return ''
   }
-  const { name, code } = symbolParts(symbol)
-  if (!SYMBOL_NAMES[symbol]) {
-    return `${name}${code}`
+  const resolvedName = (displayName ?? symbolDisplayName(symbol)).trim()
+  const { name, code } = symbolParts(symbol, resolvedName)
+  if (getLang() === 'en') {
+    return name
   }
-  return code ? `${name}·${code}` : name
+  if (resolvedName && code) {
+    return `${resolvedName}·${code}`
+  }
+  return `${name}${code}`
+}
+
+export function displaySymbolFromInfo(item?: SymbolInfo | null): string {
+  return item ? displaySymbol(item.symbol, item.displayName) : ''
 }
 
 export const MARKETS = ['美股', '港股', '加密货币'] as const

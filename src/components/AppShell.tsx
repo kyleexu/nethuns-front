@@ -1,4 +1,5 @@
-import { logout } from '../api'
+import { fetchSymbols, logout } from '../api'
+import { replaceSymbolCatalog } from '../symbolCatalog'
 import { takeLoginNotice } from '../auth'
 import { setLang, t, useLang, type MessageKey } from '../i18n'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -246,6 +247,22 @@ function ShellFrame() {
   useEffect(() => {
     setFilter({ search: '', group: '' })
   }, [section])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchSymbols({ all: true })
+      .then((items) => {
+        if (!cancelled) {
+          replaceSymbolCatalog(items)
+        }
+      })
+      .catch(() => {
+        // Pages fall back to symbol codes when the catalog is empty.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <div className="shell">

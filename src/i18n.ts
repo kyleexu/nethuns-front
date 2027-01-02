@@ -41,6 +41,8 @@ const EN = {
   '+ 新建标的': '+ New symbol',
   '编辑标的': 'Edit symbol',
   '标的代码': 'Symbol code',
+  '标的名称': 'Symbol name',
+  '例如：苹果': 'e.g. Apple',
   '基础资产': 'Base asset',
   Base: 'Base',
   Quote: 'Quote',

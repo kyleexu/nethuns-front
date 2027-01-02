@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { IndicatorUsage } from '../api'
-import { displaySymbol, groupSymbols } from '../format'
+import { displaySymbol, displaySymbolFromInfo, groupSymbols } from '../format'
 import type { SymbolInfo } from '../types'
 import { Select } from './Select'
 
@@ -22,7 +22,11 @@ export function SymbolSelect({
     symbols.length === 0
       ? [{ value, label: displaySymbol(value) }]
       : groupSymbols(symbols).flatMap((group) =>
-          group.items.map((item) => ({ value: item.symbol, label: displaySymbol(item.symbol), group: t(group.market as MessageKey) })),
+          group.items.map((item) => ({
+            value: item.symbol,
+            label: displaySymbolFromInfo(item),
+            group: t(group.market as MessageKey),
+          })),
         )
   return <Select label={t('标的')} className={className} value={value} options={options} onChange={onChange} searchable />
 }

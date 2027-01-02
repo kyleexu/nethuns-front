@@ -1,6 +1,7 @@
 import { useLang, t, type MessageKey } from '../i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchIndicatorSeries, fetchIndicators, fetchKlines, fetchQuote, fetchSymbols, openMarketStream } from '../api'
+import { replaceSymbolCatalog } from '../symbolCatalog'
 import { MarketIndicatorBar } from '../components/MarketIndicatorBar'
 import { PriceChart } from '../components/PriceChart'
 import { EmptyState, Loading, SymbolSelect } from '../components/ui'
@@ -129,7 +130,7 @@ export function MarketPage() {
       empty: symbols.length === 0 && error ? t('标的加载失败') : t('加载中…'),
       items: groupSymbols(symbols).flatMap((group) =>
         group.items.map((item) => {
-          const parts = symbolParts(item.symbol)
+          const parts = symbolParts(item.symbol, item.displayName)
           return {
             key: item.symbol,
             label: parts.name,
@@ -164,6 +165,7 @@ export function MarketPage() {
           return
         }
         setSymbols(items)
+        replaceSymbolCatalog(items)
         if (items.length > 0) {
           setSymbol((current) => (items.some((item) => item.symbol === current) ? current : items[0].symbol))
         }

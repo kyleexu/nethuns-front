@@ -5,6 +5,7 @@ export type SymbolInfo = {
   source: string
   periods: string[]
   enabled: boolean
+  displayName: string
 }
 
 export type SymbolWrite = {
@@ -14,6 +15,7 @@ export type SymbolWrite = {
   source: string
   periods: string[]
   enabled?: boolean
+  displayName?: string
 }
 
 export type Quote = {

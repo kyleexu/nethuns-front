@@ -5,6 +5,7 @@ import { fetchSymbols, updateSymbol } from '../api'
 import { Select } from '../components/Select'
 import { EmptyState, ErrorNotice, Loading } from '../components/ui'
 import { marketOf } from '../format'
+import { replaceSymbolCatalog } from '../symbolCatalog'
 import { filterOptions, matchesSearch, updateSearchParams } from '../listFilters'
 import { SYMBOL_PERIOD_OPTIONS, periodLabel } from '../marketTime'
 import type { SymbolInfo } from '../types'
@@ -51,7 +52,9 @@ export function SymbolAdminPage() {
     fetchSymbols({ all: true })
       .then((rows) => {
         if (!cancelled) {
-          setItems(sortSymbols(rows))
+          const sorted = sortSymbols(rows)
+          setItems(sorted)
+          replaceSymbolCatalog(sorted)
           setError(null)
         }
       })
@@ -82,7 +85,7 @@ export function SymbolAdminPage() {
       (enabledFilter === '' ||
         (enabledFilter === '1' && item.enabled) ||
         (enabledFilter === '0' && !item.enabled)) &&
-      matchesSearch(query, [item.symbol, item.base, item.quote]),
+      matchesSearch(query, [item.symbol, item.displayName, item.base, item.quote]),
   )
 
   function setFilter(key: string, value: string) {
@@ -100,8 +103,13 @@ export function SymbolAdminPage() {
         source: item.source,
         periods: item.periods,
         enabled: next,
+        displayName: item.displayName,
       })
-      setItems((current) => sortSymbols(current.map((row) => (row.symbol === saved.symbol ? saved : row))))
+      setItems((current) => {
+        const nextItems = sortSymbols(current.map((row) => (row.symbol === saved.symbol ? saved : row)))
+        replaceSymbolCatalog(nextItems)
+        return nextItems
+      })
     } catch (err: unknown) {
       setError(err instanceof Error ? symbolError(err.message) : t('保存标的失败'))
     } finally {
@@ -194,6 +202,7 @@ export function SymbolAdminPage() {
             <thead>
               <tr>
                 <th>{t('标的代码')}</th>
+                <th>{t('标的名称')}</th>
                 <th>{t('Base')}</th>
                 <th>{t('Quote')}</th>
                 <th>{t('数据源')}</th>
@@ -206,6 +215,7 @@ export function SymbolAdminPage() {
               {visible.map((item) => (
                 <tr key={item.symbol} className={item.enabled ? undefined : 'row-muted'}>
                   <td className="strong">{item.symbol}</td>
+                  <td>{item.displayName || '—'}</td>
                   <td>{item.base}</td>
                   <td>{item.quote}</td>
                   <td>{item.source}</td>
