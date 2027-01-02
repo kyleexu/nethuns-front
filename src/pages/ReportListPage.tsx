@@ -57,7 +57,7 @@ export function ReportListPage() {
         <h1>{t('回测')}</h1>
         <div className="actions">
           <Link className="btn" to="/symbols">
-            {t('标的管理')}
+            {t('标的')}
           </Link>
           {reports.length > 0 ? (
             <>

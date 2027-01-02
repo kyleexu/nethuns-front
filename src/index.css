@@ -1062,12 +1062,8 @@ input.num {
   max-width: 2400px;
 }
 
-.config-hub-page h1 {
-  margin: 0 0 8px;
-}
-
-.config-hub-lead {
-  margin: 0 0 28px;
+.config-hub-page {
+  padding-top: 12px;
 }
 
 .config-hub {

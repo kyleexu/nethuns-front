@@ -36,12 +36,9 @@ const EN = {
   '登录已在其他设备失效，请重新登录': 'Your session ended on this device. Please sign in again.',
   '已登录。当前账号最早的一个会话已被自动登出（每账号最多保留 3 个会话）。':
     'Signed in. The oldest session for this account was signed out (max 3 sessions per account).',
-  '配置管理': 'Settings',
-  '选择要管理的配置项': 'Choose what to manage',
+  '配置': 'Settings',
   '交易标的、数据源与 K 线周期': 'Symbols, data sources, and bar periods',
   '按市场配置回测与仿真手续费': 'Fee templates for backtest and paper by market',
-  '标的管理': 'Symbols',
-  '手续费管理': 'Fees',
   '新建标的': 'New symbol',
   '+ 新建标的': '+ New symbol',
   '编辑标的': 'Edit symbol',

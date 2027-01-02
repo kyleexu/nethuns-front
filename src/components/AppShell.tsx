@@ -17,7 +17,7 @@ const tabs: { to: string; label: MessageKey; end: boolean; activePrefix?: string
   { to: '/backtests', label: '回测', end: false },
   { to: '/paper', label: '仿真盘', end: false },
   { to: '/live', label: '实盘', end: false },
-  { to: '/config', label: '配置管理', end: true, activePrefix: CONFIG_PATHS },
+  { to: '/config', label: '配置', end: true, activePrefix: CONFIG_PATHS },
 ]
 
 function tabActive(pathname: string, tab: (typeof tabs)[number]) {
