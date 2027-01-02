@@ -278,6 +278,7 @@ const EN = {
   '删除策略失败': 'Could not delete strategy',
   '未设置': 'Not set',
   '编辑': 'Edit',
+  '新建': 'New',
   '{0} 副本': '{0} copy',
   '新建策略': 'New strategy',
   '当前策略还没有保存，确定离开吗？': 'This strategy has unsaved changes. Leave anyway?',

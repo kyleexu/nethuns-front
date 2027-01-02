@@ -71,7 +71,7 @@ export function SymbolEditPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
-  useCrumbs(symbolId ? [{ label: t('编辑标的') }] : [{ label: t('新建标的') }], [symbolId])
+  useCrumbs(symbolId ? [{ label: t('编辑') }] : [{ label: t('新建') }], [symbolId])
 
   useEffect(() => {
     if (!symbolId) {
