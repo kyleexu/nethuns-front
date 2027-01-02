@@ -250,7 +250,7 @@ export function SymbolAdminPage() {
               onClick={() => setDraft((current) => ({ ...current, enabled: !current.enabled }))}
             >
               <span className="switch-track" aria-hidden>
-                <span className={draft.enabled ? 'switch-thumb on' : 'switch-thumb'} />
+                <span className="switch-thumb" />
               </span>
               <span className="switch-label">{draft.enabled ? t('已启用') : t('已停用')}</span>
             </button>
@@ -310,7 +310,7 @@ export function SymbolAdminPage() {
                       onClick={() => void onToggleEnabled(item)}
                     >
                       <span className="switch-track" aria-hidden>
-                        <span className={item.enabled ? 'switch-thumb on' : 'switch-thumb'} />
+                        <span className="switch-thumb" />
                       </span>
                     </button>
                   </td>
