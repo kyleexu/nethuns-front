@@ -299,7 +299,8 @@ button:disabled {
 }
 
 .switch-btn[aria-checked='true'] .switch-track {
-  background: color-mix(in srgb, var(--accent) 55%, var(--panel));
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .switch-thumb {
