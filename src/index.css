@@ -1068,17 +1068,20 @@ input.num {
 
 .config-hub {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  max-width: 720px;
+  grid-template-columns: repeat(2, 220px);
+  gap: 20px;
+  justify-content: start;
 }
 
 .config-hub-tile {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 96px;
-  padding: 18px 20px;
+  justify-content: space-between;
+  gap: 10px;
+  width: 220px;
+  min-height: 220px;
+  aspect-ratio: 1;
+  padding: 22px 20px;
   color: var(--text);
   text-decoration: none;
   background: var(--surface);
@@ -1104,7 +1107,12 @@ input.num {
 
 @media (max-width: 640px) {
   .config-hub {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 280px);
+  }
+
+  .config-hub-tile {
+    width: 100%;
+    min-height: 200px;
   }
 }
 
